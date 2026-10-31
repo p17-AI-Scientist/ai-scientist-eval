@@ -17,11 +17,13 @@ Runs agents on the [CS exam dataset](https://github.com/p17-AI-Scientist/ai-scie
    ```shell
    git ls-remote https://github.com/p17-AI-Scientist/ai-scientist-dataset
    ```
+   
+   Enter a GitHub token when asked for a password.
 
-3. Set the API keys:
+3. Copy the .env file and fill in KEY and JUDGE_API_KEY:
 
    ```shell
-   cp .env.example .env   # then fill in KEY and JUDGE_API_KEY
+   cp .env.example .env
    ```
 
 4. Make sure Docker is running. If `docker` is not on your PATH (macOS Docker Desktop), add it:
