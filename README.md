@@ -1,0 +1,44 @@
+# AI Scientist Eval
+
+**Keep this repo private!**
+
+Runs agents on the [CS exam dataset](https://github.com/p17-AI-Scientist/ai-scientist-dataset) with [Harbor](https://docs.harborframework.com) and collects the results.
+
+## Getting Started
+
+1. Install the pinned Harbor version:
+
+   ```shell
+   uv sync
+   ```
+
+2. Check that you have access to the dataset repo (Harbor uses your git credentials):
+
+   ```shell
+   git ls-remote https://github.com/p17-AI-Scientist/ai-scientist-dataset
+   ```
+
+3. Set the API keys:
+
+   ```shell
+   cp .env.example .env   # then fill in KEY and JUDGE_API_KEY
+   ```
+
+4. Make sure Docker is running. If `docker` is not on your PATH (macOS Docker Desktop), add it:
+
+   ```shell
+   export PATH="$HOME/.docker/bin:$PATH"
+   ```
+
+## Run an exam
+
+```shell
+set -a; . ./.env; set +a
+uv run harbor run -y -c configs/agent.yaml -c configs/exams/dev_tasks.yaml
+```
+
+Results go to `jobs/`. Open them with:
+
+```shell
+uv run harbor view jobs
+```
