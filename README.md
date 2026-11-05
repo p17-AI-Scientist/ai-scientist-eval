@@ -44,3 +44,8 @@ Results go to `jobs/`. Open them with:
 ```shell
 uv run harbor view jobs
 ```
+
+## Judge calibration
+
+[`calibration/`](calibration/README.md) compares candidate LLM judges with reference grades. It uses
+the tasks' own grading code, so it picks the `JUDGE_MODEL` (and settings) for the runs above.
