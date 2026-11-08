@@ -72,3 +72,8 @@ python baselines/summarize.py     # mean and best-of-3 per job
 ```
 
 Don't layer `configs/agent.yaml` as well: agent lists add up, so its agent would run too.
+
+Results on core-dev-dev are in [`baselines/results_core_dev_dev.md`](baselines/results_core_dev_dev.md).
+`baselines/split_difficulty.py` splits core-dev-dev by how well these runs did on each task:
+`configs/exams/core_dev_dev_hard.yaml` (61 tasks) and `core_dev_dev_rest.yaml` (107). Pass either one
+instead of `core_dev_dev.yaml`.
