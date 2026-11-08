@@ -38,3 +38,23 @@ Mean % by question type:
 | multiple_choice | 54 | 83.3 | 80.9 | 91.4 | 90.1 | 70.4 |
 | open_ended | 101 | 86.7 | 88.6 | 90.3 | 96.1 | 76.1 |
 | true_false | 9 | 92.6 | 92.6 | 96.3 | 94.4 | 66.7 |
+
+## Hard-split size by threshold
+
+Number of hard tasks (of 168) for each threshold; "rest" is 168 minus this. A task's score in one run
+is its mean reward over that run's trials. **average**: a task is hard if the average of its run
+scores is below the threshold. **min**: hard if any run scores it below the threshold. "5 runs" is
+all runs above; "without 16k" drops both 16k runs (Qwen 8k, DeepSeek 8k, Gemma 8k). The split
+files use average, 5 runs, below 0.9. Min is driven mostly by Gemma, the weakest run.
+
+| threshold | average, 5 runs | min, 5 runs | average, without 16k | min, without 16k |
+|---:|---:|---:|---:|---:|
+| < 0.5 | 14 | 44 | 17 | 42 |
+| < 0.6 | 15 | 70 | 22 | 64 |
+| < 0.7 | 23 | 93 | 38 | 86 |
+| < 0.75 | 27 | 94 | 41 | 86 |
+| < 0.8 | 32 | 94 | 47 | 87 |
+| < 0.85 | 50 | 99 | 67 | 91 |
+| < 0.9 | 61 | 99 | 88 | 91 |
+| < 0.95 | 96 | 104 | 92 | 94 |
+| < 1.0 | 106 | 106 | 98 | 98 |
