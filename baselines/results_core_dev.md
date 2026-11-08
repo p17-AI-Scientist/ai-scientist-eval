@@ -1,11 +1,11 @@
-# Baselines on core-dev-dev (168 questions)
+# Baselines on core-dev (168 questions)
 
 Harbor + opencode 1.19.5, one shared prompt, web tools off, temperature 1.0, 3 trials per question,
 judge Qwen3.8-27B. Built 2026-11-08 from jobs/dev-*.
 
 - Scores are % of points; each question counts the same. "mean" averages a question's trials,
   "best-of-k" takes its best of the first k trials (by start time).
-- Hard / rest: configs/exams/core_dev_dev_{hard,rest}.yaml (47 / 121 questions), built by
+- Hard / rest: configs/exams/core_dev_{hard,rest}.yaml (47 / 121 questions), built by
   `python baselines/split_difficulty.py --exclude gemma`. A question is hard if its score, averaged
   over each model's runs and then over Qwen and DeepSeek, is below 0.9. Gemma was left out, so its
   hard/rest gap is a check on the split. Qwen's and DeepSeek's own hard scores are biased low,

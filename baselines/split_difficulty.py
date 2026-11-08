@@ -1,4 +1,4 @@
-"""Split core-dev-dev into "hard" and "rest" by how well the baselines did on each task.
+"""Split core-dev into "hard" and "rest" by how well the baselines did on each task.
 
     python baselines/split_difficulty.py --exclude gemma      # the committed split
     python baselines/split_difficulty.py --threshold 0.8 jobs/dev-qwen_3p6_35b_out8k ...
@@ -6,8 +6,8 @@
 A task's score in one run is its mean reward over that run's trials (a trial without a reward
 counts as 0). Runs of the same model (the _out8k / _out16k jobs) are averaged first, so each model
 counts once; the task's score is then the average over models. Tasks scoring below the threshold
-are "hard". Writes two exam configs: configs/exams/core_dev_dev_hard.yaml and
-configs/exams/core_dev_dev_rest.yaml.
+are "hard". Writes two exam configs: configs/exams/core_dev_hard.yaml and
+configs/exams/core_dev_rest.yaml.
 
 The committed split leaves Gemma-4-31B out, so Gemma's scores on it are a check that the split
 finds questions that are hard for other models too. The models it was built from helped decide
@@ -100,8 +100,8 @@ def main() -> None:
               *[f"  {name}" for name in runs],
               "Task score = mean reward per run, averaged over each model's runs, then over models;",
               f"hard = below {args.threshold}."]
-    write_config(OUT / "core_dev_dev_hard.yaml", f"core-dev-dev, hard tasks ({len(hard)})", header, hard, args.tasks)
-    write_config(OUT / "core_dev_dev_rest.yaml", f"core-dev-dev, the other tasks ({len(rest)})", header, rest, args.tasks)
+    write_config(OUT / "core_dev_hard.yaml", f"core-dev, hard tasks ({len(hard)})", header, hard, args.tasks)
+    write_config(OUT / "core_dev_rest.yaml", f"core-dev, the other tasks ({len(rest)})", header, rest, args.tasks)
 
     print(f"hard: {len(hard)} tasks, rest: {len(rest)} tasks (threshold {args.threshold}, "
           f"{len(runs)} runs, {len(models)} models)")

@@ -71,22 +71,24 @@ prompt, [`prompt.md.j2`](configs/baselines/prompt.md.j2), which wraps each task'
 the agent to open the figures in `/app/images/`. Web search and fetch are off, and opencode is pinned
 to one version.
 
-Main experiments use the `core-dev-dev` subset of the HF dataset `ksych/eth-exam-bench-vis`. Until a
+Main experiments use the `core-dev` subset of the HF dataset `ksych/eth-exam-bench-vis` (tag
+`core-2026-11-08`: configs `core-dev`, `core-test`, their union `core-all`, and `core-dev-hard` /
+`core-dev-rest`; before that tag, `core-dev` / `core-test` were `core-dev-dev` / `core-dev-test`). Until a
 dataset release contains it, generate the tasks in the `../ai-scientist-dataset-item-choice` worktree
 (branch `item-choice`; see its README: `hf_dataset_utils.fetch`, then `task_generator.generate`);
-`configs/exams/core_dev_dev.yaml` reads them from `../ai-scientist-dataset-item-choice/tasks/dev`.
+`configs/exams/core_dev.yaml` reads them from `../ai-scientist-dataset-item-choice/tasks/dev`.
 
 ```shell
 set -a; . ./.env; set +a
 uv run harbor run -y -c configs/baselines/common.yaml -c configs/baselines/qwen_3p6_35b_out8k.yaml \
-  -c configs/exams/core_dev_dev.yaml --job-name qwen_3p6_35b_out8k-core-dev-dev
+  -c configs/exams/core_dev.yaml --job-name qwen_3p6_35b_out8k-core-dev
 python baselines/summarize.py     # mean and best-of-3 per job
 ```
 
 Don't layer `configs/agent.yaml` as well: agent lists add up, so its agent would run too.
 
-Results on core-dev-dev are in [`baselines/results_core_dev_dev.md`](baselines/results_core_dev_dev.md).
-`baselines/split_difficulty.py --exclude gemma` splits core-dev-dev by how well Qwen and DeepSeek did
-on each task (below 0.9 is hard): `configs/exams/core_dev_dev_hard.yaml` (47 tasks) and
-`core_dev_dev_rest.yaml` (121). Gemma is held out to check the split. Pass either file instead of
-`core_dev_dev.yaml`.
+Results on core-dev are in [`baselines/results_core_dev.md`](baselines/results_core_dev.md).
+`baselines/split_difficulty.py --exclude gemma` splits core-dev by how well Qwen and DeepSeek did
+on each task (below 0.9 is hard): `configs/exams/core_dev_hard.yaml` (47 tasks) and
+`core_dev_rest.yaml` (121). Gemma is held out to check the split. Pass either file instead of
+`core_dev.yaml`.
