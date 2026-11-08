@@ -86,6 +86,7 @@ python baselines/summarize.py     # mean and best-of-3 per job
 Don't layer `configs/agent.yaml` as well: agent lists add up, so its agent would run too.
 
 Results on core-dev-dev are in [`baselines/results_core_dev_dev.md`](baselines/results_core_dev_dev.md).
-`baselines/split_difficulty.py` splits core-dev-dev by how well these runs did on each task:
-`configs/exams/core_dev_dev_hard.yaml` (61 tasks) and `core_dev_dev_rest.yaml` (107). Pass either one
-instead of `core_dev_dev.yaml`.
+`baselines/split_difficulty.py --exclude gemma` splits core-dev-dev by how well Qwen and DeepSeek did
+on each task (below 0.9 is hard): `configs/exams/core_dev_dev_hard.yaml` (47 tasks) and
+`core_dev_dev_rest.yaml` (121). Gemma is held out to check the split. Pass either file instead of
+`core_dev_dev.yaml`.

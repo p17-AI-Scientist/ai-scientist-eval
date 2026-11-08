@@ -5,19 +5,22 @@ judge Qwen3.8-27B. Built 2026-11-08 from jobs/dev-*.
 
 - Scores are % of points; each question counts the same. "mean" averages a question's trials,
   "best-of-k" takes its best of the first k trials (by start time).
-- Hard / rest: configs/exams/core_dev_dev_{hard,rest}.yaml (61 / 107 questions; average over all
-  5 runs below 0.9). The split was built from these same runs.
+- Hard / rest: configs/exams/core_dev_dev_{hard,rest}.yaml (47 / 121 questions), built by
+  `python baselines/split_difficulty.py --exclude gemma`. A question is hard if its score, averaged
+  over each model's runs and then over Qwen and DeepSeek, is below 0.9. Gemma was left out, so its
+  hard/rest gap is a check on the split. Qwen's and DeepSeek's own hard scores are biased low,
+  because the split was chosen from their results.
 - \* DeepSeek 16k was stopped early (2 trials on 80 questions, 3 on 88). Gemma's trials after
   2026-11-08 01:40 UTC were dropped: the endpoint returned garbage for long prompts (2 trials on
   145 questions, 3 on 23). Best-of-3 is not given for these two.
 
 | model | max output | trials | mean | best-of-2 | best-of-3 | hard mean | rest mean |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Qwen3.6-35B-A3B | 8k | 504 | 85.7 | 91.9 | 93.5 | 63.6 | 98.3 |
-| Qwen3.6-35B-A3B | 16k | 504 | 86.1 | 93.0 | 93.5 | 66.0 | 97.5 |
-| DeepSeek V4.1 Flash | 8k | 504 | 90.4 | 94.6 | 95.9 | 75.2 | 99.0 |
-| DeepSeek V4.1 Flash | 16k* | 424 | 93.7 | 95.7 | – | 82.7 | 99.9 |
-| Gemma-4-31B | 8k* | 359 | 73.3 | 82.1 | – | 43.2 | 90.4 |
+| Qwen3.6-35B-A3B | 8k | 504 | 85.7 | 91.9 | 93.5 | 53.1 | 98.3 |
+| Qwen3.6-35B-A3B | 16k | 504 | 86.1 | 93.0 | 93.5 | 56.0 | 97.8 |
+| DeepSeek V4.1 Flash | 8k | 504 | 90.4 | 94.6 | 95.9 | 68.5 | 98.9 |
+| DeepSeek V4.1 Flash | 16k* | 424 | 93.7 | 95.7 | – | 77.8 | 99.8 |
+| Gemma-4-31B | 8k* | 359 | 73.3 | 82.1 | – | 53.7 | 80.8 |
 
 Mean % by exam:
 
@@ -41,20 +44,23 @@ Mean % by question type:
 
 ## Hard-split size by threshold
 
-Number of hard tasks (of 168) for each threshold; "rest" is 168 minus this. A task's score in one run
-is its mean reward over that run's trials. **average**: a task is hard if the average of its run
-scores is below the threshold. **min**: hard if any run scores it below the threshold. "5 runs" is
-all runs above; "without 16k" drops both 16k runs (Qwen 8k, DeepSeek 8k, Gemma 8k). The split
-files use average, 5 runs, below 0.9. Min is driven mostly by Gemma, the weakest run.
+Number of hard questions (of 168) for each rule; "rest" is 168 minus this. A question's score in one
+run is its mean reward over that run's trials.
 
-| threshold | average, 5 runs | min, 5 runs | average, without 16k | min, without 16k |
-|---:|---:|---:|---:|---:|
-| < 0.5 | 14 | 44 | 17 | 42 |
-| < 0.6 | 15 | 70 | 22 | 64 |
-| < 0.7 | 23 | 93 | 38 | 86 |
-| < 0.75 | 27 | 94 | 41 | 86 |
-| < 0.8 | 32 | 94 | 47 | 87 |
-| < 0.85 | 50 | 99 | 67 | 91 |
-| < 0.9 | 61 | 99 | 88 | 91 |
-| < 0.95 | 96 | 104 | 92 | 94 |
-| < 1.0 | 106 | 106 | 98 | 98 |
+- **per model, without Gemma** (the committed rule): average each model's runs, then average Qwen
+  and DeepSeek. The last two columns give Gemma's mean on the resulting hard and rest questions.
+- **average** / **min** over runs: hard if the average of the run scores / any run score is below
+  the threshold. "5 runs" is all runs; "without 16k" is Qwen 8k, DeepSeek 8k and Gemma 8k. Min is
+  driven mostly by Gemma, the weakest run.
+
+| threshold | per model, without Gemma | Gemma on hard % | Gemma on rest % | average, 5 runs | min, 5 runs | average, without 16k | min, without 16k |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| < 0.5 | 13 | 27.2 | 77.1 | 14 | 44 | 17 | 42 |
+| < 0.6 | 14 | 26.3 | 77.5 | 15 | 70 | 22 | 64 |
+| < 0.7 | 19 | 34.1 | 78.3 | 23 | 93 | 38 | 86 |
+| < 0.75 | 23 | 39.5 | 78.6 | 27 | 94 | 41 | 86 |
+| < 0.8 | 32 | 45.6 | 79.8 | 32 | 94 | 47 | 87 |
+| < 0.85 | 37 | 50.2 | 79.8 | 50 | 99 | 67 | 91 |
+| < 0.9 | 47 | 53.7 | 80.8 | 61 | 99 | 88 | 91 |
+| < 0.95 | 63 | 63.2 | 79.3 | 96 | 104 | 92 | 94 |
+| < 1.0 | 73 | 65.4 | 79.3 | 106 | 106 | 98 | 98 |
