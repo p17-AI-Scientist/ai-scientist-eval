@@ -56,3 +56,36 @@ uv run harbor run -y -c configs/bare_llm.yaml -c configs/exams/dev_tasks.yaml
 ```
 
 Each trial's `agent/` folder holds `instruction.md`, `response.md`, `reasoning.md`, the written answer file, and `llm_call.json`.
+
+## Judge calibration
+
+[`calibration/`](calibration/README.md) compares candidate LLM judges with reference grades. It uses
+the tasks' own grading code, so it picks the `JUDGE_MODEL` (and settings) for the runs above.
+
+## Baselines
+
+[`configs/baselines/`](configs/baselines) runs the same setup for each model: opencode, temperature 1.0,
+text + image input, 3 trials per question, and the judge chosen in calibration (`common.yaml`). There
+is one file per model and output limit (8k or 16k tokens per model call). Every model gets the same
+prompt, [`prompt.md.j2`](configs/baselines/prompt.md.j2), which wraps each task's instruction and tells
+the agent to open the figures in `/app/images/`. Web search and fetch are off, and opencode is pinned
+to one version.
+
+Main experiments use the `core-dev-dev` subset of the HF dataset `ksych/eth-exam-bench-vis`. Until a
+dataset release contains it, generate the tasks in the `../ai-scientist-dataset-item-choice` worktree
+(branch `item-choice`; see its README: `hf_dataset_utils.fetch`, then `task_generator.generate`);
+`configs/exams/core_dev_dev.yaml` reads them from `../ai-scientist-dataset-item-choice/tasks/dev`.
+
+```shell
+set -a; . ./.env; set +a
+uv run harbor run -y -c configs/baselines/common.yaml -c configs/baselines/qwen_3p6_35b_out8k.yaml \
+  -c configs/exams/core_dev_dev.yaml --job-name qwen_3p6_35b_out8k-core-dev-dev
+python baselines/summarize.py     # mean and best-of-3 per job
+```
+
+Don't layer `configs/agent.yaml` as well: agent lists add up, so its agent would run too.
+
+Results on core-dev-dev are in [`baselines/results_core_dev_dev.md`](baselines/results_core_dev_dev.md).
+`baselines/split_difficulty.py` splits core-dev-dev by how well these runs did on each task:
+`configs/exams/core_dev_dev_hard.yaml` (61 tasks) and `core_dev_dev_rest.yaml` (107). Pass either one
+instead of `core_dev_dev.yaml`.
