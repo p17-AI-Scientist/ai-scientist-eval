@@ -45,6 +45,18 @@ Results go to `jobs/`. Open them with:
 uv run harbor view jobs
 ```
 
+## Run the bare-model baseline (Setup A)
+
+`ai_scientist_eval/agents/bare_llm.py` sends the instruction to the model in one call, with no tools. It writes the reply to the answer file that the instruction names (e.g. `/app/answer.md` or `/app/answer.json`). It uses the same model as `configs/agent.yaml`.
+
+```shell
+uv sync  # installs the local package so Harbor can import the agent
+set -a; . ./.env; set +a
+uv run harbor run -y -c configs/bare_llm.yaml -c configs/exams/dev_tasks.yaml
+```
+
+Each trial's `agent/` folder holds `instruction.md`, `response.md`, `reasoning.md`, the written answer file, and `llm_call.json`.
+
 ## Judge calibration
 
 [`calibration/`](calibration/README.md) compares candidate LLM judges with reference grades. It uses
