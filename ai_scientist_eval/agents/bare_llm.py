@@ -92,7 +92,7 @@ class BareLLMOptions(AgentOptions):
 class BareLLMAgent(BaseAgent):
     """A single LLM call wrapped in a Harbor agent."""
 
-    # Same connection handling as Terminus-2, so configs/agent.yaml fields
+    # Same connection handling as Terminus-2, so configs/opencode_v2.yaml fields
     # (base_url, model_api_key_name, model_api_format) work unchanged.
     MODEL_CONNECTION = ModelConnectionSpec(
         base_url_destination_names={"default": None},
