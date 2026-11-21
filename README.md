@@ -71,21 +71,42 @@ prompt, [`prompt.md.j2`](configs/baselines/prompt.md.j2), which wraps each task'
 the agent to open the figures in `/app/images/`. Web search and fetch are off, and opencode is pinned
 to one version.
 
-Main experiments use the `core-dev-dev` subset of the HF dataset `ksych/eth-exam-bench-vis`. Until a
+Main experiments use the `core-dev` subset of the HF dataset `ksych/eth-exam-bench-vis` (tag
+`core-2026-11-08`: configs `core-dev`, `core-test`, their union `core-all`, and `core-dev-hard` /
+`core-dev-rest`; before that tag, `core-dev` / `core-test` were `core-dev-dev` / `core-dev-test`). Until a
 dataset release contains it, generate the tasks in the `../ai-scientist-dataset-item-choice` worktree
 (branch `item-choice`; see its README: `hf_dataset_utils.fetch`, then `task_generator.generate`);
-`configs/exams/core_dev_dev.yaml` reads them from `../ai-scientist-dataset-item-choice/tasks/dev`.
+`configs/exams/core_dev.yaml` reads them from `../ai-scientist-dataset-item-choice/tasks/dev`.
 
 ```shell
 set -a; . ./.env; set +a
 uv run harbor run -y -c configs/baselines/common.yaml -c configs/baselines/qwen_3p6_35b_out8k.yaml \
-  -c configs/exams/core_dev_dev.yaml --job-name qwen_3p6_35b_out8k-core-dev-dev
+  -c configs/exams/core_dev.yaml --job-name qwen_3p6_35b_out8k-core-dev
 python baselines/summarize.py     # mean and best-of-3 per job
 ```
 
 Don't layer `configs/agent.yaml` as well: agent lists add up, so its agent would run too.
 
-Results on core-dev-dev are in [`baselines/results_core_dev_dev.md`](baselines/results_core_dev_dev.md).
-`baselines/split_difficulty.py` splits core-dev-dev by how well these runs did on each task:
-`configs/exams/core_dev_dev_hard.yaml` (61 tasks) and `core_dev_dev_rest.yaml` (107). Pass either one
-instead of `core_dev_dev.yaml`.
+Results on core-dev are in [`baselines/results_core_dev.md`](baselines/results_core_dev.md).
+`baselines/split_difficulty.py --exclude gemma` splits core-dev by how well Qwen and DeepSeek did
+on each task (below 0.9 is hard): `configs/exams/core_dev_hard.yaml` (47 tasks) and
+`core_dev_rest.yaml` (121). Gemma is held out to check the split. Pass either file instead of
+`core_dev.yaml`.
+
+## Review failed trials
+
+`baselines/review_server.py` is a local page for going over trials that lost points:
+
+```shell
+uv run python baselines/review_server.py   # then open http://127.0.0.1:8767
+```
+
+It reads every job in `jobs/` and shows, per trial, the question with its figures, the reference
+solution, the answer file, the judge's scores and reasoning per sample, the agent's trajectory, and
+the same question's trials in other jobs. Filters: jobs, hard/rest split, exam, question type,
+outcome (no answer, scored 0, partial). It runs only on this machine (127.0.0.1).
+
+Label why a trial lost points (calculation, concept, misread, incomplete, format, figure, budget,
+judge, reference; keys 1-9, `s` to save). Labels go to `baselines/failure_labels.jsonl`, which is
+git-ignored because notes may quote exam text; the label counts show which tools or judge fixes
+would help most.
