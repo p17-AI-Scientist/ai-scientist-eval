@@ -92,3 +92,21 @@ Results on core-dev are in [`baselines/results_core_dev.md`](baselines/results_c
 on each task (below 0.9 is hard): `configs/exams/core_dev_hard.yaml` (47 tasks) and
 `core_dev_rest.yaml` (121). Gemma is held out to check the split. Pass either file instead of
 `core_dev.yaml`.
+
+## Review failed trials
+
+`baselines/review_server.py` is a local page for going over trials that lost points:
+
+```shell
+uv run python baselines/review_server.py   # then open http://127.0.0.1:8767
+```
+
+It reads every job in `jobs/` and shows, per trial, the question with its figures, the reference
+solution, the answer file, the judge's scores and reasoning per sample, the agent's trajectory, and
+the same question's trials in other jobs. Filters: jobs, hard/rest split, exam, question type,
+outcome (no answer, scored 0, partial). It runs only on this machine (127.0.0.1).
+
+Label why a trial lost points (calculation, concept, misread, incomplete, format, figure, budget,
+judge, reference; keys 1-9, `s` to save). Labels go to `baselines/failure_labels.jsonl`, which is
+git-ignored because notes may quote exam text; the label counts show which tools or judge fixes
+would help most.
