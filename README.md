@@ -88,7 +88,22 @@ python baselines/summarize.py     # mean and best-of-3 per job
 Don't layer `configs/agent.yaml` as well: agent lists add up, so its agent would run too.
 
 Results on core-dev are in [`baselines/results_core_dev.md`](baselines/results_core_dev.md).
-`baselines/split_difficulty.py --exclude gemma` splits core-dev by how well Qwen and DeepSeek did
-on each task (below 0.9 is hard): `configs/exams/core_dev_hard.yaml` (47 tasks) and
-`core_dev_rest.yaml` (121). Gemma is held out to check the split. Pass either file instead of
-`core_dev.yaml`.
+Each core-dev task has a difficulty attribute in `configs/exams/core_dev_difficulty.yaml`: hard
+(45 tasks) if Qwen and DeepSeek scored below 0.9 on it, rest (123) otherwise. Scores of LLM-judged
+tasks come from regrading with grading guides, and 4 borderline tasks were decided by hand audits.
+Gemma is held out to check it. The table is frozen; `summarize.py` reports hard and rest columns
+from it.
+
+New runs should use the guided judge, so that they compare with these scores: build a copy of the
+tasks whose judge includes the guides (gitignored), then run on it.
+
+```shell
+python baselines/guided_tasks.py      # -> tasks/core-dev-guided; rebuild after editing a guide
+uv run harbor run -c configs/baselines/common.yaml -c configs/baselines/<model>.yaml \
+  -c configs/exams/core_dev_guided.yaml
+# only the hard tasks:
+uv run harbor run -c configs/baselines/common.yaml -c configs/baselines/<model>.yaml \
+  -p tasks/core-dev-guided $(python baselines/difficulty.py flags hard)
+```
+
+Runs made on the original tasks can be regraded with the guides instead (`baselines/regrade.py`).
