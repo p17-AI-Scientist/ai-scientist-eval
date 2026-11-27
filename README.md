@@ -71,21 +71,39 @@ prompt, [`prompt.md.j2`](configs/baselines/prompt.md.j2), which wraps each task'
 the agent to open the figures in `/app/images/`. Web search and fetch are off, and opencode is pinned
 to one version.
 
-Main experiments use the `core-dev-dev` subset of the HF dataset `ksych/eth-exam-bench-vis`. Until a
+Main experiments use the `core-dev` subset of the HF dataset `ksych/eth-exam-bench-vis` (tag
+`core-2026-11-08`: configs `core-dev`, `core-test`, their union `core-all`, and `core-dev-hard` /
+`core-dev-rest`; before that tag, `core-dev` / `core-test` were `core-dev-dev` / `core-dev-test`). Until a
 dataset release contains it, generate the tasks in the `../ai-scientist-dataset-item-choice` worktree
 (branch `item-choice`; see its README: `hf_dataset_utils.fetch`, then `task_generator.generate`);
-`configs/exams/core_dev_dev.yaml` reads them from `../ai-scientist-dataset-item-choice/tasks/dev`.
+`configs/exams/core_dev.yaml` reads them from `../ai-scientist-dataset-item-choice/tasks/dev`.
 
 ```shell
 set -a; . ./.env; set +a
 uv run harbor run -y -c configs/baselines/common.yaml -c configs/baselines/qwen_3p6_35b_out8k.yaml \
-  -c configs/exams/core_dev_dev.yaml --job-name qwen_3p6_35b_out8k-core-dev-dev
+  -c configs/exams/core_dev.yaml --job-name qwen_3p6_35b_out8k-core-dev
 python baselines/summarize.py     # mean and best-of-3 per job
 ```
 
 Don't layer `configs/agent.yaml` as well: agent lists add up, so its agent would run too.
 
-Results on core-dev-dev are in [`baselines/results_core_dev_dev.md`](baselines/results_core_dev_dev.md).
-`baselines/split_difficulty.py` splits core-dev-dev by how well these runs did on each task:
-`configs/exams/core_dev_dev_hard.yaml` (61 tasks) and `core_dev_dev_rest.yaml` (107). Pass either one
-instead of `core_dev_dev.yaml`.
+Results on core-dev are in [`baselines/results_core_dev.md`](baselines/results_core_dev.md).
+Each core-dev task has a difficulty attribute in `configs/exams/core_dev_difficulty.yaml`: hard
+(45 tasks) if Qwen and DeepSeek scored below 0.9 on it, rest (123) otherwise. Scores of LLM-judged
+tasks come from regrading with grading guides, and 4 borderline tasks were decided by hand audits.
+Gemma is held out to check it. The table is frozen; `summarize.py` reports hard and rest columns
+from it.
+
+New runs should use the guided judge, so that they compare with these scores: build a copy of the
+tasks whose judge includes the guides (gitignored), then run on it.
+
+```shell
+python baselines/guided_tasks.py      # -> tasks/core-dev-guided; rebuild after editing a guide
+uv run harbor run -c configs/baselines/common.yaml -c configs/baselines/<model>.yaml \
+  -c configs/exams/core_dev_guided.yaml
+# only the hard tasks:
+uv run harbor run -c configs/baselines/common.yaml -c configs/baselines/<model>.yaml \
+  -p tasks/core-dev-guided $(python baselines/difficulty.py flags hard)
+```
+
+Runs made on the original tasks can be regraded with the guides instead (`baselines/regrade.py`).
