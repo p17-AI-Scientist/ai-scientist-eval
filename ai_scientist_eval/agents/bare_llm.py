@@ -11,6 +11,7 @@ sends it again with each later step (Harbor calls resume() for those steps).
 import json
 import re
 import shlex
+from datetime import UTC, datetime
 from pathlib import PurePosixPath
 from typing import override
 
@@ -33,6 +34,11 @@ from harbor.llms.litellm_config import (
 )
 from harbor.models.agent.context import AgentContext, ModelUsage
 from harbor.models.model_api_format import ModelApiFormat
+from harbor.models.trajectories.agent import Agent
+from harbor.models.trajectories.final_metrics import FinalMetrics
+from harbor.models.trajectories.metrics import Metrics
+from harbor.models.trajectories.step import Step
+from harbor.models.trajectories.trajectory import Trajectory
 
 DEFAULT_SYSTEM_PROMPT = (
     "You answer exam questions. You cannot run tools, execute code, or write "
@@ -48,6 +54,9 @@ FENCED_RE = re.compile(r"\A```[\w-]*\n(.*?)\n```\Z", re.DOTALL)
 # Message history of the task, in the agent log folder that Harbor keeps
 # between resumed steps.
 HISTORY_FILE = "messages.json"
+# ATIF trajectory of the step, which `harbor view` shows.
+TRAJECTORY_FILE = "trajectory.json"
+ATIF_SOURCE = {"system": "system", "user": "user", "assistant": "agent"}
 
 
 def find_answer_path(instruction: str) -> str | None:
@@ -214,6 +223,59 @@ class BareLLMAgent(BaseAgent):
             raise RuntimeError(f"bare-llm cannot empty {folder}: {result.stderr}")
         await environment.upload_dir(source_dir=self.logs_dir, target_dir=sandbox_dir.as_posix())
 
+    def _write_trajectory(self, history: list[dict[str, str]], response) -> None:
+        """Write the step as an ATIF trajectory, so that `harbor view` shows it.
+
+        The steps before the last two messages are marked as copied context: the
+        model got them again in this call, but they belong to earlier steps.
+        """
+        usage = response.usage
+        last = len(history) - 1
+        steps = []
+        for i, message in enumerate(history):
+            fields = {}
+            # In the first step (3 messages) the system prompt is new, not copied.
+            if i < last - 1 and len(history) > 3:
+                fields["is_copied_context"] = True
+            if i == last:  # this step's reply
+                fields.update(
+                    timestamp=datetime.now(UTC).isoformat(),
+                    model_name=self.model_name,
+                    reasoning_content=response.reasoning_content or None,
+                    llm_call_count=1,
+                )
+                if usage is not None:
+                    fields["metrics"] = Metrics(
+                        prompt_tokens=usage.prompt_tokens,
+                        completion_tokens=usage.completion_tokens,
+                        cached_tokens=usage.cache_tokens,
+                        cost_usd=usage.cost_usd,
+                    )
+            steps.append(
+                Step(
+                    step_id=i + 1,
+                    source=ATIF_SOURCE[message["role"]],
+                    message=message["content"],
+                    **fields,
+                )
+            )
+        trajectory = Trajectory(
+            schema_version="ATIF-v1.7",
+            session_id=self.logs_dir.parent.name,
+            agent=Agent(name=self.name(), version=self.version(), model_name=self.model_name),
+            steps=steps,
+            final_metrics=FinalMetrics(
+                total_prompt_tokens=usage.prompt_tokens if usage else None,
+                total_completion_tokens=usage.completion_tokens if usage else None,
+                total_cached_tokens=usage.cache_tokens if usage else None,
+                total_cost_usd=usage.cost_usd if usage else None,
+                total_steps=len(steps),
+            ),
+        )
+        (self.logs_dir / TRAJECTORY_FILE).write_text(
+            json.dumps(trajectory.to_json_dict(), indent=2, ensure_ascii=False)
+        )
+
     async def _answer(
         self,
         instruction: str,
@@ -223,7 +285,13 @@ class BareLLMAgent(BaseAgent):
     ) -> None:
         # The log folder of a resumed step still holds the files of the step before.
         # Delete them before the call, so a failed step does not show them as its own.
-        step_files = ["instruction.md", "response.md", "reasoning.md", "llm_call.json"]
+        step_files = [
+            "instruction.md",
+            "response.md",
+            "reasoning.md",
+            "llm_call.json",
+            TRAJECTORY_FILE,
+        ]
         for stale in [*(self.logs_dir / f for f in step_files), *self.logs_dir.glob("answer.*")]:
             stale.unlink(missing_ok=True)
         await self._sync_logs_to_environment(environment)
@@ -247,6 +315,7 @@ class BareLLMAgent(BaseAgent):
             {"role": "assistant", "content": response.content or "(empty reply)"},
         ]
         (self.logs_dir / HISTORY_FILE).write_text(json.dumps(history, indent=2))
+        self._write_trajectory(history, response)
 
         # Keep a host-side copy of the exchange for trajectory analysis.
         (self.logs_dir / "instruction.md").write_text(instruction)
