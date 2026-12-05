@@ -1,0 +1,26 @@
+# Settings shared by every baseline run. Layer one model file and one exam file after it:
+#   harbor run -c configs/baselines/common.yaml -c configs/baselines/<model>_<out>.yaml -c configs/exams/dev_tasks.yaml
+# Don't also layer configs/agent.yaml: agent lists add up, so its agent would run too.
+n_attempts: 3                 # 3 trials per question -> mean and best-of-3 (baselines/summarize.py)
+agent_timeout_multiplier: 3.0
+# Installing opencode in each container takes 2-6 min; the default 6 min limit cut off about 1 trial in 6.
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 4
+
+# Judge picked in calibration/ (qwen_3p8_27b_nothink in calibration/judges.toml).
+# JUDGE_API_KEY comes from the environment (.env).
+verifier:
+  env:
+    # Tasks generated from the HF dataset (core-dev-dev / core-dev-test) grade with RewardKit,
+    # which reads only these; samples and reasoning are fixed in each task's tests/judge.toml.
+    JUDGE_MODEL: openai/SwissAI-Research/Qwen/Qwen3.8-27B
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    # Tasks from dataset release v0.1.0 (configs/exams/dev_tasks.yaml) grade with grade.py instead.
+    # It needs the bare model id, so JUDGE_MODEL above would break it: drop the "openai/" prefix
+    # for those runs.
+    JUDGE_BASE_URL: https://api.swissai.svc.cscs.ch/v1
+    JUDGE_THINKING: "false"
+    JUDGE_MAX_TOKENS: "2048"
+    JUDGE_SAMPLES: "3"
+    JUDGE_TEMPERATURE: "0.2"
