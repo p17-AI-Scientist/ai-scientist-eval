@@ -30,11 +30,16 @@ over the list is one sample of the sum of N independent task scores. So:
 - "max" is the sum of the maximum points of the N tasks. A "≥" means that some
   steps never got points, so their maximum is not known.
 - "best-of-k" is the sum of the highest trial of each task.
+- Each of these is also given in % of "max". If "max" is not fully known
+  ("≥"), the % is an upper bound ("≤").
 - "in tokens" and "out tokens" are the sums of the N task means of the tokens
   the agent used (all steps). Input tokens include cached tokens. They take
   the place of a cost, because the endpoint does not give prices.
 
-The std of a delta is the square root of the sum of the two variances.
+The std of a delta is the square root of the sum of the two variances. The %
+of a delta is in percentage points (pp) of the maximum points of the common
+tasks. A "*" means that this maximum is not fully known, so the size of the
+pp value is an upper bound.
 """
 
 import argparse
@@ -177,6 +182,18 @@ def fmt_max(row: dict) -> str:
     return f"{'' if row['max_known'] else '≥'}{row['max']:.2f}"
 
 
+def fmt_points(value: float, row: dict, delta: bool = False, signed: bool = False) -> str:
+    """15.75 (68.5%), or 15.75 (≤68.5%) if the maximum is not fully known.
+    For a delta: +8.75 (+38.0 pp), or +8.75 (+38.0 pp*) if the maximum is not fully known."""
+    sign = "+" if signed else ""
+    if not row["max"]:
+        return f"{value:{sign}.2f}"
+    pct = f"{100 * value / row['max']:{sign}.1f}"
+    if delta:
+        return f"{value:{sign}.2f} ({pct} pp{'' if row['max_known'] else '*'})"
+    return f"{value:.2f} ({'' if row['max_known'] else '≤'}{pct}%)"
+
+
 def fmt_tokens(n: float) -> str:
     return f"{n / 1e6:.2f}M" if n >= 1e6 else f"{n / 1e3:.1f}k"
 
@@ -222,8 +239,8 @@ def main() -> None:
         for (agent, model), by_task in by_agent.items():
             r = total(by_task, tasks)
             rows.append([
-                job, agent, model, r["tasks"], r["trials"], f"{r['points']:.2f}", f"{r['std']:.2f}", fmt_max(r),
-                f"{r['best']:.2f}", r["k"], r["incomplete"], fmt_tokens(r["tokens_in"]), fmt_tokens(r["tokens_out"]),
+                job, agent, model, r["tasks"], r["trials"], fmt_points(r["points"], r), fmt_points(r["std"], r),
+                fmt_max(r), fmt_points(r["best"], r), r["k"], r["incomplete"], fmt_tokens(r["tokens_in"]), fmt_tokens(r["tokens_out"]),
             ])  # fmt: skip
     print("## Totals\n")
     print_table(
@@ -241,7 +258,8 @@ def main() -> None:
                 by_exam[exam_of(task)][task] = s
             for exam, exam_tasks in sorted(by_exam.items()):
                 r = total(exam_tasks, tasks)
-                rows.append([job, agent, model, exam, r["tasks"], f"{r['points']:.2f}", f"{r['std']:.2f}", fmt_max(r)])
+                rows.append([job, agent, model, exam, r["tasks"], fmt_points(r["points"], r), fmt_points(r["std"], r),
+                             fmt_max(r)])  # fmt: skip
     print("## By exam\n")
     print_table(["job", "agent", "model", "exam", "tasks", "points", "std", "max"], "llllrrrr", rows)
 
@@ -263,9 +281,11 @@ def main() -> None:
                         continue
                     delta = sum(later_tasks[t].mean - earlier_tasks[t].mean for t in common)
                     std = math.sqrt(sum(later_tasks[t].var + earlier_tasks[t].var for t in common))
+                    maxima = [tasks.max_points(t) for t in common]
+                    row = {"max": sum(m for m, _ in maxima), "max_known": all(k for _, k in maxima)}
                     name = f"{later_setup[0].upper()} - {earlier_setup[0].upper()}"
                     rows.append([later_setup[1], name, later_job, earlier_job, agent, model, len(common),
-                                 f"{delta:+.2f}", f"{std:.2f}"])  # fmt: skip
+                                 fmt_points(delta, row, delta=True, signed=True), fmt_points(std, row, delta=True)])  # fmt: skip
     print("## Setup deltas\n")
     if rows:
         print_table(["split", "delta", "job", "minus job", "agent", "model", "tasks", "Δ points", "std"],
