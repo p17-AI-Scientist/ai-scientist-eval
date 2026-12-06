@@ -37,7 +37,8 @@ DEFAULT_REFLECTION_MODEL = "RCP-AIaaS/Qwen/Qwen3.5-397B-A17B"
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="GEPA prompt search with dspy.GEPA (see the package docstring).")
-    p.add_argument("-c", "--config", action="append", required=True, help="Harbor YAML config, as in `harbor run -c`. Repeat it: agent config first, exam config last.")
+    p.add_argument("-c", "--config", action="append", required=True, help="Harbor YAML config, as in `harbor run -c`, for example configs/setups/B_train.yaml.")
+    p.add_argument("--model", default=None, help="A part of the model name. It selects 1 agent if the config has one agent for each model, for example Qwen3.6 or DeepSeek.")
     p.add_argument("--seed", type=Path, required=True, help="Start template. It must end with {{ instruction }}.")
     p.add_argument("--run-name", default=None, help="Output folder name under jobs/gepa-dspy/. Default: dspy-<time>.")
     p.add_argument("--val-tasks", default=None, help="Comma-separated validation tasks. Default: the last third of each subject.")
@@ -56,7 +57,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s", datefmt="%H:%M:%S")
 
-    base_config = load_job_config(args.config)
+    base_config = load_job_config(args.config, model=args.model)
     agent = agent_of(base_config)
     seed_template = args.seed.read_text()
     if error := check_template(seed_template, args.seed, args.max_prompt_chars):
@@ -113,6 +114,9 @@ def main(argv: list[str] | None = None) -> None:
         SearchSettings(args.max_evals, args.minibatch, threads, out_dir / "gepa"),
     )
 
+    if runner.infra_error is not None:
+        # dspy.GEPA scored the failed trials as 0, so its result is not valid.
+        raise SystemExit(f"Search stopped, no best template: {runner.infra_error}")
     best_template = wrap_preamble(result.best_instructions)
     summary = {
         "best": candidate_id(best_template),

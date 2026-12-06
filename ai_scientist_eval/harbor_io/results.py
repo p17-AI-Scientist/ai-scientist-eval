@@ -40,6 +40,25 @@ def agent_messages(trajectory_path: Path, max_chars: int) -> str:
     return text if len(text) <= max_chars else "...\n" + text[-max_chars:]
 
 
+def infra_failure(trial_dir: Path) -> str | None:
+    """The error type if the trial stopped before the verifier graded any step.
+
+    Examples: the agent install failed (no network), or Docker did not start.
+    Such a failure says nothing about the prompt, so it must not count as 0.
+    A step that the agent fails (for example a timeout) is graded, so it is not
+    an infrastructure failure.
+    """
+    result_path = trial_dir / "result.json"
+    if not result_path.is_file():
+        return "NoTrialResult"
+    result = json.loads(result_path.read_text())
+    if not result.get("exception_info"):
+        return None
+    if any(step.get("verifier_result") for step in result.get("step_results") or []):
+        return None
+    return result["exception_info"].get("exception_type") or "UnknownError"
+
+
 def read_trial(trial_dir: Path, with_messages: bool, max_chars: int) -> Outcome:
     """Score = exam points of the trial / maximum points of the task."""
     result = json.loads((trial_dir / "result.json").read_text())

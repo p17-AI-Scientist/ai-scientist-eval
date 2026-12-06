@@ -12,11 +12,16 @@ from harbor.cli.jobs import _APPEND_CONFIG_PATHS, _EXCLUSIVE_CONFIG_GROUPS
 from harbor.models.job.config import JOB_CONFIG_MIGRATOR, DatasetConfig
 
 
-def load_job_config(sources: list[str]) -> dict[str, Any]:
+def load_job_config(
+    sources: list[str], allow_prompt_template: bool = False, model: str | None = None
+) -> dict[str, Any]:
     """Merge the YAML configs with the same rules as `harbor run -c ... -c ...`.
 
-    Stops if the result has more or less than 1 agent or 1 dataset, or if the
-    agent has no endpoint or already sets a prompt template.
+    A setup config has one agent for each model. `model` keeps only the agent
+    whose model_name contains it. Stops if the result has more or less than 1
+    agent or 1 dataset, or if the agent has no endpoint. Also stops if the agent already sets a prompt
+    template, unless allow_prompt_template is true (the skill search keeps the
+    frozen Setup C prompt).
     """
     config = load_config_sources(
         sources,
@@ -25,12 +30,18 @@ def load_job_config(sources: list[str]) -> dict[str, Any]:
         migrate_layer=lambda layer: JOB_CONFIG_MIGRATOR.upgrade(layer, stamp_version=False),
     )
     agents = config.get("agents") or []
+    if model:
+        agents = [a for a in agents if model in (a.get("model_name") or "")]
+        config["agents"] = agents
     if len(agents) != 1:
-        raise SystemExit(f"Give configs with exactly 1 agent, not {len(agents)}.")
+        raise SystemExit(
+            f"The configs give {len(agents)} agents. Give --model with a part of the model name "
+            "that matches exactly 1 agent."
+        )
     if len(config.get("datasets") or []) != 1:
         raise SystemExit("Give configs with exactly 1 dataset.")
     agent = agents[0]
-    if (agent.get("kwargs") or {}).get("prompt_template_path"):
+    if not allow_prompt_template and (agent.get("kwargs") or {}).get("prompt_template_path"):
         raise SystemExit("The agent config already sets prompt_template_path. Remove it.")
     if not agent.get("base_url") or not agent.get("model_api_key_name"):
         raise SystemExit("The agent config must set base_url and model_api_key_name.")

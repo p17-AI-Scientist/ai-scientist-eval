@@ -1,13 +1,26 @@
-"""GEPA search for a Setup C prompt template, with gepa.optimize_anything.
+"""GEPA search for a Setup C prompt template or a Setup D skill, with gepa.optimize_anything.
 
 Adapted from harbor-cookbook/harbor_cookbook/gepa (GEPA on MedAgentBench).
 
-    uv run --group optimize python -m ai_scientist_eval.optimize.gepa_prompt \\
-        -c configs/opencode_v2.yaml -c configs/exams/dev_tasks.yaml \\
-        --seed configs/baselines/prompt.md.j2 --max-evals 30
+Setup C, search the prompt template (start from Setup B):
 
-The candidate is the full text of a Harbor prompt template. The template must
-hold `{{ instruction }}`, and Harbor applies it to each step of a task. To
+    uv run --group optimize python -m ai_scientist_eval.optimize_gepa.gepa_prompt \\
+        -c configs/setups/B_train.yaml --model Qwen3.6 \\
+        --seed configs/prompts/exam_v0.md.j2 --max-evals 30
+
+Setup D, search the SKILL.md text of one skill (start from Setup D, with the
+frozen Setup C prompt; the other skills and the scripts stay the same):
+
+    uv run --group optimize python -m ai_scientist_eval.optimize_gepa.gepa_prompt \\
+        -c configs/setups/D_train.yaml --model Qwen3.6 \\
+        --skill skills/exam-answering --max-evals 30
+
+The setup configs have one agent for each model. --model selects one of them.
+
+For a prompt search, the candidate is the full text of a Harbor prompt
+template. The template must hold `{{ instruction }}`, and Harbor applies it to
+each step of a task. For a skill search, the candidate is the full text of
+SKILL.md (see ai_scientist_eval.harbor_io.targets). To
 evaluate candidates, the script runs one Harbor job for each candidate, with
 the same YAML configs as `harbor run` (see ai_scientist_eval.harbor_io). Thus
 the agent, the judge, the timeouts and the concurrency are the same as in a
@@ -48,8 +61,8 @@ from ai_scientist_eval.harbor_io.templates import (
     PROMPT_RULES,
     TASK_CONTEXT,
     candidate_id,
-    check_template,
 )
+from ai_scientist_eval.harbor_io.targets import SKILL_FILE, SKILL_RULES, PromptTarget, SkillTarget
 
 log = logging.getLogger("gepa_prompt")
 
@@ -66,6 +79,18 @@ BACKGROUND = (
     f"{TASK_CONTEXT}\n\nRules for the template:\n"
     f"- Keep the line {INSTRUCTION_VAR} exactly once. Harbor puts the instruction of the part there.\n"
     f"{PROMPT_RULES}"
+)
+
+OBJECTIVE_SKILL = (
+    "Improve the SKILL.md file of an agent skill for a coding agent that takes "
+    "written university exams in computer science. The agent loads the skill "
+    "when it needs it. Higher scores mean more exam points."
+)
+
+BACKGROUND_SKILL = (
+    f"{TASK_CONTEXT}\n\nThe agent also has a fixed prompt and other fixed skills. "
+    "Only this SKILL.md changes.\n\nRules for the skill:\n"
+    f"{SKILL_RULES}"
 )
 
 
@@ -88,8 +113,10 @@ class HarborEvaluator:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("-c", "--config", action="append", required=True, help="Harbor YAML config, as in `harbor run -c`. Repeat it: agent config first, exam config last.")
-    p.add_argument("--seed", type=Path, required=True, help="Start template. It must hold {{ instruction }}.")
+    p.add_argument("-c", "--config", action="append", required=True, help="Harbor YAML config, as in `harbor run -c`, for example configs/setups/B_train.yaml.")
+    p.add_argument("--model", default=None, help="A part of the model name. It selects 1 agent if the config has one agent for each model, for example Qwen3.6 or DeepSeek.")
+    p.add_argument("--seed", type=Path, default=None, help="Start template (it must hold {{ instruction }}), or with --skill a start SKILL.md (default: the skill's SKILL.md).")
+    p.add_argument("--skill", type=Path, default=None, help="Search the SKILL.md of this skill folder instead of the prompt template. The configs may set a prompt template.")
     p.add_argument("--run-name", default=None, help="Output folder name under jobs/gepa/. Default: gepa-<time>.")
     p.add_argument("--val-tasks", default=None, help="Comma-separated validation tasks. Default: the last third of each subject.")
     p.add_argument("--max-evals", type=int, default=30, help="Budget in trials (default: %(default)s).")
@@ -106,11 +133,22 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s", datefmt="%H:%M:%S")
 
-    base_config = load_job_config(args.config)
+    if args.skill:
+        target = SkillTarget(args.skill, args.max_prompt_chars)
+        seed_path = args.seed or args.skill / SKILL_FILE
+        base_config = load_job_config(args.config, allow_prompt_template=True, model=args.model)
+        objective, background, best_file = OBJECTIVE_SKILL, BACKGROUND_SKILL, f"best_{SKILL_FILE}"
+    else:
+        if args.seed is None:
+            raise SystemExit("Give --seed (a prompt template), or --skill for a skill search.")
+        target = PromptTarget(args.max_prompt_chars)
+        seed_path = args.seed
+        base_config = load_job_config(args.config, model=args.model)
+        objective, background, best_file = OBJECTIVE, BACKGROUND, "best_prompt.md.j2"
     agent = agent_of(base_config)
-    seed = args.seed.read_text()
-    if error := check_template(seed, args.seed, args.max_prompt_chars):
-        raise SystemExit(f"Seed {args.seed}: {error}")
+    seed = seed_path.read_text()
+    if error := target.check(seed, seed_path):
+        raise SystemExit(f"Seed {seed_path}: {error}")
     names = asyncio.run(resolve_task_names(base_config))
     val_names = args.val_tasks.split(",") if args.val_tasks else None
     train, val = split_tasks(names, val_names)
@@ -119,7 +157,11 @@ def main(argv: list[str] | None = None) -> None:
     settings = {
         "optimizer": "gepa.optimize_anything",
         "configs": args.config,
-        "seed": str(args.seed),
+        "target": target.kind,
+        "skill": str(args.skill) if args.skill else None,
+        "skills": agent.get("skills") or [],
+        "prompt_template": (agent.get("kwargs") or {}).get("prompt_template_path"),
+        "seed": str(seed_path),
         "agent": agent.get("name") or agent.get("import_path"),
         "model": agent.get("model_name"),
         "reflection_model": args.reflection_model,
@@ -155,20 +197,21 @@ def main(argv: list[str] | None = None) -> None:
             message_chars=args.feedback_chars,
             max_prompt_chars=args.max_prompt_chars,
         ),
+        target,
     )
     result = optimize_anything(
         seed_candidate=seed,
         batch_evaluator=HarborEvaluator(runner),
         dataset=train,
         valset=val,
-        objective=OBJECTIVE,
-        background=BACKGROUND,
+        objective=objective,
+        background=background,
         config=GEPAConfig(
             engine=EngineConfig(
                 run_dir=str(out_dir / "gepa"),
                 max_metric_calls=args.max_evals,
                 parallel=False,  # Harbor limits the concurrency inside each job.
-                raise_on_exception=False,
+                raise_on_exception=True,  # stop on InfraError instead of scoring 0
             ),
             reflection=ReflectionConfig(
                 reflection_lm=f"openai/{args.reflection_model}",
@@ -186,9 +229,9 @@ def main(argv: list[str] | None = None) -> None:
         ],
     }
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
-    (out_dir / "best_prompt.md.j2").write_text(result.best_candidate)
+    (out_dir / best_file).write_text(result.best_candidate)
     log.info("Best validation score: %.3f", result.val_aggregate_scores[result.best_idx])
-    log.info("Best template: %s", out_dir / "best_prompt.md.j2")
+    log.info("Best candidate: %s", out_dir / best_file)
 
 
 if __name__ == "__main__":

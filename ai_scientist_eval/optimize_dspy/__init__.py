@@ -1,12 +1,12 @@
 """GEPA search for a Setup C prompt with DSPy (dspy.GEPA).
 
-This package does the same search as `ai_scientist_eval.optimize.gepa_prompt`,
+This package does the same search as `ai_scientist_eval.optimize_gepa.gepa_prompt`,
 but with the DSPy optimizer, for a comparison. Both use the same Harbor layer
 (`ai_scientist_eval.harbor_io`): same configs, same jobs, same score.
 
     uv run --group optimize-dspy --env-file .env python -m ai_scientist_eval.optimize_dspy \\
-        -c configs/opencode_v2.yaml -c configs/exams/dev_tasks.yaml \\
-        --seed configs/baselines/prompt.md.j2 --max-evals 30
+        -c configs/setups/B_train.yaml --model Qwen3.6 \\
+        --seed configs/prompts/exam_v0.md.j2 --max-evals 30
 
 dspy.GEPA can only change the instructions of a dspy.Predict. Thus the
 program is one predictor whose instructions are the prompt text (the part of

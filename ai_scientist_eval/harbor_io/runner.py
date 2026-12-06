@@ -1,4 +1,4 @@
-"""Run one prompt template on some tasks as one Harbor job."""
+"""Run one candidate (a prompt template or a SKILL.md text) on some tasks as one Harbor job."""
 
 import asyncio
 import json
@@ -11,8 +11,9 @@ from typing import Any
 from harbor.job import Job
 from harbor.models.job.config import JobConfig
 
-from ai_scientist_eval.harbor_io.results import Outcome, read_trial
-from ai_scientist_eval.harbor_io.templates import candidate_id, check_template
+from ai_scientist_eval.harbor_io.results import Outcome, infra_failure, read_trial
+from ai_scientist_eval.harbor_io.targets import PromptTarget, Target
+from ai_scientist_eval.harbor_io.templates import candidate_id
 
 log = logging.getLogger(__name__)
 
@@ -21,7 +22,12 @@ log = logging.getLogger(__name__)
 class RunnerOptions:
     with_messages: bool = True  # put the agent's messages into the side information
     message_chars: int = 2000  # maximum characters of agent messages for each step
-    max_prompt_chars: int = 4000  # longer templates get 0 without a run
+    max_prompt_chars: int = 4000  # longer candidates get 0 without a run
+    infra_retries: int = 2  # new jobs for trials that fail before any step is graded
+
+
+class InfraError(RuntimeError):
+    """A trial failed for infrastructure reasons after all retries. Stop the search."""
 
 
 class HarborRunner:
@@ -30,26 +36,41 @@ class HarborRunner:
     Each call makes one Harbor job in `<out_dir>/jobs/` with 1 sample of each
     task. Harbor limits the concurrency inside the job (n_concurrent_trials).
     Each template and each trial goes to `<out_dir>/history.json`.
+
+    A trial that fails before the verifier grades any step (for example, the
+    agent install fails) runs again in a new job, `<job>-retry<n>`. If it still
+    fails, run() raises InfraError, and all later calls raise it too.
     """
 
-    def __init__(self, base_config: dict[str, Any], out_dir: Path, options: RunnerOptions):
+    def __init__(
+        self,
+        base_config: dict[str, Any],
+        out_dir: Path,
+        options: RunnerOptions,
+        target: Target | None = None,
+    ):
         self.base_config = base_config
+        # What a candidate changes. Default: the prompt template (Setup C).
+        self.target = target or PromptTarget(options.max_prompt_chars)
         self.out_dir = out_dir
         self.options = options
         self.history: list[dict[str, Any]] = []
         self._lock = threading.Lock()
         self._n_jobs = 0
+        # The first InfraError. Later runs raise it again at once, so that a
+        # search that catches exceptions (dspy.GEPA) ends without new trials.
+        self.infra_error: InfraError | None = None
 
     def __deepcopy__(self, memo: dict) -> "HarborRunner":
         # DSPy copies the program for each candidate. All copies share one runner.
         return self
 
     def run(self, template: str, tasks: list[str]) -> dict[str, Outcome]:
+        if self.infra_error is not None:
+            raise self.infra_error
         cid = candidate_id(template)
-        path = self.out_dir / "templates" / f"{cid}.md.j2"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(template)
-        if error := check_template(template, path, self.options.max_prompt_chars):
+        path = self.target.write(self.out_dir, cid, template)
+        if error := self.target.check(template, path):
             log.warning("Candidate %s rejected: %s", cid, error)
             outcomes = {t: (0.0, {"task": t, "error": error}) for t in tasks}
             self._record(cid, None, outcomes)
@@ -58,30 +79,54 @@ class HarborRunner:
         with self._lock:
             self._n_jobs += 1
             job_name = f"{self._n_jobs:03d}-{cid}"
+        trial_dirs: dict[str, Path] = {}
+        pending = sorted(set(tasks))
+        for attempt in range(self.options.infra_retries + 1):
+            name = job_name if attempt == 0 else f"{job_name}-retry{attempt}"
+            log.info("Job %s: candidate %s on %d tasks", name, cid, len(pending))
+            trial_dirs.update(asyncio.run(self._run_job(self._job_config(name, path, pending))))
+            failed = {t: infra_failure(trial_dirs[t]) if t in trial_dirs else "NoTrialResult" for t in pending}
+            pending = sorted(t for t, error in failed.items() if error)
+            if not pending:
+                break
+            log.warning("Job %s: infrastructure failure on %s", name, {t: failed[t] for t in pending})
+        if pending:
+            error = InfraError(
+                f"Candidate {cid}: {len(pending)} trials failed for infrastructure reasons "
+                f"after {self.options.infra_retries} retries: {pending}. See {self.out_dir / 'jobs'}."
+            )
+            with self._lock:
+                self.infra_error = self.infra_error or error
+            raise error
+
+        outcomes: dict[str, Outcome] = {}
+        for task in tasks:
+            outcomes[task] = read_trial(trial_dirs[task], self.options.with_messages, self.options.message_chars)
+        self._record(cid, job_name, outcomes)
+        return outcomes
+
+    def _job_config(self, job_name: str, candidate_path: Path, tasks: list[str]) -> JobConfig:
         config = json.loads(json.dumps(self.base_config))  # deep copy
         config["job_name"] = job_name
         config["jobs_dir"] = str(self.out_dir / "jobs")
         config["n_samples"] = 1
         agent = config["agents"][0]
-        agent["kwargs"] = {**(agent.get("kwargs") or {}), "prompt_template_path": str(path.resolve())}
-        config["datasets"][0]["task_names"] = sorted(set(tasks))
-        log.info("Job %s: candidate %s on %d tasks", job_name, cid, len(set(tasks)))
-        job_dir = asyncio.run(self._run_job(JobConfig.model_validate(config)))
-
-        found: dict[str, Outcome] = {}
-        for trial_dir in sorted(job_dir.iterdir()):
-            if (trial_dir / "result.json").is_file():
-                score, info = read_trial(trial_dir, self.options.with_messages, self.options.message_chars)
-                found[info["task"]] = (score, info)
-        outcomes = {t: found.get(t, (0.0, {"task": t, "error": "No trial result."})) for t in tasks}
-        self._record(cid, job_name, outcomes)
-        return outcomes
+        self.target.apply(agent, candidate_path)
+        config["datasets"][0]["task_names"] = tasks
+        return JobConfig.model_validate(config)
 
     @staticmethod
-    async def _run_job(config: JobConfig) -> Path:
+    async def _run_job(config: JobConfig) -> dict[str, Path]:
+        """Run the job. Return the trial folder of each task (the last one if more)."""
         job = await Job.create(config)
         await job.run()
-        return job.job_dir
+        trial_dirs: dict[str, Path] = {}
+        for trial_dir in sorted(job.job_dir.iterdir()):
+            result_path = trial_dir / "result.json"
+            if result_path.is_file():
+                task_path = json.loads(result_path.read_text())["config"]["task"]["path"]
+                trial_dirs[Path(task_path).name] = trial_dir
+        return trial_dirs
 
     def _record(self, cid: str, job_name: str | None, outcomes: dict[str, Outcome]) -> None:
         """Add the scores to history.json. job is null for a rejected candidate."""
