@@ -1,0 +1,68 @@
+"""Merge the Harbor YAML configs and list the tasks of the exam config."""
+
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+from harbor.cli.config_sources import load_config_sources
+
+# Private names: they keep the merge rules the same as `harbor run`. Check them
+# after each Harbor upgrade.
+from harbor.cli.jobs import _APPEND_CONFIG_PATHS, _EXCLUSIVE_CONFIG_GROUPS
+from harbor.models.job.config import JOB_CONFIG_MIGRATOR, DatasetConfig
+
+
+def load_job_config(sources: list[str]) -> dict[str, Any]:
+    """Merge the YAML configs with the same rules as `harbor run -c ... -c ...`.
+
+    Stops if the result has more or less than 1 agent or 1 dataset, or if the
+    agent has no endpoint or already sets a prompt template.
+    """
+    config = load_config_sources(
+        sources,
+        append_paths=_APPEND_CONFIG_PATHS,
+        exclusive_groups=_EXCLUSIVE_CONFIG_GROUPS,
+        migrate_layer=lambda layer: JOB_CONFIG_MIGRATOR.upgrade(layer, stamp_version=False),
+    )
+    agents = config.get("agents") or []
+    if len(agents) != 1:
+        raise SystemExit(f"Give configs with exactly 1 agent, not {len(agents)}.")
+    if len(config.get("datasets") or []) != 1:
+        raise SystemExit("Give configs with exactly 1 dataset.")
+    agent = agents[0]
+    if (agent.get("kwargs") or {}).get("prompt_template_path"):
+        raise SystemExit("The agent config already sets prompt_template_path. Remove it.")
+    if not agent.get("base_url") or not agent.get("model_api_key_name"):
+        raise SystemExit("The agent config must set base_url and model_api_key_name.")
+    return config
+
+
+def agent_of(config: dict[str, Any]) -> dict[str, Any]:
+    return config["agents"][0]
+
+
+async def resolve_task_names(config: dict[str, Any]) -> list[str]:
+    """Task names (folder names) of the dataset, after its task_names filter."""
+    dataset = DatasetConfig.model_validate(config["datasets"][0])
+    names = sorted(Path(task.path).name for task in await dataset.get_task_configs())
+    if not names:
+        raise SystemExit("The exam config gives no tasks.")
+    return names
+
+
+def split_tasks(names: list[str], val_names: list[str] | None) -> tuple[list[str], list[str]]:
+    """Train and validation tasks. By default, the last third of each subject."""
+    if val_names:
+        unknown = sorted(set(val_names) - set(names))
+        if unknown:
+            raise SystemExit(f"Unknown validation tasks: {unknown}")
+        return [n for n in names if n not in val_names], list(val_names)
+    by_subject: dict[str, list[str]] = defaultdict(list)
+    for name in names:
+        by_subject[name.split("-")[0]].append(name)
+    train, val = [], []
+    for subject_tasks in by_subject.values():
+        n_val = max(1, len(subject_tasks) // 3) if len(subject_tasks) > 1 else 0
+        train += subject_tasks[: len(subject_tasks) - n_val]
+        val += subject_tasks[len(subject_tasks) - n_val :]
+    return train, val
