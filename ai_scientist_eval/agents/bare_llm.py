@@ -15,8 +15,6 @@ from datetime import UTC, datetime
 from pathlib import PurePosixPath
 from typing import override
 
-from pydantic import Field
-
 from harbor.agents.agent_auth_resolution import (
     ModelConnectionSpec,
     ProviderAccess,
@@ -39,6 +37,7 @@ from harbor.models.trajectories.final_metrics import FinalMetrics
 from harbor.models.trajectories.metrics import Metrics
 from harbor.models.trajectories.step import Step
 from harbor.models.trajectories.trajectory import Trajectory
+from pydantic import Field
 
 DEFAULT_SYSTEM_PROMPT = (
     "You answer exam questions. You cannot run tools, execute code, or write "
