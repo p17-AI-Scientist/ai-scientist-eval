@@ -62,7 +62,7 @@ optimization/       3. Tune the Setup C prompt and the Setup D skills on the dev
   dspy_search/         dspy.GEPA search for a prompt, for a comparison.
   harbor_io/           Runs each candidate as a Harbor job, for both searches.
 analysis/           4. Analyze and report the results.
-  report.py            Total score, its std, and best-of-3 for each job, harness, and model.
+  report.py            Exam points, std, tokens, per-exam scores, and setup deltas.
   trace_*              Inputs to `harbor analyze`.
   results/             Committed result tables.
 tests/                 Unit tests.
