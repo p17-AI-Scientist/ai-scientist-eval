@@ -1,14 +1,14 @@
 """Check that the setup configs differ only in the component that each setup adds.
 
-    A  configs/setups/A_{train,test}.yaml   the model alone
-    B  configs/setups/B_{train,test}.yaml   + harness
-    C  configs/setups/C_{train,test}.yaml   + prompt template
-    D  configs/setups/D_{train,test}.yaml   + skills
+    A  configs/A_{train,test}.yaml   bare-llm: the model alone
+    B  configs/B_{train,test}.yaml   + a harness: opencode-v2, pi, qwen-coder
+    C  configs/C_{train,test}.yaml   opencode-v2 of B + prompt template
+    D  configs/D_{train,test}.yaml   + skills
 
-Each file holds the models (one agent for each model), the tasks, and the judge.
-Harbor appends the `agents` lists of several -c files, so a setup file cannot
-extend the file of the setup before it. Each file is a full copy, and this test
-keeps the copies in step. Run: uv run python -m unittest discover tests
+Each file holds the agents (each harness with each model), the tasks, and the
+judge. Harbor appends the `agents` lists of several -c files, so a setup file
+cannot extend the file of the setup before it. Each file is a full copy, and
+this test keeps the copies in step. Run: uv run python -m unittest discover tests
 """
 
 import copy
@@ -21,13 +21,29 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SETUPS = "ABCD"
 SPLITS = {"train": "tasks/dev", "test": "tasks/test"}
+MODELS = {"Qwen3.6-35B-A3B", "DeepSeek-V4.1-Flash-1017"}
+HARNESSES = {
+    "A": ["bare-llm"],
+    "B": ["opencode-v2", "pi", "qwen-coder"],
+    "C": ["opencode-v2"],
+    "D": ["opencode-v2"],
+}
 # The run settings that must be the same in all setups (GREEN_DOC "Benchmark").
 SHARED_JOB_KEYS = ["n_samples", "agent_timeout_multiplier", "agent_setup_timeout_multiplier", "n_concurrent_trials", "verifier"]
-SHARED_AGENT_KEYS = ["model_name", "base_url", "model_api_key_name", "model_api_format", "resume_trajectory"]
+SHARED_AGENT_KEYS = ["base_url", "model_api_key_name", "model_api_format", "resume_trajectory"]
 
 
 def load(setup: str, split: str = "train") -> dict:
-    return yaml.safe_load((ROOT / f"configs/setups/{setup}_{split}.yaml").read_text())
+    return yaml.safe_load((ROOT / f"configs/{setup}_{split}.yaml").read_text())
+
+
+def all_configs() -> list[dict]:
+    return [load(s, split) for s in SETUPS for split in SPLITS]
+
+
+def model(agent: dict) -> str:
+    """The model name without the provider prefix (swissai/ or openai/)."""
+    return agent["model_name"].rsplit("/", 1)[-1]
 
 
 def without(config: dict, *path: str) -> dict:
@@ -52,26 +68,37 @@ def jobless(config: dict) -> dict:
 
 class SetupLadderTest(unittest.TestCase):
     def test_run_settings_are_the_same(self):
-        configs = [load(s, split) for s in SETUPS for split in SPLITS]
+        configs = all_configs()
         for key in SHARED_JOB_KEYS:
             self.assertEqual(len({repr(c.get(key)) for c in configs}), 1, key)
         for key in SHARED_AGENT_KEYS:
-            self.assertEqual(len({repr([a.get(key) for a in c["agents"]]) for c in configs}), 1, key)
+            self.assertEqual(len({repr(a.get(key)) for c in configs for a in c["agents"]}), 1, key)
 
-    def test_three_samples_and_two_models(self):
+    def test_each_harness_runs_each_model(self):
+        for setup in SETUPS:
+            agents = load(setup)["agents"]
+            pairs = [(a["name"], model(a)) for a in agents]
+            self.assertEqual(len(pairs), len(set(pairs)), f"{setup}: an agent is listed twice")
+            self.assertEqual(set(pairs), {(h, m) for h in HARNESSES[setup] for m in MODELS}, setup)
+
+    def test_three_samples_and_the_glm_judge(self):
         config = load("A")
         self.assertEqual(config["n_samples"], 3)
-        models = [a["model_name"] for a in config["agents"]]
-        self.assertEqual(len(models), 2)
-        self.assertTrue(any("Qwen3.6-35B-A3B" in m for m in models))
-        self.assertTrue(any("DeepSeek-V4.1-Flash" in m for m in models))
         self.assertIn("GLM-5.3", config["verifier"]["env"]["JUDGE_MODEL"])
 
-    def test_c_is_b_plus_prompt(self):
+    def test_installed_harnesses_are_pinned(self):
+        for config in all_configs():
+            for agent in config["agents"]:
+                if agent["name"] != "bare-llm":
+                    self.assertTrue((agent.get("kwargs") or {}).get("version"), f"{agent['name']} has no version")
+
+    def test_c_is_opencode_v2_of_b_plus_prompt(self):
+        b = load("B")
+        b["agents"] = [a for a in b["agents"] if a["name"] == "opencode-v2"]
         c = load("C")
         prompts = {a["kwargs"]["prompt_template_path"] for a in c["agents"]}
         self.assertEqual(len(prompts), 1, "every model gets the same prompt")
-        self.assertEqual(jobless(without(c, "kwargs", "prompt_template_path")), jobless(load("B")))
+        self.assertEqual(jobless(without(c, "kwargs", "prompt_template_path")), jobless(b))
 
     def test_d_is_c_plus_skills(self):
         d = load("D")
@@ -101,6 +128,9 @@ class SetupLadderTest(unittest.TestCase):
             name = re.search(r"^name:\s*(\S+)", skill_md.read_text(), re.M)
             self.assertIsNotNone(name, f"{skill_md}: no 'name:' in the front matter")
             self.assertEqual(name.group(1), Path(entry).name, "the skill name must be the folder name")
+        for agent in load("A")["agents"]:
+            module = agent["import_path"].split(":")[0]
+            self.assertTrue((ROOT / (module.replace(".", "/") + ".py")).is_file(), module)
 
 
 if __name__ == "__main__":

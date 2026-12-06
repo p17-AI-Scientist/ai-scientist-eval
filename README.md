@@ -5,16 +5,16 @@ This repo runs agents on the [CS exam dataset](https://github.com/p17-AI-Scienti
 | Setup | Name | What the agent gets |
 |---|---|---|
 | A | Bare model | The model alone: one call for each step, no tools |
-| B | Default harness | A + the OpenCode v2 harness, with its default prompt |
-| C | Custom prompt | B + a custom prompt template |
+| B | Default harness | A + a harness with its default prompt: OpenCode v2, pi, or Qwen Code |
+| C | Custom prompt | B (OpenCode v2 only) + a custom prompt template |
 | D | Custom skills | C + custom skills |
 
 All four setups share the following settings:
 
 - **Dataset:** `p17-AI-Scientist/ai-scientist-dataset@v0.2.0`.
-- **Models:** `Qwen3.6-35B-A3B` and `DeepSeek-V4.1-Flash`, both on the SwissAI endpoint. Each setup runs both models in one job.
+- **Models:** `Qwen3.6-35B-A3B` and `DeepSeek-V4.1-Flash`, both on the SwissAI endpoint. Each setup runs each of its harnesses with both models in one job.
 - **Judge:** `GLM-5.3` grades the open-ended steps.
-- Harbor runs each task 3 times for each model.
+- Harbor runs each task 3 times for each harness and model.
 
 A custom harness is not part of this repo.
 
@@ -48,9 +48,29 @@ Take the following steps once:
    export PATH="$HOME/.docker/bin:$PATH"
    ```
 
+## Project structure
+
+The folders follow the flow of the project:
+
+```
+calibration/        1. Pick the LLM judge.
+configs/            2. Run the setups: A_train.yaml ... D_test.yaml, and the prompts of Setup C.
+agents/                Setup A agent (bare_llm.py).
+skills/                Setup D skills.
+optimization/       3. Tune the Setup C prompt and the Setup D skills on the dev split.
+  gepa_search/         GEPA search for a prompt or a skill.
+  dspy_search/         dspy.GEPA search for a prompt, for a comparison.
+  harbor_io/           Runs each candidate as a Harbor job, for both searches.
+analysis/           4. Analyze and report the results.
+  report.py            Mean and best-of-3 scores for each job, harness, and model.
+  trace_*              Inputs to `harbor analyze`.
+  results/             Committed result tables.
+tests/                 Unit tests.
+```
+
 ## Run a setup
 
-Each setup has two config files in `configs/setups/`. Each file holds the two models, the tasks, and the judge, so you give Harbor only one file:
+Each setup has two config files in `configs/`. Each file holds the harnesses, the two models, the tasks, and the judge, so you give Harbor only one file:
 
 | Setup | Train config (dev split) | Test config (test split) |
 |---|---|---|
@@ -61,7 +81,7 @@ Each setup has two config files in `configs/setups/`. Each file holds the two mo
 
 ```shell
 set -a; . ./.env; set +a
-uv run harbor run -y -c configs/setups/B_train.yaml
+uv run harbor run -y -c configs/B_train.yaml
 ```
 
 Use the two splits as follows:
@@ -69,18 +89,21 @@ Use the two splits as follows:
 - **Train config (dev split):** tune the prompt and the skills, and analyze the failures. See [Train on the dev split](#train-on-the-dev-split).
 - **Test config (test split):** run each setup once, after you froze its prompt and its skills. Do not tune on test results, and do not read test tasks.
 
-Harbor writes the results to `jobs/`. Open them with the following command:
+Harbor writes the results to `jobs/<job name>/`. Each config sets a job name, for example `setup-b-train`. A second run with the same job name continues the first job. To start a new job, give `--job-name`.
+
+Open the results, and print the scores for each harness and model, with the following commands:
 
 ```shell
 uv run harbor view jobs
+uv run python -m analysis.report jobs/setup-b-train
 ```
 
 ## Setup A: bare model
 
-`ai_scientist_eval/agents/bare_llm.py` sends the instruction of each step to the model in one call, with no tools. The agent writes the reply to the answer file that the instruction names, for example `/app/answers/A.json`. For later steps of a task, the agent also sends the earlier instructions and replies, so the model sees the whole problem.
+`agents/bare_llm.py` sends the instruction of each step to the model in one call, with no tools. The agent writes the reply to the answer file that the instruction names, for example `/app/answers/A.json`. For later steps of a task, the agent also sends the earlier instructions and replies, so the model sees the whole problem.
 
 ```shell
-uv run harbor run -y -c configs/setups/A_train.yaml
+uv run harbor run -y -c configs/A_train.yaml
 ```
 
 The `steps/<step>/agent/` folder of each step holds the following files:
@@ -93,18 +116,26 @@ The `steps/<step>/agent/` folder of each step holds the following files:
 
 ## Setup B: default harness
 
-Setup B uses Harbor's built-in `opencode-v2` agent with its default prompt. The config pins OpenCode to version 2.4.5, because Harbor otherwise installs the latest 2.x version.
+Setup B runs three of Harbor's built-in harnesses, each with its default prompt:
+
+- `opencode-v2`: OpenCode v2. Setups C and D use this harness only.
+- `pi`: the pi coding agent.
+- `qwen-coder`: Qwen Code.
+
+The config pins the version of each harness, because Harbor otherwise installs the latest version. Setup B has 3 harnesses, so it runs 3 times as many trials as the other setups.
 
 ```shell
-uv run harbor run -y -c configs/setups/B_train.yaml
+uv run harbor run -y -c configs/B_train.yaml
 ```
+
+To compare Setup C with Setup B, use the `opencode-v2` rows of the Setup B report.
 
 ## Setup C: custom prompt
 
 Setup C adds a prompt template. Harbor wraps the instruction of each step in the template, at `{{ instruction }}`. The config sets the template in `kwargs.prompt_template_path`.
 
 ```shell
-uv run harbor run -y -c configs/setups/C_train.yaml
+uv run harbor run -y -c configs/C_train.yaml
 ```
 
 The current template, `configs/prompts/exam_v0.md.j2`, is a copy of the baselines prompt. It is a placeholder until the prompt search gives a better template. See [Search for a prompt or a skill](#search-for-a-prompt-or-a-skill).
@@ -120,7 +151,7 @@ Freeze each prompt version. Follow these rules:
 Setup D adds skills. A skill is a folder with a `SKILL.md` file and, optionally, scripts. Harbor copies each skill folder into the sandbox, and OpenCode puts it into its skills folder. The agent reads the `description` line of each skill and decides when to load the skill.
 
 ```shell
-uv run harbor run -y -c configs/setups/D_train.yaml
+uv run harbor run -y -c configs/D_train.yaml
 ```
 
 The `skills/` folder has the following skills:
@@ -145,7 +176,7 @@ The dev split is the only data for tuning. The prompt search and the skill searc
 
 The test split stays out of the tuning. Take the following steps for each component:
 
-1. Run the setup before the component on the train config, for example `B_train.yaml` before you search for a prompt. This run gives the reference score.
+1. Run the setup before the component on the train config, for example `B_train.yaml` before you search for a prompt. The `opencode-v2` rows of this run give the reference score.
 2. Run the search on the dev split with one model. See [Search for a prompt or a skill](#search-for-a-prompt-or-a-skill).
 3. Read the best text, and freeze it as a new file.
 4. Put the new file in the train config and the test config of the setup, for both models.
@@ -158,26 +189,26 @@ The search uses one model, but the frozen text goes to both models. Step 5 shows
 
 ## Search for a prompt or a skill
 
-`ai_scientist_eval/optimize_gepa/gepa_prompt.py` uses [GEPA](https://github.com/gepa-ai/gepa) to search for a better text. The script searches one of the following texts:
+`optimization/gepa_search/` uses [GEPA](https://github.com/gepa-ai/gepa) to search for a better text. The script searches one of the following texts:
 
 - **A prompt template (Setup C):** give `--seed` with the start template.
 - **The `SKILL.md` text of one skill (Setup D):** give `--skill` with the skill folder. The scripts of the skill, the other skills, and the Setup C prompt stay the same.
 
-The script is adapted from the [harbor-cookbook GEPA recipe](https://github.com/harbor-framework/harbor-cookbook/tree/main/harbor_cookbook/gepa). It runs one Harbor job for each candidate, with the same config as `harbor run`. Thus the agent, the judge, and the concurrency do not change. The setup configs have one agent for each model, so give `--model` with a part of the model name, for example `Qwen3.6` or `DeepSeek`. The search runs each task once for each candidate, not 3 times. The score of a trial is its exam points divided by the maximum points of the task.
+The script is adapted from the [harbor-cookbook GEPA recipe](https://github.com/harbor-framework/harbor-cookbook/tree/main/harbor_cookbook/gepa). It runs one Harbor job for each candidate, with the same config as `harbor run`. Thus the agent, the judge, and the concurrency do not change. Search with the config of the setup that you tune: `C_train.yaml` for a prompt and `D_train.yaml` for a skill. These configs have one agent for each model, so give `--model` with a part of the model name, for example `Qwen3.6` or `DeepSeek`. In a prompt search, each candidate replaces the prompt of the config. The search runs each task once for each candidate, not 3 times. The score of a trial is its exam points divided by the maximum points of the task.
 
 Search for a prompt:
 
 ```shell
-uv run --group optimize --env-file .env python -m ai_scientist_eval.optimize_gepa.gepa_prompt \
-  -c configs/setups/B_train.yaml --model Qwen3.6 \
+uv run --group optimize --env-file .env python -m optimization.gepa_search \
+  -c configs/C_train.yaml --model Qwen3.6 \
   --seed configs/prompts/exam_v0.md.j2 --max-evals 30
 ```
 
 Search for the text of one skill:
 
 ```shell
-uv run --group optimize --env-file .env python -m ai_scientist_eval.optimize_gepa.gepa_prompt \
-  -c configs/setups/D_train.yaml --model Qwen3.6 \
+uv run --group optimize --env-file .env python -m optimization.gepa_search \
+  -c configs/D_train.yaml --model Qwen3.6 \
   --skill skills/exam-answering --max-evals 30
 ```
 
@@ -202,23 +233,23 @@ The best score comes from 1 sample for each validation task. Before you use the 
 2. Save it as a new file, as described in [Setup C](#setup-c-custom-prompt).
 3. Run the train config of the setup, and compare it with the setup before it. See [Train on the dev split](#train-on-the-dev-split).
 
-`ai_scientist_eval/optimize_dspy/` does the same prompt search with `dspy.GEPA`, for a comparison. It uses the same Harbor layer, the same configs, and the same score. It writes to `jobs/gepa-dspy/<run name>/`. It can search a prompt only, not a skill.
+`optimization/dspy_search/` does the same prompt search with `dspy.GEPA`, for a comparison. It uses the same Harbor layer, the same configs, and the same score. It writes to `jobs/gepa-dspy/<run name>/`. It can search a prompt only, not a skill.
 
 ```shell
-uv run --group optimize-dspy --env-file .env python -m ai_scientist_eval.optimize_dspy \
-  -c configs/setups/B_train.yaml --model Qwen3.6 \
+uv run --group optimize-dspy --env-file .env python -m optimization.dspy_search \
+  -c configs/C_train.yaml --model Qwen3.6 \
   --seed configs/prompts/exam_v0.md.j2 --max-evals 30
 ```
 
 ## Analyze failed trials
 
-`harbor analyze` gives each trial to an AI agent. The analyzer assigns the lost points to one cause: model, skill, harness, infrastructure, or grading/task. The rubric is `configs/analyze/trace_rubric.toml`, and the prompt is `configs/analyze/trace_prompt.txt`.
+`harbor analyze` gives each trial to an AI agent. The analyzer assigns the lost points to one cause: model, skill, harness, infrastructure, or grading/task. The rubric is `analysis/trace_rubric.toml`, and the prompt is `analysis/trace_prompt.txt`.
 
 ```shell
 set -a; . ./.env; set +a
 uv run harbor analyze jobs/<job> --failing \
-  -r configs/analyze/trace_rubric.toml \
-  -p configs/analyze/trace_prompt.txt \
+  -r analysis/trace_rubric.toml \
+  -p analysis/trace_prompt.txt \
   -a opencode-v2 \
   -m swissai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B \
   --ak version=2.4.5 \
@@ -237,14 +268,6 @@ Note the following points:
 - The analyzer can read the solution of the task. Analyze dev trials only, and do not copy the analysis into skills or test-split work.
 - Check the verdicts against hand-labeled failures before you trust them.
 
-## Other harnesses
-
-The following configs run other harnesses with Qwen3.6-35B-A3B and the earlier judge (`Qwen3.8-27B`). They are not part of setups A to D. Give one harness config and one exam config from `configs/exams/`:
-
-- `configs/harnesses/`: `opencode` (OpenCode v1), `goose`, `copilot-cli`, `openhands-sdk`, `terminus-2`, `vibe`, and `grok-build`
-- `configs/pi.yaml` and `configs/qwen-coder.yaml`
-- `configs/test_all_agents.yaml`: a job with 7 agents on the test split, for final runs only. The file is a joined copy of other configs. Its header lists the source files.
-
 ## Tests
 
 Run the unit tests with the following command:
@@ -255,7 +278,7 @@ uv run python -m unittest discover tests
 
 The tests cover the following:
 
-- `tests/test_setups.py`: the setup configs differ only in the component that each setup adds, and the train and test configs differ only in the tasks.
+- `tests/test_setups.py`: the setup configs differ only in the component that each setup adds, each harness runs both models, and the train and test configs differ only in the tasks.
 - `tests/test_skill_scripts.py`: `calc.py` and `check_answer.py`.
 - `tests/test_targets.py`: a skill candidate of the optimizer replaces the skill of the same name.
 
@@ -263,32 +286,6 @@ The tests cover the following:
 
 [`calibration/`](calibration/README.md) compares candidate LLM judges with reference grades. It uses the grading code of the tasks. The setups use `GLM-5.3` as the judge. `calibration/judges.toml` lists it as `glm_5p3`, but `calibration/results/` has no results for it yet.
 
-## Baselines
+## Earlier results
 
-[`configs/baselines/`](configs/baselines) runs the same setup for each model. The setup has the following settings:
-
-- OpenCode, with temperature 1.0
-- Text and image input
-- 3 trials for each question
-- The judge from the calibration (`common.yaml`)
-- One file for each model and output limit (8k or 16k tokens for each model call)
-- The same prompt for every model, [`prompt.md.j2`](configs/baselines/prompt.md.j2). The prompt wraps the instruction of each task and tells the agent to open the figures in `/app/images/`.
-- Web search and web fetch off, and OpenCode pinned to one version
-
-The main experiments use the `core-dev-dev` subset of the HF dataset `ksych/eth-exam-bench-vis`. Until a dataset release contains this subset, generate the tasks in the `../ai-scientist-dataset-item-choice` worktree, on the `item-choice` branch. Its README describes the steps: `hf_dataset_utils.fetch`, then `task_generator.generate`. `configs/exams/core_dev_dev.yaml` reads the tasks from `../ai-scientist-dataset-item-choice/tasks/dev`.
-
-```shell
-set -a; . ./.env; set +a
-uv run harbor run -y -c configs/baselines/common.yaml -c configs/baselines/qwen_3p6_35b_out8k.yaml \
-  -c configs/exams/core_dev_dev.yaml --job-name qwen_3p6_35b_out8k-core-dev-dev
-python baselines/summarize.py     # mean and best-of-3 for each job
-```
-
-Do not add a setup config from `configs/setups/` as a third config. Harbor appends the agent lists, so its agent would run too.
-
-[`baselines/results_core_dev_dev.md`](baselines/results_core_dev_dev.md) has the results on core-dev-dev. `baselines/split_difficulty.py` splits core-dev-dev by how well these runs did on each task:
-
-- `configs/exams/core_dev_dev_hard.yaml`: 61 tasks
-- `configs/exams/core_dev_dev_rest.yaml`: 107 tasks
-
-Give one of these files in place of `core_dev_dev.yaml`.
+[`analysis/results/baselines_core_dev_dev.md`](analysis/results/baselines_core_dev_dev.md) has the results of an earlier experiment, before setups A to D. It used the `core-dev-dev` subset of the HF dataset `ksych/eth-exam-bench-vis`, OpenCode 1.19.5, and the `Qwen3.8-27B` judge. Its configs are in git history at commit `a598e03`.

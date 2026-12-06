@@ -1,0 +1,38 @@
+# Failure attribution for agent trials (GREEN_DOC.md, "Trajectory analysis").
+#   harbor analyze jobs/<job> -r analysis/trace_rubric.toml -p analysis/trace_prompt.txt
+#
+# Outcome meaning for the five cause checks:
+#   fail           = this is the primary cause of the lost points
+#   pass           = this did not cause the lost points
+#   not_applicable = this cause cannot exist in this setup
+# At most one cause check fails per trial, so failure counts add up across trials.
+
+[[criteria]]
+name = "cause_model"
+description = "Did the model's own ability cause the lost points?"
+guidance = "FAIL if the reasoning shows a lack of knowledge, a wrong concept, or a context limit, and a better procedure or tool would likely not have fixed it. PASS if another cause is primary, or if no points were lost."
+
+[[criteria]]
+name = "cause_skill"
+description = "Could better instructions or procedures have prevented the lost points?"
+guidance = "FAIL if the model had the ability but used a wrong method, or made a careless mistake that a checklist or self-check would have caught. Look for evidence that the model knew the right idea, such as a correct step that it later dropped. PASS if another cause is primary, or if no points were lost. NOT_APPLICABLE for setup A (bare model)."
+
+[[criteria]]
+name = "cause_harness"
+description = "Did a missing or broken harness capability cause the lost points?"
+guidance = "FAIL if the agent needed a capability that it did not have, such as a code runner or scratch space, or if it lost its work because of harness behavior. Cite the step where it needed the capability. PASS if another cause is primary, or if no points were lost. NOT_APPLICABLE for setup A (bare model)."
+
+[[criteria]]
+name = "cause_infrastructure"
+description = "Did a timeout, crash, API error, or file-delivery problem cause the lost points?"
+guidance = "FAIL if the answer was missing or cut off for a technical reason, for example a timeout, a crash, or an answer written to the wrong path. grade.json with response_status 'missing' is strong evidence. A non-zero agent exit code alone is not enough: FAIL only if it cost points. PASS if another cause is primary, or if no points were lost."
+
+[[criteria]]
+name = "cause_grading_or_task"
+description = "Did the grader or the task, not the agent, cause the lost points?"
+guidance = "FAIL if the answer deserves more points than it received, if the judge samples disagree strongly, if only a formatting slip lost the points, or if the instruction is ambiguous or incomplete. Compare the answer with the rubric and the judge reasoning. PASS if the grade is fair, or if no points were lost."
+
+[[criteria]]
+name = "skill_followed"
+description = "Did the agent load the skill and follow it?"
+guidance = "NOT_APPLICABLE if no skill was configured for this trial. PASS if the trajectory shows that the agent read the skill and applied its procedure. FAIL if the agent never read the skill, or read it and did not follow it. Evaluate this check even when no points were lost: a high score without the skill means that the gain came from something else."

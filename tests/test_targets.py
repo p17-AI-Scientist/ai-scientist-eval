@@ -6,7 +6,7 @@ from pathlib import Path
 
 from harbor.skills import resolve_skills
 
-from ai_scientist_eval.harbor_io.targets import PromptTarget, SkillTarget, check_skill
+from optimization.harbor_io.targets import PromptTarget, SkillTarget, check_skill
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "exam-answering"

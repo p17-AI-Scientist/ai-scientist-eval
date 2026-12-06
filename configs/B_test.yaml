@@ -1,0 +1,75 @@
+# Setup B on the test tasks. Setup B is A + a default harness: OpenCode v2 (the harness of setups C and D), pi, and Qwen Code.
+# Tasks: the test split. Use it for final runs only. Do not tune on its results.
+#   harbor run -y -c configs/B_test.yaml
+# Needs KEY (agents) and JUDGE_API_KEY (LLM judge) in the environment.
+#
+# One file holds the agents (each harness with each model), the tasks, and the
+# judge. Give no other -c file: Harbor appends the agents and datasets lists of
+# all -c files. tests/test_setups.py checks that the files differ only in the
+# component that each setup adds, and that train and test differ only in the tasks.
+job_name: setup-b-test   # a second run with this name continues the job; give --job-name for a new one
+n_samples: 3                  # 3 trials for each task and agent
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0   # installing the agent can take more than the default limit
+# The judge endpoint limits the requests per minute. Each open-ended step
+# sends 3 judge requests.
+n_concurrent_trials: 2
+agents:
+  # opencode-v2 with Qwen3.6-35B-A3B
+  - name: opencode-v2
+    resume_trajectory: true   # keep the session: a step's instruction does not repeat earlier steps
+    model_name: swissai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      version: 2.4.5   # pinned: Harbor installs the latest 2.x otherwise
+  # opencode-v2 with DeepSeek V4.1 Flash
+  - name: opencode-v2
+    resume_trajectory: true   # keep the session: a step's instruction does not repeat earlier steps
+    model_name: swissai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      version: 2.4.5   # pinned: Harbor installs the latest 2.x otherwise
+  # pi with Qwen3.6-35B-A3B
+  - name: pi
+    resume_trajectory: true   # keep the session: a step's instruction does not repeat earlier steps
+    model_name: openai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+  # pi with DeepSeek V4.1 Flash
+  - name: pi
+    resume_trajectory: true   # keep the session: a step's instruction does not repeat earlier steps
+    model_name: openai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+  # qwen-coder with Qwen3.6-35B-A3B
+  - name: qwen-coder
+    resume_trajectory: true   # keep the session: a step's instruction does not repeat earlier steps
+    model_name: openai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+  # qwen-coder with DeepSeek V4.1 Flash
+  - name: qwen-coder
+    resume_trajectory: true   # keep the session: a step's instruction does not repeat earlier steps
+    model_name: openai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v0.2.0
+    path: tasks/test
+verifier:
+  env:   # the LLM judge that grades open-ended steps
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3   # glm_5p3 in calibration/judges.toml
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}   # Harbor reads it from the environment when the verifier runs
+    # The tasks' judge.toml sets reasoning_effort = "none". With "none", GLM-5.3 writes
+    # its reasoning into the reply, and the reply is not clean JSON. RewardKit uses
+    # this value in place of the judge.toml value.
+    REWARDKIT_REASONING_EFFORT: low

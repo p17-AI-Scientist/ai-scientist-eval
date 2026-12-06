@@ -1,6 +1,8 @@
 """Tests for the scripts in skills/. Run: uv run python -m unittest discover tests"""
 
+import contextlib
 import importlib.util
+import io
 import json
 import math
 import tempfile
@@ -65,9 +67,12 @@ class CalculatorTest(unittest.TestCase):
                     run(source)
 
     def test_cli_status(self):
-        self.assertEqual(calc.main(["1 + 1"]), 0)
-        self.assertEqual(calc.main(["1 / 0"]), 1)
-        self.assertEqual(calc.main(["nope"]), 1)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            self.assertEqual(calc.main(["1 + 1"]), 0)
+            self.assertEqual(calc.main(["1 / 0"]), 1)
+            self.assertEqual(calc.main(["nope"]), 1)
+        self.assertIn("2", out.getvalue())
 
 
 class CheckAnswerTest(unittest.TestCase):
