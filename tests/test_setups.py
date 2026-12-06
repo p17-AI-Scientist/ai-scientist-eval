@@ -1,0 +1,107 @@
+"""Check that the setup configs differ only in the component that each setup adds.
+
+    A  configs/setups/A_{train,test}.yaml   the model alone
+    B  configs/setups/B_{train,test}.yaml   + harness
+    C  configs/setups/C_{train,test}.yaml   + prompt template
+    D  configs/setups/D_{train,test}.yaml   + skills
+
+Each file holds the models (one agent for each model), the tasks, and the judge.
+Harbor appends the `agents` lists of several -c files, so a setup file cannot
+extend the file of the setup before it. Each file is a full copy, and this test
+keeps the copies in step. Run: uv run python -m unittest discover tests
+"""
+
+import copy
+import re
+import unittest
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+SETUPS = "ABCD"
+SPLITS = {"train": "tasks/dev", "test": "tasks/test"}
+# The run settings that must be the same in all setups (GREEN_DOC "Benchmark").
+SHARED_JOB_KEYS = ["n_samples", "agent_timeout_multiplier", "agent_setup_timeout_multiplier", "n_concurrent_trials", "verifier"]
+SHARED_AGENT_KEYS = ["model_name", "base_url", "model_api_key_name", "model_api_format", "resume_trajectory"]
+
+
+def load(setup: str, split: str = "train") -> dict:
+    return yaml.safe_load((ROOT / f"configs/setups/{setup}_{split}.yaml").read_text())
+
+
+def without(config: dict, *path: str) -> dict:
+    """A copy of the config without agents[i].<path> in each agent. Empty kwargs count as no kwargs."""
+    config = copy.deepcopy(config)
+    for agent in config["agents"]:
+        node = agent
+        for key in path[:-1]:
+            node = node[key]
+        del node[path[-1]]
+        if agent.get("kwargs") == {}:
+            del agent["kwargs"]
+    return config
+
+
+def jobless(config: dict) -> dict:
+    """A copy without job_name, which names the setup and the split."""
+    config = copy.deepcopy(config)
+    config.pop("job_name", None)
+    return config
+
+
+class SetupLadderTest(unittest.TestCase):
+    def test_run_settings_are_the_same(self):
+        configs = [load(s, split) for s in SETUPS for split in SPLITS]
+        for key in SHARED_JOB_KEYS:
+            self.assertEqual(len({repr(c.get(key)) for c in configs}), 1, key)
+        for key in SHARED_AGENT_KEYS:
+            self.assertEqual(len({repr([a.get(key) for a in c["agents"]]) for c in configs}), 1, key)
+
+    def test_three_samples_and_two_models(self):
+        config = load("A")
+        self.assertEqual(config["n_samples"], 3)
+        models = [a["model_name"] for a in config["agents"]]
+        self.assertEqual(len(models), 2)
+        self.assertTrue(any("Qwen3.6-35B-A3B" in m for m in models))
+        self.assertTrue(any("DeepSeek-V4.1-Flash" in m for m in models))
+        self.assertIn("GLM-5.3", config["verifier"]["env"]["JUDGE_MODEL"])
+
+    def test_c_is_b_plus_prompt(self):
+        c = load("C")
+        prompts = {a["kwargs"]["prompt_template_path"] for a in c["agents"]}
+        self.assertEqual(len(prompts), 1, "every model gets the same prompt")
+        self.assertEqual(jobless(without(c, "kwargs", "prompt_template_path")), jobless(load("B")))
+
+    def test_d_is_c_plus_skills(self):
+        d = load("D")
+        skills = {tuple(a["skills"]) for a in d["agents"]}
+        self.assertEqual(len(skills), 1, "every model gets the same skills")
+        self.assertEqual(jobless(without(d, "skills")), jobless(load("C")))
+
+    def test_train_and_test_differ_only_in_the_tasks(self):
+        for setup in SETUPS:
+            train, test = load(setup, "train"), load(setup, "test")
+            self.assertEqual([d["path"] for d in train["datasets"]], [SPLITS["train"]], setup)
+            self.assertEqual([d["path"] for d in test["datasets"]], [SPLITS["test"]], setup)
+            for config in (train, test):
+                for dataset in config["datasets"]:
+                    del dataset["path"]
+            self.assertEqual(jobless(train), jobless(test), setup)
+
+    def test_files_exist(self):
+        for setup in "CD":
+            for agent in load(setup)["agents"]:
+                prompt = ROOT / agent["kwargs"]["prompt_template_path"]
+                self.assertTrue(prompt.is_file(), prompt)
+                self.assertEqual(prompt.read_text().count("{{ instruction }}"), 1, prompt)
+        for entry in load("D")["agents"][0]["skills"]:
+            skill_md = ROOT / entry / "SKILL.md"
+            self.assertTrue(skill_md.is_file(), skill_md)
+            name = re.search(r"^name:\s*(\S+)", skill_md.read_text(), re.M)
+            self.assertIsNotNone(name, f"{skill_md}: no 'name:' in the front matter")
+            self.assertEqual(name.group(1), Path(entry).name, "the skill name must be the folder name")
+
+
+if __name__ == "__main__":
+    unittest.main()
