@@ -13,6 +13,9 @@ import os
 from datetime import datetime
 from pathlib import Path
 
+from optimization.dspy_search.program import ExamTaker
+from optimization.dspy_search.reflection import disable_dspy_cache, reflection_lm
+from optimization.dspy_search.search import SearchSettings, run_search
 from optimization.harbor_io.config import (
     agent_of,
     load_job_config,
@@ -26,9 +29,6 @@ from optimization.harbor_io.templates import (
     split_preamble,
     wrap_preamble,
 )
-from optimization.dspy_search.program import ExamTaker
-from optimization.dspy_search.reflection import disable_dspy_cache, reflection_lm
-from optimization.dspy_search.search import SearchSettings, run_search
 
 log = logging.getLogger("dspy_search")
 

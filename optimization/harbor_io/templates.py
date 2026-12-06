@@ -32,6 +32,7 @@ PROMPT_RULES = (
 
 
 def candidate_id(template: str) -> str:
+    """A short ID of the text, for file and job names. The same text gets the same ID."""
     return hashlib.sha256(template.encode()).hexdigest()[:10]
 
 

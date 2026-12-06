@@ -31,11 +31,11 @@ class InfraError(RuntimeError):
 
 
 class HarborRunner:
-    """Runs templates with the merged Harbor config. Thread-safe.
+    """Runs candidates with the merged Harbor config. Thread-safe.
 
     Each call makes one Harbor job in `<out_dir>/jobs/` with 1 sample of each
     task. Harbor limits the concurrency inside the job (n_concurrent_trials).
-    Each template and each trial goes to `<out_dir>/history.json`.
+    The score of each trial goes to `<out_dir>/history.json`.
 
     A trial that fails before the verifier grades any step (for example, the
     agent install fails) runs again in a new job, `<job>-retry<n>`. If it still
@@ -66,6 +66,12 @@ class HarborRunner:
         return self
 
     def run(self, template: str, tasks: list[str]) -> dict[str, Outcome]:
+        """Run the candidate text (a prompt template or a SKILL.md) on the tasks.
+
+        Returns one outcome for each task. A candidate that fails the target's
+        check gets 0 on each task, and no job runs. Raises InfraError (see the
+        class docstring).
+        """
         if self.infra_error is not None:
             raise self.infra_error
         cid = candidate_id(template)

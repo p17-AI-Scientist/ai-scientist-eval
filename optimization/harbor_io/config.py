@@ -1,4 +1,4 @@
-"""Merge the Harbor YAML configs and list the tasks of the exam config."""
+"""Merge the Harbor YAML configs, and list and split the tasks of the config."""
 
 from collections import defaultdict
 from pathlib import Path
@@ -55,12 +55,17 @@ async def resolve_task_names(config: dict[str, Any]) -> list[str]:
     dataset = DatasetConfig.model_validate(config["datasets"][0])
     names = sorted(Path(task.path).name for task in await dataset.get_task_configs())
     if not names:
-        raise SystemExit("The exam config gives no tasks.")
+        raise SystemExit("The config gives no tasks.")
     return names
 
 
 def split_tasks(names: list[str], val_names: list[str] | None) -> tuple[list[str], list[str]]:
-    """Train and validation tasks. By default, the last third of each subject."""
+    """Train and validation tasks.
+
+    By default, the validation tasks are the last third of each subject, in
+    name order. The subject is the part of the task name before the first "-".
+    A subject with 1 task goes to train only.
+    """
     if val_names:
         unknown = sorted(set(val_names) - set(names))
         if unknown:

@@ -46,14 +46,14 @@ DEFAULT_SYSTEM_PROMPT = (
     "Your reply is saved verbatim as that file."
 )
 
-# Answer file named in the "How to submit" section, e.g. `/app/answer.json`.
+# A sandbox path in backticks. The last one in an instruction is the answer
+# file of the step, e.g. `/app/answers/A.json`.
 ANSWER_PATH_RE = re.compile(r"`(/app/[^`\s]+)`")
 # A reply that is one fenced code block, e.g. ```json\n{...}\n```.
 FENCED_RE = re.compile(r"\A```[\w-]*\n(.*?)\n```\Z", re.DOTALL)
-# Message history of the task, in the agent log folder that Harbor keeps
-# between resumed steps.
+# The message history of the task. It is in the agent log folder, which Harbor
+# keeps between the steps of a task.
 HISTORY_FILE = "messages.json"
-# ATIF trajectory of the step, which `harbor view` shows.
 TRAJECTORY_FILE = "trajectory.json"
 ATIF_SOURCE = {"system": "system", "user": "user", "assistant": "agent"}
 
@@ -199,7 +199,8 @@ class BareLLMAgent(BaseAgent):
     ) -> None:
         history_path = self.logs_dir / HISTORY_FILE
         if not history_path.exists():
-            # Without the history the model would not see the earlier steps.
+            # Do not start again with an empty history: the model would not see the
+            # earlier steps.
             raise RuntimeError(f"bare-llm cannot resume: {history_path} not found")
         history = json.loads(history_path.read_text())
         await self._answer(instruction, history, environment, context)
@@ -282,6 +283,12 @@ class BareLLMAgent(BaseAgent):
         environment: BaseEnvironment,
         context: AgentContext,
     ) -> None:
+        """Answer one step: one model call, then the answer file in the sandbox.
+
+        Appends the instruction and the reply to `history`, and writes it to
+        messages.json. Writes the step files (instruction.md, response.md,
+        reasoning.md, llm_call.json, trajectory.json) to the log folder.
+        """
         # The log folder of a resumed step still holds the files of the step before.
         # Delete them before the call, so a failed step does not show them as its own.
         step_files = [
@@ -316,7 +323,6 @@ class BareLLMAgent(BaseAgent):
         (self.logs_dir / HISTORY_FILE).write_text(json.dumps(history, indent=2))
         self._write_trajectory(history, response)
 
-        # Keep a host-side copy of the exchange for trajectory analysis.
         (self.logs_dir / "instruction.md").write_text(instruction)
         (self.logs_dir / "response.md").write_text(response.content)
         if response.reasoning_content:

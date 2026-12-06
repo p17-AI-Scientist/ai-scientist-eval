@@ -22,11 +22,10 @@ them. The B configs have three harnesses: do not search on them.
 For a prompt search, the candidate is the full text of a Harbor prompt
 template. The template must hold `{{ instruction }}`, and Harbor applies it to
 each step of a task. For a skill search, the candidate is the full text of
-SKILL.md (see optimization.harbor_io.targets). To
-evaluate candidates, the script runs one Harbor job for each candidate, with
-the same YAML configs as `harbor run` (see optimization.harbor_io). Thus
-the agent, the judge, the timeouts and the concurrency are the same as in a
-usual run. One evaluation is one trial: one task with all its steps. The score
+SKILL.md (see optimization.harbor_io.targets). To evaluate candidates, the
+script runs one Harbor job for each candidate, with the same YAML configs as
+`harbor run` (see optimization.harbor_io). Thus the agent, the judge, the
+timeouts and the concurrency are the same as in a usual run. One evaluation is one trial: one task with all its steps. The score
 is the exam points of the trial divided by the maximum points of the task.
 
 Changes from the cookbook recipe:
@@ -58,13 +57,18 @@ from optimization.harbor_io.config import (
 )
 from optimization.harbor_io.results import Outcome
 from optimization.harbor_io.runner import HarborRunner, RunnerOptions
+from optimization.harbor_io.targets import (
+    SKILL_FILE,
+    SKILL_RULES,
+    PromptTarget,
+    SkillTarget,
+)
 from optimization.harbor_io.templates import (
     INSTRUCTION_VAR,
     PROMPT_RULES,
     TASK_CONTEXT,
     candidate_id,
 )
-from optimization.harbor_io.targets import SKILL_FILE, SKILL_RULES, PromptTarget, SkillTarget
 
 log = logging.getLogger("gepa_search")
 
@@ -118,7 +122,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("-c", "--config", action="append", required=True, help="Harbor YAML config, as in `harbor run -c`, for example configs/C_train.yaml.")
     p.add_argument("--model", default=None, help="A part of the model name. It selects 1 agent if the config has one agent for each model, for example Qwen3.6 or DeepSeek.")
     p.add_argument("--seed", type=Path, default=None, help="Start template (it must hold {{ instruction }}), or with --skill a start SKILL.md (default: the skill's SKILL.md).")
-    p.add_argument("--skill", type=Path, default=None, help="Search the SKILL.md of this skill folder instead of the prompt template. The configs may set a prompt template.")
+    p.add_argument("--skill", type=Path, default=None, help="Search the SKILL.md of this skill folder instead of the prompt template. The prompt of the config stays the same.")
     p.add_argument("--run-name", default=None, help="Output folder name under jobs/gepa/. Default: gepa-<time>.")
     p.add_argument("--val-tasks", default=None, help="Comma-separated validation tasks. Default: the last third of each subject.")
     p.add_argument("--max-evals", type=int, default=30, help="Budget in trials (default: %(default)s).")
@@ -182,6 +186,7 @@ def main(argv: list[str] | None = None) -> None:
     if not api_key:
         raise SystemExit(f"Set {agent['model_api_key_name']} in the environment.")
 
+    # gepa is in the optional `optimize` dependency group.
     from gepa.optimize_anything import (
         EngineConfig,
         GEPAConfig,

@@ -36,13 +36,19 @@ SKILL_RULES = (
 
 
 class Target(Protocol):
-    kind: str
+    kind: str  # "prompt" or "skill"
 
-    def write(self, out_dir: Path, cid: str, text: str) -> Path: ...
+    def write(self, out_dir: Path, cid: str, text: str) -> Path:
+        """Write the candidate under out_dir. Return the path to give to apply()."""
+        ...
 
-    def check(self, text: str, path: Path) -> str | None: ...
+    def check(self, text: str, path: Path) -> str | None:
+        """Return an error text if the candidate is not valid, else None."""
+        ...
 
-    def apply(self, agent: dict[str, Any], path: Path) -> None: ...
+    def apply(self, agent: dict[str, Any], path: Path) -> None:
+        """Change the agent config in place, so that the agent uses the candidate."""
+        ...
 
 
 class PromptTarget:
