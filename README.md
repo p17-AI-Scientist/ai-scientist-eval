@@ -80,9 +80,10 @@ Each setup has two config files in `configs/`. Each file holds the harnesses, th
 | D | `D_train.yaml` | `D_test.yaml` |
 
 ```shell
-set -a; . ./.env; set +a
-uv run harbor run -y -c configs/B_train.yaml
+uv run harbor run -y --env-file .env -c configs/B_train.yaml
 ```
+
+`--env-file .env` gives Harbor the API keys from `.env`.
 
 Use the two splits as follows:
 
@@ -103,7 +104,7 @@ uv run python -m analysis.report jobs/setup-b-train
 `agents/bare_llm.py` sends the instruction of each step to the model in one call, with no tools. The agent writes the reply to the answer file that the instruction names, for example `/app/answers/A.json`. For later steps of a task, the agent also sends the earlier instructions and replies, so the model sees the whole problem.
 
 ```shell
-uv run harbor run -y -c configs/A_train.yaml
+uv run harbor run -y --env-file .env -c configs/A_train.yaml
 ```
 
 The `steps/<step>/agent/` folder of each step holds the following files:
@@ -125,7 +126,7 @@ Setup B runs three of Harbor's built-in harnesses, each with its default prompt:
 The config pins the version of each harness, because Harbor otherwise installs the latest version. Setup B has 3 harnesses, so it runs 3 times as many trials as the other setups.
 
 ```shell
-uv run harbor run -y -c configs/B_train.yaml
+uv run harbor run -y --env-file .env -c configs/B_train.yaml
 ```
 
 To compare Setup C with Setup B, use the `opencode-v2` rows of the Setup B report.
@@ -135,7 +136,7 @@ To compare Setup C with Setup B, use the `opencode-v2` rows of the Setup B repor
 Setup C adds a prompt template. Harbor wraps the instruction of each step in the template, at `{{ instruction }}`. The config sets the template in `kwargs.prompt_template_path`.
 
 ```shell
-uv run harbor run -y -c configs/C_train.yaml
+uv run harbor run -y --env-file .env -c configs/C_train.yaml
 ```
 
 The current template, `configs/prompts/exam_v0.md.j2`, is a copy of the baselines prompt. It is a placeholder until the prompt search gives a better template. See [Search for a prompt or a skill](#search-for-a-prompt-or-a-skill).
@@ -151,7 +152,7 @@ Freeze each prompt version. Follow these rules:
 Setup D adds skills. A skill is a folder with a `SKILL.md` file and, optionally, scripts. Harbor copies each skill folder into the sandbox, and OpenCode puts it into its skills folder. The agent reads the `description` line of each skill and decides when to load the skill.
 
 ```shell
-uv run harbor run -y -c configs/D_train.yaml
+uv run harbor run -y --env-file .env -c configs/D_train.yaml
 ```
 
 The `skills/` folder has the following skills:
@@ -244,6 +245,8 @@ uv run --group optimize-dspy --env-file .env python -m optimization.dspy_search 
 ## Analyze failed trials
 
 `harbor analyze` gives each trial to an AI agent. The analyzer assigns the lost points to one cause: model, skill, harness, infrastructure, or grading/task. The rubric is `analysis/trace_rubric.toml`, and the prompt is `analysis/trace_prompt.txt`.
+
+`harbor analyze` has no `--env-file` option, and the command uses `$KEY`. Thus the first line exports the variables of `.env` to the shell.
 
 ```shell
 set -a; . ./.env; set +a
