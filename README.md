@@ -11,7 +11,7 @@ This repo runs agents on the [CS exam dataset](https://github.com/p17-AI-Scienti
 
 All four setups share the following settings:
 
-- **Dataset:** `p17-AI-Scientist/ai-scientist-dataset@v0.3.0`.
+- **Dataset:** `p17-AI-Scientist/ai-scientist-dataset@v0.3.1`.
 - **Models:** `Qwen3.6-35B-A3B` and `DeepSeek-V4.1-Flash`, both on the SwissAI endpoint. Each setup runs each of its harnesses with both models in one job.
 - **Judge:** `GLM-5.3` grades the open-ended steps.
 - Harbor runs each task 3 times for each harness and model.
