@@ -11,7 +11,7 @@ from pathlib import Path
 
 # The system prompt that a config gets when it sets no system_prompt_path.
 DEFAULT_SYSTEM_PROMPT_PATH = (
-    Path(__file__).resolve().parents[2] / "configs/prompts/bare_llm_system_v1.md"
+    Path(__file__).resolve().parents[2] / "configs/prompts/bare_llm_prompt_v1.md"
 )
 
 
