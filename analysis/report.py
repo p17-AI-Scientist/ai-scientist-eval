@@ -22,16 +22,22 @@ a step are points / reward, from any trial in the loaded jobs with reward > 0.
 The N tasks of a job run in sequence, and each task runs K times. A full pass
 over the list is one sample of the sum of N independent task scores. So:
 
-- "points" is the sum of the N task means (the mean points of each task's
-  trials), not their average.
+- "k" is the smallest number of trials of a task. It is K if every task ran
+  K times.
+- "mean" is the sum of the N task means (the mean points of each task's
+  trials), not their average: the expected points of one full pass.
 - "std" is the square root of the sum of the N task variances. A task variance
   is the sample variance of its trials (divisor K - 1). A task with only one
   trial has no variance and adds 0.
-- "max" is the sum of the maximum points of the N tasks. A "≥" means that some
+- "total" is the sum of the maximum points of the N tasks. A "≥" means that some
   steps never got points, so their maximum is not known.
-- "best-of-k" is the sum of the highest trial of each task.
-- Each of these is also given in % of "max". If "max" is not fully known
-  ("≥"), the % is an upper bound ("≤").
+- "max@k" is the expected sum of the best of k trials of each task, with the
+  k trials drawn at random from the task's trials. It is the sum over the N
+  tasks of unbiased_max_at_k(). If every task has exactly k trials, it is the
+  sum of the highest trial of each task. max@k is an upper bound for a real
+  system: it assumes that something picks the best of k answers without error.
+- Each of these is also given in % of "total". If "total" is not
+  fully known ("≥"), the % is an upper bound ("≤").
 - "in tokens" and "out tokens" are the sums of the N task means of the tokens
   the agent used (all steps). Input tokens include cached tokens. They take
   the place of a cost, because the endpoint does not give prices.
@@ -133,11 +139,42 @@ class Tasks:
         return sum(m for m in maxima if m is not None), None not in maxima
 
 
+def unbiased_max_at_k(scores: list[float], k: int) -> float:
+    """Unbiased estimate of the expected best score of k trials of one task.
+
+    The k trials are a random subset, without replacement, of the n given
+    trials. For scores of 0 and 1 only, the result is the standard pass@k
+    (Chen et al. 2021, [Evaluating Large Language Models Trained on
+    Code](https://arxiv.org/abs/2107.03374)).
+
+    Args:
+        scores: points of each of the n trials of one task; n >= 1. Not changed.
+        k: number of trials to take the best of; 1 <= k <= n.
+
+    Returns:
+        The mean, over all C(n, k) subsets of k trials, of the highest score
+        in the subset. k = 1 gives the mean of `scores`, k = n gives the
+        maximum. The result never decreases as k increases.
+
+    Raises:
+        ValueError: if k < 1 or k > n.
+
+    Takes O(n log n) time.
+    """
+    n = len(scores)
+    if not 1 <= k <= n:
+        raise ValueError(f"k must be in [1, {n}], got {k}")
+    # With the scores in ascending order, the i-th score (1-based) is the
+    # maximum of exactly C(i - 1, k - 1) subsets: the subsets that contain it
+    # and k - 1 of the i - 1 scores below it.
+    return sum(math.comb(i, k - 1) * s for i, s in enumerate(sorted(scores))) / math.comb(n, k)
+
+
 @dataclass
 class TaskStats:
+    points: list[float]
     mean: float
     var: float
-    best: float
     tokens_in: float
     tokens_out: float
     trials: int
@@ -151,9 +188,9 @@ def task_stats(task: str, task_trials: list[Trial], tasks: Tasks) -> TaskStats:
         points.append(sum(r[0] for r in results if r is not None))
         incomplete += None in results
     return TaskStats(
+        points=points,
         mean=statistics.fmean(points),
         var=statistics.variance(points) if len(points) > 1 else 0.0,
-        best=max(points),
         tokens_in=statistics.fmean(t.tokens_in for t in task_trials),
         tokens_out=statistics.fmean(t.tokens_out for t in task_trials),
         trials=len(task_trials),
@@ -163,15 +200,16 @@ def task_stats(task: str, task_trials: list[Trial], tasks: Tasks) -> TaskStats:
 
 def total(stats: dict[str, TaskStats], tasks: Tasks) -> dict:
     maxima = [tasks.max_points(task) for task in stats]
+    # max@k needs k trials of every task, so k is the fewest trials of a task.
+    k = min(s.trials for s in stats.values())
     return {
         "tasks": len(stats),
-        "trials": sum(s.trials for s in stats.values()),
-        "k": max(s.trials for s in stats.values()),
+        "k": k,
         "points": sum(s.mean for s in stats.values()),
         "std": math.sqrt(sum(s.var for s in stats.values())),
         "max": sum(m for m, _ in maxima),
         "max_known": all(known for _, known in maxima),
-        "best": sum(s.best for s in stats.values()),
+        "max_at_k": sum(unbiased_max_at_k(s.points, k) for s in stats.values()),
         "incomplete": sum(s.incomplete for s in stats.values()),
         "tokens_in": sum(s.tokens_in for s in stats.values()),
         "tokens_out": sum(s.tokens_out for s in stats.values()),
@@ -239,14 +277,14 @@ def main() -> None:
         for (agent, model), by_task in by_agent.items():
             r = total(by_task, tasks)
             rows.append([
-                job, agent, model, r["tasks"], r["trials"], fmt_points(r["points"], r), fmt_points(r["std"], r),
-                fmt_max(r), fmt_points(r["best"], r), r["k"], r["incomplete"], fmt_tokens(r["tokens_in"]), fmt_tokens(r["tokens_out"]),
+                job, agent, model, r["tasks"], r["k"], fmt_points(r["points"], r), fmt_points(r["std"], r),
+                fmt_points(r["max_at_k"], r), fmt_max(r), fmt_tokens(r["tokens_in"]), fmt_tokens(r["tokens_out"]), r["incomplete"],
             ])  # fmt: skip
     print("## Totals\n")
     print_table(
-        ["job", "agent", "model", "tasks", "trials", "points", "std", "max", "best-of-k", "k", "incomplete",
-         "in tokens", "out tokens"],
-        "lllrrrrrrrrrr",
+        ["job", "agent", "model", "tasks", "k", "mean", "std", "max@k", "total", "in tokens", "out tokens",
+         "incomplete"],
+        "lllrrrrrrrrr",
         rows,
     )  # fmt: skip
 
@@ -258,10 +296,13 @@ def main() -> None:
                 by_exam[exam_of(task)][task] = s
             for exam, exam_tasks in sorted(by_exam.items()):
                 r = total(exam_tasks, tasks)
-                rows.append([job, agent, model, exam, r["tasks"], fmt_points(r["points"], r), fmt_points(r["std"], r),
-                             fmt_max(r)])  # fmt: skip
+                rows.append([exam, job, agent, model, r["tasks"], r["k"], fmt_points(r["points"], r), fmt_points(r["std"], r),
+                             fmt_points(r["max_at_k"], r), fmt_max(r), fmt_tokens(r["tokens_in"]),
+                             fmt_tokens(r["tokens_out"]), r["incomplete"]])  # fmt: skip
+    rows.sort(key=lambda row: row[0])  # group by exam; a stable sort keeps the job, agent, and model order
     print("## By exam\n")
-    print_table(["job", "agent", "model", "exam", "tasks", "points", "std", "max"], "llllrrrr", rows)
+    print_table(["exam", "job", "agent", "model", "tasks", "k", "mean", "std", "max@k", "total", "in tokens", "out tokens",
+                 "incomplete"], "llllrrrrrrrrr", rows)  # fmt: skip
 
     rows = []
     for later_job, later in stats.items():
