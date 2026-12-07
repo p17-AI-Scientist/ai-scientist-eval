@@ -76,7 +76,7 @@ class BareLLMAgent(BaseAgent):
 
     @override
     def version(self) -> str:
-        return "0.3.0"
+        return "0.3.1"
 
     @classmethod
     @override

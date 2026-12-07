@@ -7,6 +7,7 @@ to_wire() puts the image data in place of the paths before the call.
 
 import base64
 import copy
+import json
 import mimetypes
 import re
 from collections.abc import Callable
@@ -21,6 +22,8 @@ ANSWER_PATH_RE = re.compile(r"`(/app/[^`\s]+)`")
 IMAGE_PATH_RE = re.compile(r"`(/app/[^`\s]+\.(?:png|jpe?g|gif|webp))`", re.IGNORECASE)
 # A reply that is one fenced code block, e.g. ```json\n{...}\n```.
 FENCED_RE = re.compile(r"\A```[\w-]*\n(.*?)\n```\Z", re.DOTALL)
+# A fenced code block anywhere in a reply; the group is its content.
+ANY_FENCE_RE = re.compile(r"```[\w-]*\r?\n(.*?)\r?\n```", re.DOTALL)
 # The answer file when the options and the instruction give none.
 DEFAULT_ANSWER_PATH = "/app/answer.md"
 
@@ -122,10 +125,72 @@ def to_wire(
 
 
 def clean_reply(content: str, target: PurePosixPath) -> str:
-    """Trim whitespace; for non-Markdown files, unwrap a single code fence."""
+    """The text of the answer file for the model reply `content`.
+
+    The result has no leading or trailing whitespace except one final "\\n".
+    - `.md` target: the reply, unchanged.
+    - `.json` target: the JSON in the reply (see find_json). If no JSON
+      parses, the same result as for other targets.
+    - Other targets: the content of the code fence if the reply is exactly
+      one fence, else the reply unchanged.
+    """
     text = content.strip()
+    if target.suffix == ".json":
+        found = find_json(text)
+        if found is not None:
+            return found + "\n"
     if target.suffix != ".md":
         match = FENCED_RE.match(text)
         if match:
             text = match.group(1).strip()
     return text + "\n"
+
+
+def find_json(text: str) -> str | None:
+    """The JSON answer in a model reply, or None if no candidate parses.
+
+    Models often explain their answer first and put the JSON in a code fence
+    at the end, although the prompt asks for the JSON only. The first of
+    these candidates that parses is the result:
+    1. the whole `text`;
+    2. the content of a code fence, last fence first;
+    3. a JSON object `{...}` in the prose, last object first. An object
+       inside another object is never a separate candidate.
+
+    The result is a substring of `text`, stripped, not reformatted.
+    Takes O(n^2) time for n characters in the worst case (many "{" that
+    do not start JSON, e.g. LaTeX); replies have some thousand characters.
+    """
+    if _parses(text):
+        return text
+    for block in reversed(ANY_FENCE_RE.findall(text)):
+        if _parses(block.strip()):
+            return block.strip()
+    return _last_object(text)
+
+
+def _parses(text: str) -> bool:
+    try:
+        json.loads(text)
+    except json.JSONDecodeError:
+        return False
+    return True
+
+
+def _last_object(text: str) -> str | None:
+    """The last top-level JSON object in `text`, or None."""
+    decoder = json.JSONDecoder()
+    last = None
+    start = text.find("{")
+    while start != -1:
+        try:
+            value, end = decoder.raw_decode(text, start)
+        except json.JSONDecodeError:
+            start = text.find("{", start + 1)
+            continue
+        if isinstance(value, dict):
+            last = text[start:end]
+        # Continue after the end of the decoded value, so the objects inside
+        # it are never candidates: the outermost object wins.
+        start = text.find("{", end)
+    return last
