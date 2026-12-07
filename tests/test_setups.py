@@ -129,8 +129,11 @@ class SetupLadderTest(unittest.TestCase):
             self.assertIsNotNone(name, f"{skill_md}: no 'name:' in the front matter")
             self.assertEqual(name.group(1), Path(entry).name, "the skill name must be the folder name")
         for agent in load("A")["agents"]:
-            module = agent["import_path"].split(":")[0]
-            self.assertTrue((ROOT / (module.replace(".", "/") + ".py")).is_file(), module)
+            module = ROOT / agent["import_path"].split(":")[0].replace(".", "/")
+            # The module is a file (x.py) or a package (x/__init__.py).
+            self.assertTrue(
+                module.with_suffix(".py").is_file() or (module / "__init__.py").is_file(), module
+            )
 
 
 if __name__ == "__main__":
