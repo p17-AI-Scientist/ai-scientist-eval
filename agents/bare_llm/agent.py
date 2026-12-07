@@ -28,7 +28,12 @@ from .messages import (
     to_wire,
     user_content,
 )
-from .prompts import EMPTY_REPLY, SYSTEM_PROMPT, json_followup_prompt
+from .prompts import (
+    DEFAULT_SYSTEM_PROMPT_PATH,
+    EMPTY_REPLY,
+    json_followup_prompt,
+    read_system_prompt,
+)
 from .trajectory import build_trajectory
 
 
@@ -40,9 +45,12 @@ class BareLLMOptions(AgentOptions):
             "path in the instruction, else /app/answer.md."
         ),
     )
-    system_prompt: str = Field(
-        default=SYSTEM_PROMPT,
-        description="System message sent before the instruction.",
+    system_prompt_path: str = Field(
+        default=str(DEFAULT_SYSTEM_PROMPT_PATH),
+        description=(
+            "File with the system message sent before the instruction. A "
+            "relative path is relative to the current directory."
+        ),
     )
     temperature: float | None = Field(
         default=None, description="Sampling temperature. None uses the model default."
@@ -100,7 +108,8 @@ class BareLLMAgent(BaseAgent):
     async def run(
         self, instruction: str, environment: BaseEnvironment, context: AgentContext
     ) -> None:
-        history = [{"role": "system", "content": self.options.system_prompt}]
+        system_prompt = read_system_prompt(self.options.system_prompt_path)
+        history = [{"role": "system", "content": system_prompt}]
         await self._answer(instruction, history, environment, context)
 
     @override
