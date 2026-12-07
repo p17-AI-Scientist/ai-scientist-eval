@@ -6,14 +6,23 @@ to the answer file in the sandbox. It does not run commands for the model.
 A task with several steps does not repeat the earlier steps in each instruction.
 So the agent keeps the message history in messages.json in its log folder and
 sends it again with each later step (Harbor calls resume() for those steps).
+
+An instruction can refer to figures in the sandbox, e.g.
+"Figures: `/app/images/step-10-1.png`". The agent copies each figure to the
+images/ folder of its log folder and sends it with the instruction as an image.
+messages.json keeps only the sandbox path of each image; the agent adds the image
+data again at each call.
 """
 
+import base64
+import copy
 import json
+import mimetypes
 import re
 import shlex
 from datetime import UTC, datetime
-from pathlib import PurePosixPath
-from typing import override
+from pathlib import Path, PurePosixPath
+from typing import Any, override
 
 from harbor.agents.agent_auth_resolution import (
     ModelConnectionSpec,
@@ -33,6 +42,7 @@ from harbor.llms.litellm_config import (
 from harbor.models.agent.context import AgentContext, ModelUsage
 from harbor.models.model_api_format import ModelApiFormat
 from harbor.models.trajectories.agent import Agent
+from harbor.models.trajectories.content import ContentPart, ImageSource
 from harbor.models.trajectories.final_metrics import FinalMetrics
 from harbor.models.trajectories.metrics import Metrics
 from harbor.models.trajectories.step import Step
@@ -49,6 +59,10 @@ DEFAULT_SYSTEM_PROMPT = (
 # A sandbox path in backticks. The last one in an instruction is the answer
 # file of the step, e.g. `/app/answers/A.json`.
 ANSWER_PATH_RE = re.compile(r"`(/app/[^`\s]+)`")
+# A sandbox path of an image in backticks, e.g. `/app/images/step-10-1.png`.
+IMAGE_PATH_RE = re.compile(r"`(/app/[^`\s]+\.(?:png|jpe?g|gif|webp))`", re.IGNORECASE)
+# The folder in the agent log folder for the copies of the images.
+IMAGE_DIR = "images"
 # A reply that is one fenced code block, e.g. ```json\n{...}\n```.
 FENCED_RE = re.compile(r"\A```[\w-]*\n(.*?)\n```\Z", re.DOTALL)
 # The message history of the task. It is in the agent log folder, which Harbor
@@ -62,6 +76,45 @@ def find_answer_path(instruction: str) -> str | None:
     """Return the last `/app/...` path in the instruction, if any."""
     matches = ANSWER_PATH_RE.findall(instruction)
     return matches[-1] if matches else None
+
+
+def find_image_paths(instruction: str) -> list[str]:
+    """Return the `/app/...` image paths in the instruction, in order, once each."""
+    return list(dict.fromkeys(IMAGE_PATH_RE.findall(instruction)))
+
+
+def user_content(instruction: str, image_paths: list[str]) -> str | list[dict]:
+    """The content of the user message, as messages.json keeps it.
+
+    Text only: the instruction. With images: a text part, then one image_url part
+    for each image, with its sandbox path as the URL. to_wire() replaces the paths
+    with the image data before the call.
+    """
+    if not image_paths:
+        return instruction
+    return [
+        {"type": "text", "text": instruction},
+        *({"type": "image_url", "image_url": {"url": path}} for path in image_paths),
+    ]
+
+
+def image_parts(content: str | list[dict]) -> list[dict]:
+    """The image_url parts of a message content."""
+    if isinstance(content, str):
+        return []
+    return [part for part in content if part.get("type") == "image_url"]
+
+
+def content_text(content: str | list[dict]) -> str:
+    """The text of a message content, without its images."""
+    if isinstance(content, str):
+        return content
+    return "\n".join(part["text"] for part in content if part.get("type") == "text")
+
+
+def image_media_type(path: str) -> str:
+    media_type, _ = mimetypes.guess_type(path)
+    return media_type or "image/png"
 
 
 def clean_reply(content: str, target: PurePosixPath) -> str:
@@ -134,7 +187,7 @@ class BareLLMAgent(BaseAgent):
 
     @override
     def version(self) -> str:
-        return "0.2.0"
+        return "0.3.0"
 
     @classmethod
     @override
@@ -223,7 +276,73 @@ class BareLLMAgent(BaseAgent):
             raise RuntimeError(f"bare-llm cannot empty {folder}: {result.stderr}")
         await environment.upload_dir(source_dir=self.logs_dir, target_dir=sandbox_dir.as_posix())
 
-    def _write_trajectory(self, history: list[dict[str, str]], response) -> None:
+    def _image_copy(self, sandbox_path: str) -> Path:
+        """The path of the copy of a sandbox image in the log folder."""
+        return self.logs_dir / IMAGE_DIR / PurePosixPath(sandbox_path).relative_to("/app")
+
+    async def _fetch_images(self, paths: list[str], environment: BaseEnvironment) -> None:
+        """Copy the images from the sandbox to the log folder, if not there yet."""
+        for path in paths:
+            local = self._image_copy(path)
+            if local.exists():
+                continue
+            local.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                await environment.download_file(source_path=path, target_path=local)
+            except Exception as error:
+                raise RuntimeError(f"bare-llm cannot read image {path}: {error}") from error
+            if not local.is_file() or local.stat().st_size == 0:
+                local.unlink(missing_ok=True)
+                raise RuntimeError(f"bare-llm cannot read image {path}: no data")
+
+    def _to_wire(self, messages: list[dict]) -> list[dict]:
+        """A copy of the messages with the image data in place of the sandbox paths.
+
+        For the Responses API, the parts get its types (input_text, input_image).
+        """
+        responses_api = self.model_connection.model_api_format == ModelApiFormat.OPENAI_RESPONSES
+        wire = copy.deepcopy(messages)
+        for message in wire:
+            content = message["content"]
+            if isinstance(content, str):
+                continue
+            parts = []
+            for part in content:
+                if part.get("type") == "image_url":
+                    path = part["image_url"]["url"]
+                    data = base64.b64encode(self._image_copy(path).read_bytes()).decode("ascii")
+                    url = f"data:{image_media_type(path)};base64,{data}"
+                    part = (
+                        {"type": "input_image", "image_url": url}
+                        if responses_api
+                        else {"type": "image_url", "image_url": {"url": url}}
+                    )
+                elif part.get("type") == "text" and responses_api:
+                    part = {"type": "input_text", "text": part["text"]}
+                parts.append(part)
+            message["content"] = parts
+        return wire
+
+    def _trajectory_message(self, content: str | list[dict]) -> str | list[ContentPart]:
+        """The ATIF message of a content: the images as files in the log folder."""
+        images = image_parts(content)
+        if not images:
+            return content_text(content)
+        parts = [ContentPart(type="text", text=content_text(content))]
+        for part in images:
+            path = part["image_url"]["url"]
+            parts.append(
+                ContentPart(
+                    type="image",
+                    source=ImageSource(
+                        media_type=image_media_type(path),
+                        path=self._image_copy(path).relative_to(self.logs_dir).as_posix(),
+                    ),
+                )
+            )
+        return parts
+
+    def _write_trajectory(self, history: list[dict[str, Any]], response) -> None:
         """Write the step as an ATIF trajectory, so that `harbor view` shows it.
 
         The steps before the last two messages are marked as copied context: the
@@ -255,7 +374,7 @@ class BareLLMAgent(BaseAgent):
                 Step(
                     step_id=i + 1,
                     source=ATIF_SOURCE[message["role"]],
-                    message=message["content"],
+                    message=self._trajectory_message(message["content"]),
                     **fields,
                 )
             )
@@ -279,15 +398,16 @@ class BareLLMAgent(BaseAgent):
     async def _answer(
         self,
         instruction: str,
-        history: list[dict[str, str]],
+        history: list[dict[str, Any]],
         environment: BaseEnvironment,
         context: AgentContext,
     ) -> None:
         """Answer one step: one model call, then the answer file in the sandbox.
 
-        Appends the instruction and the reply to `history`, and writes it to
-        messages.json. Writes the step files (instruction.md, response.md,
-        reasoning.md, llm_call.json, trajectory.json) to the log folder.
+        Appends the instruction (with its images) and the reply to `history`, and
+        writes it to messages.json. Writes the step files (instruction.md,
+        response.md, reasoning.md, llm_call.json, trajectory.json) to the log
+        folder, and the images to images/.
         """
         # The log folder of a resumed step still holds the files of the step before.
         # Delete them before the call, so a failed step does not show them as its own.
@@ -302,10 +422,26 @@ class BareLLMAgent(BaseAgent):
             stale.unlink(missing_ok=True)
         await self._sync_logs_to_environment(environment)
 
+        content = user_content(instruction, find_image_paths(instruction))
+        # The earlier steps can refer to images too: copy all of them, in case the
+        # log folder of this step does not have them.
+        await self._fetch_images(
+            [
+                part["image_url"]["url"]
+                for message in [*history, {"content": content}]
+                for part in image_parts(message["content"])
+            ],
+            environment,
+        )
+        wire_history = self._to_wire(history)
+        [wire_prompt] = self._to_wire([{"role": "user", "content": content}])
+
         llm = self._build_llm()
         response = await llm.call(
-            prompt=instruction,
-            message_history=history,
+            # LiteLLM puts the prompt as the content of the user message, so a
+            # list of content parts (text and images) works too.
+            prompt=wire_prompt["content"],
+            message_history=wire_history,
             logging_path=self.logs_dir / "llm_call.json",
         )
 
@@ -316,7 +452,7 @@ class BareLLMAgent(BaseAgent):
         )
 
         history += [
-            {"role": "user", "content": instruction},
+            {"role": "user", "content": content},
             # Some APIs reject an empty assistant message before the last one.
             {"role": "assistant", "content": response.content or "(empty reply)"},
         ]
@@ -352,4 +488,5 @@ class BareLLMAgent(BaseAgent):
             "answer_path": str(target),
             "answer_chars": len(response.content),
             "has_reasoning": bool(response.reasoning_content),
+            "n_images": len(image_parts(content)),
         }
