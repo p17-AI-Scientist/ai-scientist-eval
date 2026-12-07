@@ -4,7 +4,7 @@ This repo runs agents on the [CS exam dataset](https://github.com/p17-AI-Scienti
 
 | Setup | Name | What the agent gets |
 |---|---|---|
-| A | Bare model | The model alone: one call for each step, no tools |
+| A | Bare model | The model alone: one call for each step (two if a JSON answer is missing), no tools |
 | B | Default harness | A + a harness with its default prompt: OpenCode v2, pi, or Qwen Code |
 | C | Custom prompt | B (OpenCode v2 only) + a custom prompt template |
 | D | Custom skills | C + custom skills |
@@ -101,7 +101,7 @@ uv run python -m analysis.report jobs/setup-b-train
 
 ## Setup A: bare model
 
-`agents/bare_llm/` sends the instruction of each step to the model in one call, with no tools. The agent writes the reply to the answer file that the instruction names, for example `/app/answers/A.json`. For later steps of a task, the agent also sends the earlier instructions and replies, so the model sees the whole problem.
+`agents/bare_llm/` sends the instruction of each step to the model in one call, with no tools. The agent writes the reply to the answer file that the instruction names, for example `/app/answers/A.json`. For a `.json` answer file, the agent writes the JSON in the reply (a reply often explains the answer first). If the reply has no JSON, the agent asks the model once more for the JSON only, in the shape that the instruction shows (option `json_followup`, on by default). Later steps do not see this follow-up. For later steps of a task, the agent also sends the earlier instructions and replies, so the model sees the whole problem.
 
 ```shell
 uv run harbor run -y --env-file .env -c configs/A_train.yaml

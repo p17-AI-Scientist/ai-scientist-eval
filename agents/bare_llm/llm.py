@@ -1,4 +1,6 @@
-"""The model connection and the LiteLLM client."""
+"""The model connection, the LiteLLM client and the token usage of calls."""
+
+from dataclasses import dataclass
 
 from harbor.agents.agent_auth_resolution import ModelConnectionSpec, ProviderAccess
 from harbor.llms.lite_llm import LiteLLM
@@ -67,4 +69,30 @@ def build_llm(
         reasoning_effort=reasoning_effort,
         use_responses_api=uses_responses_api(connection),
         **kwargs,
+    )
+
+
+@dataclass(frozen=True)
+class Usage:
+    """The token usage and cost of one or more model calls."""
+
+    prompt_tokens: int
+    completion_tokens: int
+    cache_tokens: int
+    cost_usd: float
+
+
+def total_usage(responses: list) -> Usage | None:
+    """The sum of the usage of `responses`; None if no response has usage.
+
+    A response without usage (`usage` is None) adds nothing.
+    """
+    usages = [r.usage for r in responses if r.usage is not None]
+    if not usages:
+        return None
+    return Usage(
+        prompt_tokens=sum(u.prompt_tokens or 0 for u in usages),
+        completion_tokens=sum(u.completion_tokens or 0 for u in usages),
+        cache_tokens=sum(u.cache_tokens or 0 for u in usages),
+        cost_usd=sum(u.cost_usd or 0.0 for u in usages),
     )

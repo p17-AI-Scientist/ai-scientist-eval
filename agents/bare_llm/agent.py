@@ -14,19 +14,21 @@ from harbor.models.trajectories.agent import Agent
 from pydantic import Field
 
 from . import sandbox
-from .llm import MODEL_CONNECTION, build_llm, uses_responses_api
+from .llm import MODEL_CONNECTION, build_llm, total_usage, uses_responses_api
 from .logs import StepLog
 from .messages import (
     Content,
     answer_target,
     clean_reply,
     find_image_paths,
+    find_json_shape,
     image_parts,
     image_paths_in,
+    lacks_json,
     to_wire,
     user_content,
 )
-from .prompts import EMPTY_REPLY, SYSTEM_PROMPT
+from .prompts import EMPTY_REPLY, SYSTEM_PROMPT, json_followup_prompt
 from .trajectory import build_trajectory
 
 
@@ -51,6 +53,13 @@ class BareLLMOptions(AgentOptions):
     llm_kwargs: dict | None = Field(
         default=None, description="Extra LiteLLM constructor kwargs."
     )
+    json_followup: bool = Field(
+        default=True,
+        description=(
+            "If the reply for a `.json` answer file has no JSON, ask the model "
+            "once more for the JSON only. False: always one call per step."
+        ),
+    )
     strip_provider_prefix: bool = Field(
         default=True,
         description=(
@@ -62,7 +71,7 @@ class BareLLMOptions(AgentOptions):
 
 
 class BareLLMAgent(BaseAgent):
-    """A single LLM call wrapped in a Harbor agent."""
+    """One LLM call per step (two for a missing JSON answer) in a Harbor agent."""
 
     MODEL_CONNECTION = MODEL_CONNECTION
     capabilities = AgentCapabilities(base_url=True, reasoning_effort=True, resume=True)
@@ -76,7 +85,7 @@ class BareLLMAgent(BaseAgent):
 
     @override
     def version(self) -> str:
-        return "0.3.1"
+        return "0.4.0"
 
     @classmethod
     @override
@@ -110,7 +119,9 @@ class BareLLMAgent(BaseAgent):
     ) -> None:
         """Answer one step: one model call, then the answer file in the sandbox.
 
-        Appends the instruction (with its images) and the reply to `history`.
+        Appends the instruction (with its images) and the first reply to
+        `history`. A JSON follow-up call (see BareLLMOptions.json_followup)
+        is never added to `history`, so later steps do not see it.
         """
         log = StepLog(self.logs_dir)
         log.clear_step_files()
@@ -128,25 +139,50 @@ class BareLLMAgent(BaseAgent):
 
         # 2. Call the model. LiteLLM puts the prompt as the content of the user
         #    message, so a list of content parts (text and images) works too.
-        response = await self._build_llm().call(
+        llm = self._build_llm()
+        response = await llm.call(
             prompt=wire_prompt["content"],
             message_history=wire_history,
             logging_path=log.llm_call_path,
         )
-
-        # 3. Record the step in the log folder.
-        history += [prompt, {"role": "assistant", "content": response.content or EMPTY_REPLY}]
+        reply = {"role": "assistant", "content": response.content or EMPTY_REPLY}
+        history += [prompt, reply]
         log.save_history(history)
-        log.write_trajectory(build_trajectory(history, response, log, self._atif_agent()))
+
+        # 3. If the answer file must be JSON and the reply has none, ask once
+        #    more. The model often explains the answer and leaves out the JSON.
+        target = answer_target(instruction, self.options.answer_path)
+        responses = [response]
+        step_messages = history
+        if self.options.json_followup and lacks_json(response.content, target):
+            followup_prompt = json_followup_prompt(find_json_shape(instruction))
+            followup = await llm.call(
+                prompt=followup_prompt,
+                message_history=[*wire_history, wire_prompt, reply],
+                logging_path=log.followup_llm_call_path,
+            )
+            responses.append(followup)
+            step_messages = [
+                *history,
+                {"role": "user", "content": followup_prompt},
+                {"role": "assistant", "content": followup.content or EMPTY_REPLY},
+            ]
+            log.write_followup_response(followup.content)
+
+        # 4. Record the step in the log folder.
+        log.write_trajectory(build_trajectory(step_messages, responses, log, self._atif_agent()))
         log.write_step_files(instruction, response.content, response.reasoning_content)
 
-        # 4. Write the answer file to the sandbox.
-        target = answer_target(instruction, self.options.answer_path)
-        local_answer = log.write_answer(clean_reply(response.content, target), target.suffix)
+        # 5. Write the answer file to the sandbox: the follow-up reply if it
+        #    has JSON, else the first reply (the verifier then gives 0 points).
+        answer = responses[-1].content
+        if lacks_json(answer, target):
+            answer = response.content
+        local_answer = log.write_answer(clean_reply(answer, target), target.suffix)
         await sandbox.upload_answer(environment, local_answer, target)
         await self._sync_logs(environment)
 
-        self._report(context, response, target, prompt["content"])
+        self._report(context, responses, target, prompt["content"])
 
     async def _sync_logs(self, environment: BaseEnvironment) -> None:
         await sandbox.sync_logs(environment, self.logs_dir, self.environment_logs_dir)
@@ -169,10 +205,14 @@ class BareLLMAgent(BaseAgent):
         )
 
     def _report(
-        self, context: AgentContext, response, target: PurePosixPath, content: Content
+        self, context: AgentContext, responses: list, target: PurePosixPath, content: Content
     ) -> None:
-        """Put the token usage and the answer facts in the Harbor context."""
-        usage = response.usage
+        """Put the token usage of all calls and the answer facts in the Harbor context.
+
+        `responses[0]` is the first reply; a second response is the JSON follow-up.
+        """
+        response = responses[0]
+        usage = total_usage(responses)
         if usage is not None:
             context.n_input_tokens = usage.prompt_tokens
             context.n_cache_tokens = usage.cache_tokens
@@ -192,4 +232,5 @@ class BareLLMAgent(BaseAgent):
             "answer_chars": len(response.content),
             "has_reasoning": bool(response.reasoning_content),
             "n_images": len(image_parts(content)),
+            "json_followup": len(responses) > 1,
         }

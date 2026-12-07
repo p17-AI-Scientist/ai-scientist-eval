@@ -9,6 +9,7 @@ from harbor.models.trajectories.metrics import Metrics
 from harbor.models.trajectories.step import Step
 from harbor.models.trajectories.trajectory import Trajectory
 
+from .llm import total_usage
 from .logs import StepLog
 from .messages import Content, content_text, image_media_type, image_parts
 
@@ -35,27 +36,33 @@ def _message(content: Content, log: StepLog) -> str | list[ContentPart]:
     return parts
 
 
-def build_trajectory(history: list[dict], response, log: StepLog, agent: Agent) -> Trajectory:
-    """The trajectory of the step that ends with the last message of `history`.
+def build_trajectory(history: list[dict], responses: list, log: StepLog, agent: Agent) -> Trajectory:
+    """The trajectory of the step whose messages end `history`.
 
-    The steps before the last two messages are marked as copied context: the
-    model got them again in this call, but they belong to earlier steps.
+    `history` ends with the messages of this step: the user prompt and the
+    first reply, then a follow-up user message and its reply for each further
+    response. `responses` holds the model response of each reply of this
+    step, in order, so this step has 2 * len(responses) messages.
+    The messages before this step are marked as copied context: the model
+    got them again in this call, but they belong to earlier steps.
     """
-    usage = response.usage
-    last = len(history) - 1
+    start = len(history) - 2 * len(responses)
+    replies = iter(responses)
     steps = []
     for i, message in enumerate(history):
         fields = {}
-        # In the first step (3 messages) the system prompt is new, not copied.
-        if i < last - 1 and len(history) > 3:
+        # In the first step (start == 1) the system prompt is new, not copied.
+        if i < start and start > 1:
             fields["is_copied_context"] = True
-        if i == last:  # this step's reply
+        if i >= start and message["role"] == "assistant":
+            response = next(replies)
             fields.update(
                 timestamp=datetime.now(UTC).isoformat(),
                 model_name=agent.model_name,
                 reasoning_content=response.reasoning_content or None,
                 llm_call_count=1,
             )
+            usage = response.usage
             if usage is not None:
                 fields["metrics"] = Metrics(
                     prompt_tokens=usage.prompt_tokens,
@@ -71,6 +78,7 @@ def build_trajectory(history: list[dict], response, log: StepLog, agent: Agent) 
                 **fields,
             )
         )
+    usage = total_usage(responses)
     return Trajectory(
         schema_version="ATIF-v1.7",
         session_id=log.dir.parent.name,

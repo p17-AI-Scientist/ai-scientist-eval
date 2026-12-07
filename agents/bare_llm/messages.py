@@ -24,6 +24,8 @@ IMAGE_PATH_RE = re.compile(r"`(/app/[^`\s]+\.(?:png|jpe?g|gif|webp))`", re.IGNOR
 FENCED_RE = re.compile(r"\A```[\w-]*\n(.*?)\n```\Z", re.DOTALL)
 # A fenced code block anywhere in a reply; the group is its content.
 ANY_FENCE_RE = re.compile(r"```[\w-]*\r?\n(.*?)\r?\n```", re.DOTALL)
+# A ```json code block in an instruction: the shape of the JSON answer.
+JSON_SHAPE_RE = re.compile(r"```json[ \t]*\r?\n(.*?)\r?\n```", re.DOTALL)
 # The answer file when the options and the instruction give none.
 DEFAULT_ANSWER_PATH = "/app/answer.md"
 
@@ -40,6 +42,17 @@ def find_answer_path(instruction: str) -> str | None:
 def find_image_paths(instruction: str) -> list[str]:
     """Return the `/app/...` image paths in the instruction, in order, once each."""
     return list(dict.fromkeys(IMAGE_PATH_RE.findall(instruction)))
+
+
+def find_json_shape(instruction: str) -> str | None:
+    """The JSON shape that the instruction asks for, or None if it shows none.
+
+    The shape is the stripped content of the last ```json code block, e.g.
+    `{"selected": ["<label>"]}`; it can have placeholders, so it need not parse.
+    An empty block counts as no shape.
+    """
+    blocks = JSON_SHAPE_RE.findall(instruction)
+    return (blocks[-1].strip() or None) if blocks else None
 
 
 def answer_target(instruction: str, override: str | None) -> PurePosixPath:
@@ -144,6 +157,11 @@ def clean_reply(content: str, target: PurePosixPath) -> str:
         if match:
             text = match.group(1).strip()
     return text + "\n"
+
+
+def lacks_json(content: str, target: PurePosixPath) -> bool:
+    """True if `target` is a `.json` file and the reply `content` has no JSON."""
+    return target.suffix == ".json" and find_json(content.strip()) is None
 
 
 def find_json(text: str) -> str | None:

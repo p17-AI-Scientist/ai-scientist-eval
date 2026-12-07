@@ -13,10 +13,21 @@ from harbor.models.trajectories.trajectory import Trajectory
 HISTORY_FILE = "messages.json"
 TRAJECTORY_FILE = "trajectory.json"
 LLM_CALL_FILE = "llm_call.json"
+# The log of the JSON follow-up call and its reply (see agent.py).
+FOLLOWUP_LLM_CALL_FILE = "llm_call_followup.json"
+FOLLOWUP_RESPONSE_FILE = "followup_response.md"
 # The folder for the copies of the sandbox images.
 IMAGE_DIR = "images"
 # The files of one step. A new step deletes the files of the step before.
-STEP_FILES = ("instruction.md", "response.md", "reasoning.md", LLM_CALL_FILE, TRAJECTORY_FILE)
+STEP_FILES = (
+    "instruction.md",
+    "response.md",
+    "reasoning.md",
+    LLM_CALL_FILE,
+    TRAJECTORY_FILE,
+    FOLLOWUP_LLM_CALL_FILE,
+    FOLLOWUP_RESPONSE_FILE,
+)
 
 
 class StepLog:
@@ -26,6 +37,10 @@ class StepLog:
     @property
     def llm_call_path(self) -> Path:
         return self.dir / LLM_CALL_FILE
+
+    @property
+    def followup_llm_call_path(self) -> Path:
+        return self.dir / FOLLOWUP_LLM_CALL_FILE
 
     def clear_step_files(self) -> None:
         """Delete the step files of the step before.
@@ -58,6 +73,9 @@ class StepLog:
         (self.dir / "response.md").write_text(response)
         if reasoning:
             (self.dir / "reasoning.md").write_text(reasoning)
+
+    def write_followup_response(self, response: str) -> None:
+        (self.dir / FOLLOWUP_RESPONSE_FILE).write_text(response)
 
     def write_answer(self, text: str, suffix: str) -> Path:
         """Write the answer file here first. sandbox.upload_answer() copies it."""
