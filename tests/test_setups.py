@@ -1,8 +1,8 @@
 """Check that the setup configs differ only in the component that each setup adds.
 
     A  configs/A_{train,test}.yaml   bare-llm: the model alone
-    B  configs/B_{train,test}.yaml   + a harness: opencode-v2, pi, qwen-coder
-    C  configs/C_{train,test}.yaml   opencode-v2 of B + prompt template
+    B  configs/B_{train,test}.yaml   + a harness: opencode-v2, pi, qwen-coder, and a no-web-search template
+    C  configs/C_{train,test}.yaml   opencode-v2 of B, with the exam template in place of the B template
     D  configs/D_{train,test}.yaml   + skills
 
 Each file holds the agents (each harness with each model), the tasks, and the
@@ -92,13 +92,18 @@ class SetupLadderTest(unittest.TestCase):
                 if agent["name"] != "bare-llm":
                     self.assertTrue((agent.get("kwargs") or {}).get("version"), f"{agent['name']} has no version")
 
-    def test_c_is_opencode_v2_of_b_plus_prompt(self):
+    def test_c_is_opencode_v2_of_b_with_its_own_prompt(self):
         b = load("B")
         b["agents"] = [a for a in b["agents"] if a["name"] == "opencode-v2"]
         c = load("C")
-        prompts = {a["kwargs"]["prompt_template_path"] for a in c["agents"]}
-        self.assertEqual(len(prompts), 1, "every model gets the same prompt")
-        self.assertEqual(jobless(without(c, "kwargs", "prompt_template_path")), jobless(b))
+        for setup, config in (("B", load("B")), ("C", c)):
+            prompts = {a["kwargs"]["prompt_template_path"] for a in config["agents"]}
+            self.assertEqual(len(prompts), 1, f"{setup}: every agent gets the same prompt")
+        # C replaces the B template, so compare the two setups without either template.
+        self.assertEqual(
+            jobless(without(c, "kwargs", "prompt_template_path")),
+            jobless(without(b, "kwargs", "prompt_template_path")),
+        )
 
     def test_d_is_c_plus_skills(self):
         d = load("D")
@@ -117,7 +122,7 @@ class SetupLadderTest(unittest.TestCase):
             self.assertEqual(jobless(train), jobless(test), setup)
 
     def test_files_exist(self):
-        for setup in "CD":
+        for setup in "BCD":
             for agent in load(setup)["agents"]:
                 prompt = ROOT / agent["kwargs"]["prompt_template_path"]
                 self.assertTrue(prompt.is_file(), prompt)

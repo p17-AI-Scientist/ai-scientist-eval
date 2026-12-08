@@ -123,6 +123,8 @@ Setup B runs three of Harbor's built-in harnesses, each with its default prompt:
 - `pi`: the pi coding agent.
 - `qwen-coder`: Qwen Code.
 
+The setup doesn't allow agent to serve the web by adding the prompt template `configs/prompts/no_web_v1.md.j2`.
+
 The config pins the version of each harness, because Harbor otherwise installs the latest version. Setup B has 3 harnesses, so it runs 3 times as many trials as the other setups.
 
 ```shell
