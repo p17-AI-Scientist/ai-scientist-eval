@@ -1,0 +1,3 @@
+We need answer B. Need compute P[X>Y | X>Z] for iid continuous uniform. Symmetry? Condition X>Z. Need probability X>Y given X>Z. Integrate over x,z,y.
+
+P(X>Y and X>Z)/P(X>Z)=? Since X>Z prob 1/2. Numerator P(X>Y, X>Z). For iid continuous, among X,Y,Z: event X is greater than both Y and Z. Probability X is maximum = 1/3 (unique a.s.). Thus numerator = 1/3. Divide by 1/2 = 2/3. Option 1. Need output exact JSON.

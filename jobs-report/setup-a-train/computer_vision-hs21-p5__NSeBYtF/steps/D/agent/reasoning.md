@@ -1,0 +1,1 @@
+We need answer D. Need only file content. Need explain precision recall definitions with TP TN FP FN. For BoW classification results. Precision = TP/(TP+FP), recall=TP/(TP+FN). Mention TN not used directly in these formulas. Maybe context: positive class. Need rigorous reasoning. Also maybe note accuracy uses TN. Need write Markdown. Ensure exact.

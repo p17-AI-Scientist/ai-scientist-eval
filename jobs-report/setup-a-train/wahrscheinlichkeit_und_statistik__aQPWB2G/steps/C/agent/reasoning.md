@@ -1,0 +1,1 @@
+We need answer only JSON. Need solve C. X~N(1,3) convention N(mean, variance?) In German often N(μ, σ^2). X+Y ~ N(3,4). E[X+Y]=E X+E Y =1+E Y=3 -> E Y=2. Option 2. Need output exact content for C.json.

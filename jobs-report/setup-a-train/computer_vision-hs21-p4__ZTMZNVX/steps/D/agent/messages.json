@@ -1,0 +1,49 @@
+[
+  {
+    "role": "system",
+    "content": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file."
+  },
+  {
+    "role": "user",
+    "content": "You are taking a written university \"Computer Vision\" exam.\n\n# Topic: Stereo / MVS (10 points)\n\n## Question A (2 points)\n\nFor stereo, what are the problems when the baseline is too large or too small respectively?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "For a rectified stereo pair with focal length \\(f\\) (in pixels) and baseline \\(b\\), the disparity of a point at depth \\(Z\\) is\n\n\\[\nd=\\frac{fb}{Z},\n\\qquad\nZ=\\frac{fb}{d}.\n\\]\n\nThus the baseline controls both the available disparity signal and the difficulty of matching.\n\n**Baseline too small.**\n- The disparity \\(d\\) is small for all but very close objects, so depth is poorly conditioned. A disparity error \\(\\sigma_d\\) produces a depth error\n  \\[\n  \\sigma_Z \\approx \\left|\\frac{dZ}{dd}\\right|\\sigma_d\n  =\\frac{Z^2}{fb}\\sigma_d.\n  \\]\n  For small \\(b\\), this error is large. Pixel quantization, subpixel interpolation error, calibration error, and image noise therefore cause large depth errors.\n- The triangulation angle is small, so stereo gives weak parallax and poor depth resolution. Different depths may map to nearly the same disparity.\n- Matching may be easier because the two views look similar, but the small disparity makes it hard to obtain precise depth; in the limit \\(b\\to 0\\), stereo degenerates to monocular vision.\n\n**Baseline too large.**\n- The disparity can become very large, possibly exceeding the search range or image overlap, and the computational cost of dense matching increases.\n- The two views differ more strongly: perspective distortion, foreshortening, shading, specular/view-dependent effects, and non-Lambertian appearance make photometric matching unreliable.\n- Occlusions and disocclusions increase: a large baseline means fewer scene points are visible in both images, and surfaces hidden in one view may appear in the other.\n- Calibration and rectification errors are more harmful, since a small angular error corresponds to a larger disparity/depth inconsistency at large \\(b\\). Large baselines also make matching ambiguous in repetitive or low-texture regions when the disparity search range is wide.\n- If correspondences are correct, depth precision improves because \\(d\\) is larger; the problem is obtaining reliable correspondences and handling large disparities/occlusions.\n\nIn short: a **small baseline** gives easy but weak matching and poor depth precision; a **large baseline** gives strong depth signal but harder matching due to large disparities, appearance changes, and occlusions. The baseline must be chosen as a trade-off between depth accuracy and reliable correspondence."
+  },
+  {
+    "role": "user",
+    "content": [
+      {
+        "type": "text",
+        "text": "## Question B (2 points)\n\nWrite down the relationship between $\\Delta d$ (change of disparity $d$) and $\\Delta Z$ (change of depth $Z$) for the standard stereo setup shown in Fig. 1.\nHint: take the derivative of disparity with respect to the depth $\\frac{\\partial d}{\\partial Z}$.\n\nFigures: `/app/images/step-B-1.png`\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+      },
+      {
+        "type": "image_url",
+        "image_url": {
+          "url": "/app/images/step-B-1.png"
+        }
+      }
+    ]
+  },
+  {
+    "role": "assistant",
+    "content": "For the standard rectified stereo geometry in Fig. 1, similar triangles give\n\n\\[\n\\frac{d}{f}=\\frac{B}{Z},\n\\]\n\nso the disparity is\n\n\\[\nd=\\frac{fB}{Z}.\n\\]\n\nHere \\(f\\) is the focal length in pixels, \\(B\\) the baseline, \\(Z\\) the depth, and \\(d\\) the disparity.\n\nTaking the derivative of \\(d\\) with respect to \\(Z\\),\n\n\\[\n\\frac{\\partial d}{\\partial Z}\n=\n\\frac{\\partial}{\\partial Z}\\left(\\frac{fB}{Z}\\right)\n=\n-\\frac{fB}{Z^2}.\n\\]\n\nTherefore, for a small change \\(\\Delta Z\\) in depth, the corresponding change in disparity is approximately\n\n\\[\n\\boxed{\n\\Delta d \\approx \\frac{\\partial d}{\\partial Z}\\Delta Z\n=\n-\\frac{fB}{Z^2}\\Delta Z\n}\n\\]\n\nor, using \\(d=fB/Z\\),\n\n\\[\n\\boxed{\n\\Delta d \\approx -\\frac{d}{Z}\\Delta Z.\n}\n\\]\n\nEquivalently, the magnitude relation is\n\n\\[\n|\\Delta d| \\approx \\frac{fB}{Z^2}|\\Delta Z|.\n\\]\n\nThe negative sign means that disparity **decreases** as depth increases: nearer points have larger disparity, farther points have smaller disparity. For a finite change from \\(Z_1\\) to \\(Z_2\\), the exact relation is\n\n\\[\n\\Delta d=d_2-d_1\n=\nfB\\left(\\frac{1}{Z_2}-\\frac{1}{Z_1}\\right).\n\\]\n\nThus the linearized relation is\n\n\\[\n\\boxed{\n\\Delta d \\approx -\\frac{fB}{Z^2}\\Delta Z\n}\n\\]\n\nwith the approximation becoming accurate for \\(|\\Delta Z|\\ll Z\\)."
+  },
+  {
+    "role": "user",
+    "content": "## Question C (3 points)\n\nWhat is the main benefit of image pair rectification for stereo matching? Briefly explain how should we do the rectification?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/C.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "The main benefit of image-pair rectification is that it turns the general epipolar geometry into a **standard horizontal stereo geometry**: corresponding points lie on the **same image row** in the two rectified images. Therefore the correspondence search becomes **one-dimensional along a scanline**, instead of a two-dimensional search. This greatly reduces computation and ambiguity, and it gives a direct disparity \\(d=x_L-x_R\\) from which depth follows as \\(Z=fB/d\\). It also enables dense stereo matching and simple left-right consistency checks.\n\nFor rectified images, the epipolar constraint becomes simply\n\n\\[\ny_L=y_R,\n\\]\n\nso for a pixel \\((x_L,y)\\) in the left image, its match in the right image is searched only on row \\(y\\).\n\n**How to perform rectification.**\n\n1. **Remove lens distortion** first, using the calibrated camera model, so that the images obey a pinhole model.\n\n2. **Calibrated case.** Given intrinsic matrices \\(K_L,K_R\\), relative rotation \\(R\\), and translation \\(t\\), choose a common virtual camera orientation \\(R_{\\text{rect}}\\) whose \\(x\\)-axis is parallel to the baseline \\(t\\). Then both rectified cameras have the same orientation, and the baseline is horizontal. With a common rectified intrinsic matrix \\(K_{\\text{rect}}\\), warp the images by homographies\n   \\[\n   H_L=K_{\\text{rect}}R_{\\text{rect}}K_L^{-1},\n   \\qquad\n   H_R=K_{\\text{rect}}R_{\\text{rect}}R_R^{T}K_R^{-1},\n   \\]\n   where \\(R_L,R_R\\) are the original camera rotations. This makes the two rectified projection matrices differ only by a horizontal translation.\n\n3. **Uncalibrated case.** Estimate the fundamental matrix \\(F\\) from point correspondences, compute the two epipoles \\(e_L,e_R\\), and find homographies \\(H_L,H_R\\) that map the epipoles to infinity and transform the epipolar lines into horizontal lines. Equivalently, choose \\(H_L,H_R\\) such that the rectified fundamental matrix has the form\n   \\[\n   H_R^{-T}F H_L^{-1}\n   =\n   \\begin{bmatrix}\n   0&0&0\\\\\n   0&0&-1\\\\\n   0&1&0\n   \\end{bmatrix},\n   \\]\n   up to scale, which enforces horizontal epipolar lines.\n\n4. **Resample and crop.** Warp both images with the computed homographies using bilinear or bicubic interpolation, then crop to the common overlapping region so that every row contains valid left-right correspondences."
+  },
+  {
+    "role": "user",
+    "content": "## Question D (1 point)\n\nName two traditional matching criteria for stereo matching.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/D.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Two traditional stereo matching criteria are:\n\n1. **Sum of Absolute Differences (SAD).**  \n   For a pixel \\((x,y)\\) in the left image and a candidate disparity \\(d\\), compare local windows \\(W\\):\n   \\[\n   C_{\\mathrm{SAD}}(x,y,d)\n   =\n   \\sum_{(u,v)\\in W}\n   \\left| I_L(x+u,y+v)-I_R(x-d+u,y+v)\\right|.\n   \\]\n   The best match is the disparity minimizing \\(C_{\\mathrm{SAD}}\\). It is simple and fast but sensitive to brightness changes and noise.\n\n2. **Normalized Cross-Correlation (NCC).**  \n   Compare local windows by their normalized correlation:\n   \\[\n   C_{\\mathrm{NCC}}(x,y,d)\n   =\n   \\frac{\n   \\sum_{(u,v)\\in W}\n   \\big(I_L(x+u,y+v)-\\bar I_L\\big)\n   \\big(I_R(x-d+u,y+v)-\\bar I_R\\big)\n   }{\n   \\sqrt{\n   \\sum_{(u,v)\\in W}\\big(I_L(x+u,y+v)-\\bar I_L\\big)^2\n   }\n   \\sqrt{\n   \\sum_{(u,v)\\in W}\\big(I_R(x-d+u,y+v)-\\bar I_R\\big)^2\n   }\n   }.\n   \\]\n   The best match is the disparity maximizing \\(C_{\\mathrm{NCC}}\\). Normalization makes it more robust to affine brightness changes than plain SAD or SSD."
+  }
+]

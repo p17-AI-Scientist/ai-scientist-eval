@@ -1,0 +1,1 @@
+We need answer exact JSON. Need determine Q-learning off-policy true. Selected label likely "A" or "True"? Instructions: label of option. Options A) True B) False. Shape selected "<label>". Use label A. Need reply only content.

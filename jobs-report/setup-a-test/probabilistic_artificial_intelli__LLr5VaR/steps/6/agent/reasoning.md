@@ -1,0 +1,1 @@
+We need answer exact JSON. Question: Bayesian linear regression can be applied to non-linear transformations of input x. True. Use basis functions. selected A. Need only file content.

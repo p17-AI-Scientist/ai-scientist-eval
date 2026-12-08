@@ -1,0 +1,1 @@
+We need answer MC6. Need exact JSON. Compute centroid upper half unit disk. Area = pi/2. y-coordinate = (1/A) ∫∫_U y dA. Using polar ∫0^pi ∫0^1 r sinθ * r dr dθ = (1/3)*2 = 2/3. Divide by pi/2 gives (2/3)*(2/pi)=4/(3pi). So B.

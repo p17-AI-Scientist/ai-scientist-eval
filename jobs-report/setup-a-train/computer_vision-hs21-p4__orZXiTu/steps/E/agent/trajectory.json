@@ -1,0 +1,104 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "computer_vision-hs21-p4__orZXiTu",
+  "agent": {
+    "name": "bare-llm",
+    "version": "0.4.0",
+    "model_name": "swissai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "source": "system",
+      "message": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 2,
+      "source": "user",
+      "message": "You are taking a written university \"Computer Vision\" exam.\n\n# Topic: Stereo / MVS (10 points)\n\n## Question A (2 points)\n\nFor stereo, what are the problems when the baseline is too large or too small respectively?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 3,
+      "source": "agent",
+      "message": "For a rectified stereo pair, depth is\n\\[\nZ=\\frac{fB}{d},\n\\]\nwhere \\(f\\) is focal length, \\(B\\) is baseline, and \\(d\\) is disparity. Hence the depth sensitivity is\n\\[\n\\left|\\frac{\\partial Z}{\\partial d}\\right|=\\frac{fB}{d^2}=\\frac{Z^2}{fB}.\n\\]\n\n**Baseline too small:**  \n- The triangulation angle is small, so the disparity \\(d=fB/Z\\) is small.  \n- Small disparities are dominated by pixel quantization and matching noise, giving poor depth precision; from the formula above, depth error grows as \\(1/B\\).  \n- The stereo problem is ill-conditioned for distant objects: a small error in disparity causes a large relative depth error.  \n- Matching may be easier locally, but the resulting depth map is unreliable/noisy unless subpixel matching and very accurate calibration are used.\n\n**Baseline too large:**  \n- The viewpoint change is large, so corresponding points have large disparities and a much larger disparity search range, increasing ambiguity and computation.  \n- Occlusions and disocclusions increase: parts of the scene visible in one camera may not be visible in the other, so no correspondence exists.  \n- The brightness-constancy and local-window assumptions are more strongly violated due to perspective distortion, specularities, shading changes, and scale changes.  \n- Calibration errors and lens distortion have a larger effect, and the overlap between the two views may decrease; repetitive textures can also cause false matches over the larger search range.\n\nThus there is a trade-off: a small baseline makes matching easier but depth inaccurate; a large baseline improves depth precision but makes reliable correspondence and calibration much harder.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 4,
+      "source": "user",
+      "message": [
+        {
+          "type": "text",
+          "text": "## Question B (2 points)\n\nWrite down the relationship between $\\Delta d$ (change of disparity $d$) and $\\Delta Z$ (change of depth $Z$) for the standard stereo setup shown in Fig. 1.\nHint: take the derivative of disparity with respect to the depth $\\frac{\\partial d}{\\partial Z}$.\n\nFigures: `/app/images/step-B-1.png`\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+        },
+        {
+          "type": "image",
+          "source": {
+            "media_type": "image/png",
+            "path": "images/images/step-B-1.png"
+          }
+        }
+      ],
+      "is_copied_context": true
+    },
+    {
+      "step_id": 5,
+      "source": "agent",
+      "message": "For the rectified standard stereo setup in Fig. 1, the disparity is\n\\[\nd=\\frac{fB}{Z},\n\\]\nwhere \\(f\\) is the focal length, \\(B\\) the baseline, and \\(Z\\) the depth.\n\nDifferentiate with respect to depth:\n\\[\n\\frac{\\partial d}{\\partial Z}\n= \\frac{\\partial}{\\partial Z}\\left(\\frac{fB}{Z}\\right)\n= -\\frac{fB}{Z^2}.\n\\]\n\nTherefore, for small changes,\n\\[\n\\boxed{\\Delta d \\approx -\\frac{fB}{Z^2}\\,\\Delta Z}\n\\]\nor equivalently, since \\(d=fB/Z\\),\n\\[\n\\boxed{\\Delta d \\approx -\\frac{d}{Z}\\,\\Delta Z}.\n\\]\n\nInverting gives the depth change corresponding to a disparity change:\n\\[\n\\boxed{\\Delta Z \\approx -\\frac{Z^2}{fB}\\,\\Delta d}\n\\]\nor\n\\[\n\\boxed{\\Delta Z \\approx -\\frac{Z}{d}\\,\\Delta d}.\n\\]\n\nThe negative sign expresses the expected inverse relation: as depth \\(Z\\) increases, disparity \\(d\\) decreases; an increase in disparity corresponds to a decrease in depth (a nearer point). For depth precision, the magnitude is\n\\[\n|\\Delta Z| \\approx \\frac{Z^2}{fB}|\\Delta d|,\n\\]\nso depth error grows quadratically with distance and inversely with the baseline.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 6,
+      "source": "user",
+      "message": "## Question C (3 points)\n\nWhat is the main benefit of image pair rectification for stereo matching? Briefly explain how should we do the rectification?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/C.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 7,
+      "source": "agent",
+      "message": "**Main benefit.** Rectification transforms the two stereo images so that the epipolar lines become horizontal and aligned with the image scanlines. Then a point in the left image can only correspond to a point in the right image on the **same row**, so stereo matching reduces from a 2D search to a 1D search along scanlines. This greatly reduces computation, avoids most false correspondences, and lets us represent the result by a single horizontal disparity\n\\[\nd(x,y)=x_L-x_R\n\\]\nat each pixel. It also makes the standard relation \\(Z=fB/d\\) directly applicable.\n\n**How to perform rectification.**\n1. **Calibrated case:** Given the intrinsic matrices \\(K_L,K_R\\) and the relative rotation \\(R\\) and translation \\(t\\) between the cameras, rotate each camera into a common virtual orientation whose \\(x\\)-axis is parallel to the baseline. The new virtual cameras have the same orientation, parallel optical axes, and coplanar image planes. This is achieved by choosing a common rotation \\(R_{\\text{rect}}\\) and applying the appropriate rectifying rotations to each camera. Then the mappings are homographies\n   \\[\n   H_L=K_L R_{\\text{rect},L} K_L^{-1},\\qquad\n   H_R=K_R R_{\\text{rect},R} K_R^{-1},\n   \\]\n   up to the choice of common focal length and image center.\n2. **Uncalibrated case:** Estimate the fundamental matrix \\(F\\) from point correspondences. Find homographies \\(H_L,H_R\\) that map the epipoles to infinity and make the epipolar lines horizontal, i.e.\n   \\[\n   H_R^{-T} F H_L^{-1}\n   \\]\n   has the form of a matrix whose epipolar lines are horizontal scanlines. Equivalently, the transformed epipoles should be at infinity in the horizontal direction.\n3. **Resampling:** Warp each original image using its rectifying homography, interpolating pixel values, and crop to the common overlapping region. After this, corresponding points lie on the same image row, and dense stereo matching can be performed along horizontal scanlines.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 8,
+      "source": "user",
+      "message": "## Question D (1 point)\n\nName two traditional matching criteria for stereo matching.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/D.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 9,
+      "source": "agent",
+      "message": "Two traditional stereo matching criteria are:\n\n1. **Sum of Squared Differences (SSD):**\n   \\[\n   C_{\\text{SSD}}(x,y,d)=\\sum_{(u,v)\\in W}\\left(I_L(u,v)-I_R(u-d,v)\\right)^2,\n   \\]\n   where \\(W\\) is a local matching window and \\(d\\) is the disparity. The best match minimizes this cost.\n\n2. **Normalized Cross-Correlation (NCC):**\n   \\[\n   C_{\\text{NCC}}(x,y,d)=\n   \\frac{\\sum_{(u,v)\\in W}\\left(I_L(u,v)-\\bar I_L\\right)\\left(I_R(u-d,v)-\\bar I_R\\right)}\n   {\\sqrt{\\sum_{(u,v)\\in W}\\left(I_L(u,v)-\\bar I_L\\right)^2}\n    \\sqrt{\\sum_{(u,v)\\in W}\\left(I_R(u-d,v)-\\bar I_R\\right)^2}},\n   \\]\n   where \\(\\bar I_L\\) and \\(\\bar I_R\\) are local means. The best match maximizes this normalized correlation, making it more robust to affine intensity changes than SSD.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 10,
+      "source": "user",
+      "message": "## Question E (2 points)\n\nGiven a rectified pair of images, for each pixel $\\mathbf{p}$ in the left image, we search for its correspondence in the right image along the scanline. We measure the similarity with the matching criteria within a certain window. What's the problem if the window size is too small? For textureless regions that are not distinct and of high ambiguity, what can we do with the window?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/E.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-08T06:07:17.896794+00:00",
+      "source": "agent",
+      "model_name": "swissai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "message": "If the matching window is too small, it contains too few pixels to provide reliable evidence for the match. The matching cost then becomes sensitive to image noise, aliasing, and small intensity variations, so many candidate disparities can have similar scores. This leads to ambiguous or incorrect correspondences, especially in low-texture regions and near depth discontinuities. In the extreme, a very small window cannot resolve the disparity well and suffers from the aperture problem: only the component of motion/disparity along the local gradient is observable, so matching along a scanline is poorly constrained.\n\nFor textureless regions that are not distinct and therefore highly ambiguous, the usual remedy is to **increase or adapt the matching window**. A larger window aggregates evidence over more pixels, so it can include nearby texture, edges, or context that disambiguate the match. However, a uniformly large window can blur depth boundaries and mix different surfaces (“fattening” near occlusions), so it is better to use an **adaptive window**: choose its size/shape according to local texture, or use **adaptive support weights** so that pixels similar to the center contribute more. Alternatively, use multi-scale aggregation or a global/semi-global smoothness prior to regularize ambiguous textureless regions. In short: too small a window is noisy and ambiguous; for textureless regions, enlarging or adaptively weighting the window provides more supporting evidence, while preserving discontinuities as much as possible.",
+      "reasoning_content": "We need answer E. Need explain too small window: insufficient information, noisy matching, ambiguity, aperture problem, low support, false matches, sensitivity to noise. For textureless regions high ambiguity, what can do with window? Use larger window / adaptive window / aggregation? Maybe adaptive support weights, larger matching window to include texture, or hierarchical/global regularization, semi-global, confidence, smoothness prior. Question wording: \"For textureless regions that are not distinct and of high ambiguity, what can we do with the window?\" Likely enlarge window to include more texture/context, but too large causes boundary fattening. Could use adaptive window size/shape based on local texture, or weighted window. Need rigorous. They ask \"what can we do with the window?\" answer: enlarge window (adaptive window) until enough texture, use adaptive support weights, or use multi-scale/global methods. Need mention window too small problem.\n\nNeed final only markdown content. Ensure answer for /app/answers/E.md. Let's craft concise but rigorous.",
+      "metrics": {
+        "prompt_tokens": 2396,
+        "completion_tokens": 506,
+        "cached_tokens": 1984,
+        "cost_usd": 0.0
+      },
+      "llm_call_count": 1
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 2396,
+    "total_completion_tokens": 506,
+    "total_cached_tokens": 1984,
+    "total_cost_usd": 0.0,
+    "total_steps": 11
+  }
+}

@@ -1,0 +1,3 @@
+We need answer A3. Need solve horizontal tangent plane: gradient zero? Surface z=f(x,y). Tangent plane at point horizontal iff partial derivatives both zero. f=e^{sin x+y^2}. f_x=e^... cos x. f_y=2y e^... e^ positive so cos x=0 and y=0. x = pi/2 + kπ, k∈Z. Need perhaps if tangent plane horizontal means parallel xy-plane, gradient zero. Since f positive no critical? yes.
+
+Need write complete. Only final content.

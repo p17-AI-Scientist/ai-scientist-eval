@@ -1,0 +1,54 @@
+[
+  {
+    "role": "system",
+    "content": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file."
+  },
+  {
+    "role": "user",
+    "content": "You are taking a written university \"Network Security\" exam.\n\n# Topic: TLS (8 points)\n\n# Question A: Key Exchange Mechanism Analysis\n\n## Question A.1 (1 point)\n\nBriefly explain the principle to achieve perfect forward secrecy (PFS) for TLS connections.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Perfect forward secrecy (PFS) in TLS is achieved by using **ephemeral Diffie\u2013Hellman key exchange**, i.e. DHE or ECDHE, rather than RSA key transport or static DH.\n\nFor each connection, the server (and, depending on the TLS version/mode, the client) generates a fresh ephemeral DH/ECDH key pair. The long-term server certificate/private key is used only to **authenticate** the ephemeral exchange, e.g. by signing the handshake transcript or the ephemeral public parameters. The session keys are then derived from the DH/ECDH shared secret computed from the ephemeral private keys.\n\nThe ephemeral private keys are used only for that connection and are discarded afterward. Therefore, if the server\u2019s long-term private key is later compromised, an attacker can impersonate the server in future connections but cannot recover past session keys from recorded TLS traffic, because those depend on ephemeral secrets that no longer exist. This property is PFS."
+  },
+  {
+    "role": "user",
+    "content": "## Question A.2 (1 point)\n\nBriefly explain the main difference in key exchange mechanism metrics between RSA and DH based key exchange.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.2.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "RSA-based TLS key exchange is a **key transport** mechanism: the client generates the pre-master secret and sends it encrypted under the server\u2019s long-term RSA public key; the server decrypts it with its long-term private key. Thus the session key is essentially chosen by the client and protected by the server\u2019s long-term key, so compromise of that long-term key later can reveal past sessions (no PFS).\n\nDH-based TLS key exchange is a **key agreement** mechanism: both parties contribute fresh DH/ECDH public values and compute a shared secret from their own secret exponents. The server\u2019s long-term key is used only to authenticate the exchange (e.g. by signing the DH parameters/transcript), not to encrypt the session key. Therefore the session key depends on ephemeral secrets from both sides, giving PFS when ephemeral DH (DHE/ECDHE) is used.\n\nIn metric terms, the main difference is therefore: **RSA = key transport using the server\u2019s long-term key for confidentiality; DH = key agreement using ephemeral contributions, with the long-term key used only for authentication.** RSA typically requires fewer handshake messages/operations but lacks PFS; DHE/ECDHE requires additional ephemeral public values and exponentiations but provides forward secrecy and mutual key contribution."
+  },
+  {
+    "role": "user",
+    "content": "# Question B: TLS System Improvements\n\n## Question B.1 (1 point)\n\nBriefly explain the idea behind certificate pinning.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Certificate pinning means that a client associates a particular server (hostname/service) with a specific expected certificate or public key (or a specific issuing CA), rather than trusting any certificate that chains to a trusted root CA.\n\nDuring TLS validation, the client first performs normal certificate-chain validation and then additionally checks that the server\u2019s certificate/public key matches the pinned value. If an attacker presents a different certificate\u2014even one signed by a compromised or malicious trusted CA\u2014the pin check fails and the connection is rejected. This reduces the attack surface for man-in-the-middle attacks involving rogue or misissued certificates.\n\nPinning can be implemented by pinning the leaf certificate, its public key, or an intermediate/root CA. It requires careful key rotation and backup pins, since changing the server key/certificate without updating the client\u2019s pins would cause valid connections to fail."
+  },
+  {
+    "role": "user",
+    "content": "## Question B.2 (2 points)\n\nDecide for each of the following statements about certificate transparency (CT) whether it is true or false. Each correct answer gives 0.5 points. For each incorrect answer 0.5 points are subtracted. No answer gives zero points. This subtask gives at least zero points.\n\n### Items\n\n1) CT is the solution to root CA abuse.\n2) CT documents all issued certificates.\n3) A malicious CA can prevent another CA from publishing an issued certificate to a CT log.\n4) CT makes the CA accountable for mis-issued certificates.\n\n## How to submit\n\nFor each item, choose one of: True, False. A correct answer gives 0.5 points, a wrong one -0.5 points, and a blank one 0 points; the total is at least 0 points.\n\nWrite your answers to `/app/answers/B.2.json` as a JSON object that maps each item label to the choice you pick, in this shape (leave an item out to leave it blank):\n\n```json\n{\"answers\": {\"<label>\": \"<choice>\"}}\n```\n\nOnly this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "{\"answers\":{\"1\":\"False\",\"2\":\"True\",\"3\":\"False\",\"4\":\"True\"}}"
+  },
+  {
+    "role": "user",
+    "content": "# Question C: TLS Web Services\n\n## Problem context\n\nBank x.com has a secure website to log in to bank accounts. They want to make sure that the username/password dialog is only entered on a TLS-protected page. When you access http://www.x.com they immediately redirect your access to a TLS-protected page: https://www.x.com.\n\n## Question C.1 (2 points)\n\nDescribe one possible attack when you type https://www.x.com versus typing http://www.x.com? Is there any difference? Explain.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/C.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Typing `http://www.x.com` is less safe than typing `https://www.x.com`.\n\nIf the user types `http://www.x.com`, the browser first sends a **plaintext HTTP request**. A man-in-the-middle on the network can intercept this request and prevent or modify the intended redirect to HTTPS. For example, the attacker can perform an **SSL-stripping** attack: the victim continues to talk HTTP to the attacker, while the attacker talks HTTPS to the real bank. The attacker can then present a fake login page over HTTP and steal the username/password, or alter the redirect so that the victim never reaches the TLS-protected page. The bank\u2019s immediate redirect to HTTPS does not prevent this, because the attacker can modify or block the first HTTP response.\n\nIf the user types `https://www.x.com`, the browser starts a TLS connection **before** sending any HTTP request. Assuming the user does not click through certificate warnings and the certificate validates correctly, a network attacker cannot silently read or modify the login page or credentials; the attacker can at most block the connection. Thus there is a real difference: manually entering `https://` avoids the insecure plaintext first request.\n\nThis difference disappears only if the site uses HSTS (or HSTS preloading) and the browser already knows to upgrade `http://www.x.com` to HTTPS before making any network request. Without HSTS, an active attacker can exploit the initial HTTP access, so users should type `https://` directly."
+  },
+  {
+    "role": "user",
+    "content": "## Question C.2 (1 point)\n\nYou want to obtain a certificate from a CA named CAsimple. You submit your meta data and key material. Explain which type(s) of key(s) are part of your certificate signing request.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/C.2.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "A certificate signing request (CSR, typically PKCS#10) contains the **subject\u2019s public key** (e.g. the web server\u2019s RSA/ECDSA public key) together with metadata such as the subject name and requested extensions (e.g. SANs). It does **not** contain the corresponding private key.\n\nThe CSR is **signed with the subject\u2019s private key** matching the included public key. This signature proves possession of the private key, but the private key itself remains on the requester\u2019s side and is never sent to the CA.\n\nSo the key material in the CSR is: the **public key being certified**, plus a **signature made with the corresponding private key**. No CA private key and no secret/private key of the requester is part of the CSR."
+  }
+]

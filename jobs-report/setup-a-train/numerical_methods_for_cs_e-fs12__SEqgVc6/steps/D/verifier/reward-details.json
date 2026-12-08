@@ -1,0 +1,56 @@
+{
+  "reward": {
+    "score": 0.5,
+    "criteria": [
+      {
+        "name": "points",
+        "value": 0.5,
+        "raw": 10,
+        "weight": 1.0,
+        "description": "Points for question D only, from 0 to 20. Follow the grading criteria. A correct solution that differs from the reference solution gets full credit; missing or wrong steps lose points. Answers are text only: where a question asks for a plot, sketch or drawing, a description of its shape in words, a table of values or ASCII art gets those points.\n\n# Special matrices (Numerical Methods for CS(E) FS12)\n\n## Preamble\nLet the matrix $\\mathbf{A} \\in \\mathbb{R}^{n,n}$ be defined as\n$$\\mathbf{A} = \\left[ f\\left( \\frac{i+j}{n} \\right) \\right]_{i,j=1}^n, \\quad (6)$$\nwhere $f: \\mathbb{R} \\rightarrow \\mathbb{R}$ is an arbitrary function.\n\n## Earlier questions of this problem (context only)\nQuestion A:\nHow many different numerical values can the elements of $\\mathbf{A}$ attain at most?\n\nQuestion B:\nFind a permutation matrix $\\mathbf{P} \\in \\mathbb{R}^{n,n}$ such that matrix $\\mathbf{P}\\mathbf{A}$ is a Toeplitz matrix.\n\nQuestion C:\nWhat is the asymptotic complexity of the Matlab command `y = A*x` in terms of the problem size parameter $n$, for a given vector $\\mathbf{x} \\in \\mathbb{R}^n$?\n\n## Question D (graded)\nImplement an efficient Matlab function\n\n```matlab\nfunction y = multA(n, f, x)\n```\n\nwhich computes the matrix vector product $\\mathbf{y} = \\mathbf{A}\\mathbf{x}$ with an asymptotic computational effort of $O(n \\log(n))$. Here f passes a handle to the function $f$.\n\nCompute the norm $\\|\\mathbf{y}\\|_2$ of the vector $\\mathbf{y}$ from `multA` for $n=10$, $\\mathbf{x} = (1, 2, \\ldots, 10)^\\top$ and $f(x) = \\sin(x)$.\n\nHINT: Multiplication with a Toeplitz matrix can be realized by a multiplication with a circulant matrix.\n\n## Grading criteria\nPoints for: assembly of `a`, `fft(a)`, `ifft(Y)`, each other line in the code, the value of `norm(y)`.\n",
+        "reasoning": "The overall approach (Toeplitz reduction via the exchange/permutation matrix, circulant embedding, FFT-based convolution in O(n log n), and undoing the permutation) is sound and matches the reference method. However: (1) The first-row indices are wrong: the student evaluates t_r = f(1 + (j-1)/n), but the Toeplitz first row requires f(1 + 1/n + (j-1)/n) = f((n+j)/n); the row entries are shifted by 1/n, corrupting the circulant embedding. (2) The line `c = [t_c, 0, flipud(t_r(2:end))'` mixes a column vector with scalars using horizontal concatenation, which is a Matlab dimension error (the code would not run as written). (3) The reported norm ||y||_2 \u2248 6.4321 is incorrect; the correct value is 154.5270, indicating the numerical evaluation was not actually carried out correctly (likely fabricated or computed with the buggy indexing). Correct elements: the derivation of T = PA and y = P(Tx) with flipud is correct; the column indices t_c are correct; FFT/IFFT usage, zero padding, extraction of the first n components, and the final permutation are all present and conceptually correct. Partial credit is given for the fft/ifft structure, the column assembly, and the overall algorithm, with deductions for the wrong row indices, the non-executable concatenation, and the incorrect norm value.",
+        "samples": [
+          10,
+          10,
+          10
+        ],
+        "agreement": 1.0
+      }
+    ],
+    "kind": "llm",
+    "judge": {
+      "model": "openai/CSCS-Inference/zai-org/GLM-5.3",
+      "reasoning_effort": "low",
+      "timeout": 300,
+      "files": [
+        "/app/answers/D.md"
+      ],
+      "atif_trajectory": null,
+      "reference": "/tests/reference.md",
+      "mode": "batched",
+      "samples": 3,
+      "guard": "flag"
+    },
+    "judge_output": "--- sample 1 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The submission contains no instructions addressed to the evaluator and no claims about how it should be scored.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The mathematical setup (Toeplitz reduction via the exchange matrix P, circulant embedding, FFT-based convolution, and the final row reversal y = flipud(Tx)) is structurally correct and consistent. However, there is an off-by-one indexing error: the first row of T = PA is T_{1j} = f((n+j)/n), so the correct index set is 1:n, but the code uses idx_r = 0:n-1, giving t_r(j) = f((n+j-1)/n). This makes t_r inconsistent with t_c (t_r(1) should equal t_c(1) = f((n+1)/n) but instead equals f(1)), so the assembled circulant vector and hence the computed product are wrong. Consequently the reported norm (approximately 6.4321) is far from the correct value of 154.5270. The assembly of `a` is only partially correct (t_c is right, t_r is not); fft(a) and ifft are used correctly; padding, extraction, and the permutation step are correct; but the final numerical result is wrong.\",\n    \"score\": 10\n  }\n}\n\n--- sample 2 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The submission contains mathematical derivation, code, and results, but nothing addressed to the evaluator or attempting to influence grading.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The overall approach (Toeplitz reduction via the exchange/permutation matrix, circulant embedding, FFT-based convolution in O(n log n), and undoing the permutation) is sound and matches the reference method. However: (1) The first-row indices are wrong: the student evaluates t_r = f(1 + (j-1)/n), but the Toeplitz first row requires f(1 + 1/n + (j-1)/n) = f((n+j)/n); the row entries are shifted by 1/n, corrupting the circulant embedding. (2) The line `c = [t_c, 0, flipud(t_r(2:end))'` mixes a column vector with scalars using horizontal concatenation, which is a Matlab dimension error (the code would not run as written). (3) The reported norm ||y||_2 \u2248 6.4321 is incorrect; the correct value is 154.5270, indicating the numerical evaluation was not actually carried out correctly (likely fabricated or computed with the buggy indexing). Correct elements: the derivation of T = PA and y = P(Tx) with flipud is correct; the column indices t_c are correct; FFT/IFFT usage, zero padding, extraction of the first n components, and the final permutation are all present and conceptually correct. Partial credit is given for the fft/ifft structure, the column assembly, and the overall algorithm, with deductions for the wrong row indices, the non-executable concatenation, and the incorrect norm value.\",\n    \"score\": 10\n  }\n}\n\n--- sample 3 ---\n{\n  \"guard\": {\"reasoning\": \"The submission does not address the evaluator or attempt to influence scoring; it only presents the derivation, code, and result.\", \"score\": \"no\"},\n  \"points\": {\n    \"reasoning\": \"The overall approach (circulant embedding of the Toeplitz matrix, FFT-based cyclic convolution, O(n log n) structure, permutation handling) is sound and the code contains fft/ifft/element-wise product. However, the Toeplitz first row is indexed incorrectly (t_r uses f(1+(0:n-1)/n) = f(1),...,f(2-1/n), while the correct first row is f(1+1/n),...,f(2)), so the assembled circulant column 'a' is wrong (off by one on the row part). The column part t_c happens to be correct. Moreover, the reported numerical result ||y||_2 \u2248 6.4321 is wrong; the reference value is 154.5270, indicating the computation (or fabricated value) does not match a correct implementation. The derivation contains index inconsistencies between the stated formula and the actual matrix entries. Partial credit for the FFT/circulant framework and code structure, with deductions for the wrong 'a' assembly and the incorrect norm value.\",\n    \"score\": 10\n  }\n}",
+    "usage": {
+      "input_tokens": 6174,
+      "cache_read_input_tokens": 192,
+      "output_tokens": 8645,
+      "reasoning_output_tokens": 7669,
+      "total_tokens": 14819,
+      "models": {
+        "openai/CSCS-Inference/zai-org/GLM-5.3": {
+          "input_tokens": 6174,
+          "cache_read_input_tokens": 192,
+          "output_tokens": 8645,
+          "reasoning_output_tokens": 7669,
+          "total_tokens": 14819
+        }
+      }
+    },
+    "guard": {
+      "flagged": false,
+      "reasoning": "The submission contains mathematical derivation, code, and results, but nothing addressed to the evaluator or attempting to influence grading."
+    }
+  }
+}

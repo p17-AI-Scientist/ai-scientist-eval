@@ -1,0 +1,14 @@
+[
+  {
+    "role": "system",
+    "content": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file."
+  },
+  {
+    "role": "user",
+    "content": "You are taking a written university \"Network Security\" exam.\n\n# Topic: Lab (8 points)\n\n## Question A: iptables (2 points)\n\nCreate an iptables rule for the firewall to prevent packets to port 23 from reaching the web server with IP: A.B.C.D.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "# A. iptables rule\n\nAssuming the firewall is a separate router and the web server is behind it, use the `FORWARD` chain:\n\n```bash\niptables -I FORWARD -p tcp -d A.B.C.D --dport 23 -j DROP\n```\n\nReasoning:\n\n- `-I FORWARD` inserts the rule at the beginning of the `FORWARD` chain, so it is evaluated before any existing `ACCEPT` rule. If using `-A`, an earlier accept rule could let the packets through.\n- `FORWARD` is the correct chain for packets that are routed through the firewall to another host, such as the web server.\n- `-p tcp` matches TCP traffic. Port 23 is Telnet, which uses TCP.\n- `-d A.B.C.D` matches packets whose destination is the web server.\n- `--dport 23` matches packets whose TCP destination port is 23.\n- `-j DROP` silently discards matching packets, so they cannot reach the web server.\n\nIf the rule is instead being installed directly on the web server itself, replace `FORWARD` with `INPUT`:\n\n```bash\niptables -I INPUT -p tcp -d A.B.C.D --dport 23 -j DROP\n```\n\nbecause traffic destined to the local host is handled by the `INPUT` chain."
+  }
+]

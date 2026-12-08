@@ -1,0 +1,1 @@
+We need answer. Thompson sampling in BO: sample function from posterior GP, maximize it, query argmax. Statement says selected to maximize function f tilde randomly drawn from GP(mu_t,k_t). True, though subtle: posterior has kernel covariance conditional; often sample from posterior GP. Option A. Need output JSON only.

@@ -1,0 +1,1 @@
+We need answer only file content JSON. Need decide. GP posterior of f(x) given data is Gaussian for any positive definite kernel under noise Gaussian, zero mean, standard GP regression. Statement says only specific choices. False. Need output {"selected":"B"} exact.

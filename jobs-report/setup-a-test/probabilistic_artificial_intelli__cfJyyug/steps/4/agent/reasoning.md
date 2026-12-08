@@ -1,0 +1,1 @@
+We need answer exact JSON. Need compute evidence via law total probability: sum_w' p(y'|w',X') p(w'). Given table: 0.5*1/16 + 0.25*1/8 + 0.25*1/8 = 1/2*1/16=1/32; plus 1/4*1/8=1/32 each, total 3/32. Option D. Need output only content.

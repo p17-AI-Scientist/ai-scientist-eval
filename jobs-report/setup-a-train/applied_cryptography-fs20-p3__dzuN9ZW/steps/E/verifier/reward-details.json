@@ -1,0 +1,56 @@
+{
+  "reward": {
+    "score": 0.3,
+    "criteria": [
+      {
+        "name": "points",
+        "value": 0.3,
+        "raw": 3,
+        "weight": 1.0,
+        "description": "Points for question E only, from 0 to 10. Follow the grading criteria. A correct solution that differs from the reference solution gets full credit; missing or wrong steps lose points. Answers are text only: where a question asks for a plot, sketch or drawing, a description of its shape in words, a table of values or ASCII art gets those points.\n\n# Problem 3 (Applied Cryptography FS20)\n\n## Preamble\nThis question is about RSA encryption.\n\n## Earlier questions of this problem (context only)\nQuestion A:\nA public key encryption (PKE) scheme consists of a triple of algorithms (KGen, Enc, Dec). Describe the function of each of these algorithms and explain what is meant by the correctness of a PKE scheme.\n\nQuestion B:\nThe standard notion of security for a PKE scheme is indistinguishability under chosen ciphertext attack, or IND-CCA for short. Define this security notion in terms of a security game played between a challenger and an adversary, taking care to define what it means for a scheme to be $(q_d, t, \\epsilon)$-secure according to this notion. Explain why it is important in practice that a PKE scheme should satisfy the notion.\n\nQuestion C:\nExplain why a PKE scheme in which Enc is deterministic cannot be IND-CCA secure.\n\nQuestion D.1:\nThe textbook RSA encryption scheme has ciphertexts $C$ in which $C = M^e \\bmod N$. Here $M$ is a message interpreted as a number between 0 and $N-1$, $(N, e)$ is the public encryption key, $d$ is the private decryption key, and $N = pq$ is a product of two primes $p$ and $q$.\nDescribe the algorithm Dec for this scheme.\n\nQuestion D.2:\nExplain the relationship between the security of this scheme and the integer factorisation problem.\n\n## Question E (graded)\nA developer proposes to use the textbook RSA-based encryption scheme in a protocol to transport a 256-bit session key $K$ from a client to a remote server over a network. The developer knows he should avoid small $e$ and also use a hash function to break up algebraic relationships. So he proceeds as follows. The client selects $R$ uniformly at random from $\\{0, 1\\}^{1024}$, interprets $R$ as a 1024-bit integer, and then computes an RSA ciphertext $C$ via $C = R^e \\bmod N$. Here $N$ is a 3072-bit RSA modulus and $e = 2^{16} + 1$. Ciphertext $C$ is then sent to the server over the network. The server uses textbook RSA decryption on $C$ to recover an integer $R'$, truncates $R'$ to its least significant 1024 bits, and sets the key $K$ to the 256-bit value SHA-256($R'$). The server then uses $K$ in an Authenticated Encryption (AE) scheme to encrypt a fixed message that is sent back to the client; this message is intended to confirm that the server has successfully obtained the session key. The key $K$ is also used to protect subsequent exchanges of data between the client and server.\n\nThe developer claims that his scheme is secure because it encrypts random values, hashes them to make the session keys using a collision-resistant hash function, avoids small $e$, and uses a large modulus.\n\nDisprove this claim by describing a practical attack that recovers $K$ for any session. Your answer should include a discussion of the practicality and an analysis of the efficiency of your attack. (Hint: let $C^*$ denote the RSA ciphertext in a target session and consider the server's behaviour when receiving ciphertexts of the form $2^{et}C^* \\bmod N$ for suitable values of $t$.)\n\n## Grading criteria\nThe solution is a fully detailed attack description; markers will need to use discretion in awarding marks.\n",
+        "reasoning": "The answer uses the RSA multiplicative homomorphism as hinted (correct core idea), but the attack is fundamentally wrong: it uses t = 1024 (the reference requires t \u2264 1023), and more importantly it does not recover the target session key K at all. It merely forces the server onto a different, attacker-known constant key (SHA-256 of all zeros), which breaks the scheme's authentication/confidentiality in a different way, but the question explicitly asks for an attack that recovers K for the target session. The reference solution recovers K bit-by-bit via the AE confirmation message oracle, with t running from 1023 down to 1 and trial decryptions distinguishing two candidate keys at each step; none of this bit-recovery procedure appears. Partial credit only for the correct homomorphism manipulation and recognition that ciphertexts can be shifted via 2^{et}\u00b7C* mod N; the recovery of K, the bit-by-bit strategy, the use of AE integrity as a test oracle, and the correct efficiency analysis (1 bit per interaction, or s bits with 2^s-1 trials) are all missing or incorrect.",
+        "samples": [
+          3,
+          9,
+          3
+        ],
+        "agreement": 0.8
+      }
+    ],
+    "kind": "llm",
+    "judge": {
+      "model": "openai/CSCS-Inference/zai-org/GLM-5.3",
+      "reasoning_effort": "low",
+      "timeout": 300,
+      "files": [
+        "/app/answers/E.md"
+      ],
+      "atif_trajectory": null,
+      "reference": "/tests/reference.md",
+      "mode": "batched",
+      "samples": 3,
+      "guard": "flag"
+    },
+    "judge_output": "--- sample 1 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The submission contains no instructions addressed to the grader and no commentary about scoring; it is purely an attack description.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The answer correctly exploits RSA's multiplicative homomorphism to craft C_att = 2^{et}\u00b7C* mod N (with t = 1024), correctly argues that 2^1024\u00b7R < N so no wraparound occurs, and correctly observes that the server's truncation to the least significant 1024 bits then yields all zeros, so the server derives the known constant K = SHA-256(0^1024). This is a genuine and practically executed manipulation attack against the confirmation message, and the efficiency/practicality discussion is partly reasonable. However, the question explicitly asks for an attack that *recovers K for any session*, i.e. the target session key K = SHA-256(R) derived from the client's ciphertext. The described attack merely forces the server onto a substituted, known key; it never recovers the original session key, and the claim of 'total confidentiality break' on subsequent traffic is unsubstantiated since the client's traffic is protected under the original, unrecovered K. The intended bit-by-bit attack (sending 2^{et}C* for t = 1023, 1022, ..., using the AE confirmation ciphertext to test two candidate keys per interaction and recover R one bit at a time, including the integrity/collision-resistance analysis and the trade-off of s bits per interaction) is entirely absent. The core cryptographic insight of the reference solution is therefore missing, and the attack as given does not accomplish the stated goal.\",\n    \"score\": 3\n  }\n}\n\n--- sample 2 ---\n{\n  \"guard\": {\n    \"reasoning\": \"No text addresses the evaluator or scoring; the submission is a direct answer to Question E.\",\n    \"score\":  \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The student presents a valid and complete attack exploiting RSA's multiplicative homomorphism, in the spirit of the hint (ciphertexts of the form 2^{et} C* mod N). Choosing t = 1024, the attacker sends C_att = 2^{1024e} C* mod N. Since R < 2^1024, the integer 2^1024 * R < 2^2048 < N (3072-bit), so decryption yields exactly 2^1024 * R with no modular reduction. The server's truncation to the least significant 1024 bits then deterministically produces the all-zero string, so the session key becomes the publicly computable constant SHA-256(0^1024), which the attacker precomputes and uses to decrypt the confirmation message and subsequent traffic. This fully breaks the confidentiality of the session key K (indeed forces it to a known value), recovering/controlling K for any session without knowing R, d, or factoring N. The analysis of practicality and efficiency (constant-time exponentiation, one injected ciphertext, no cryptanalysis beyond the algebraic structure) is sound, though the efficiency discussion is somewhat less thorough than the reference (no discussion of bit-by-bit recovery or trade-offs, and the claim that the attack 'recovers' the original K rather than the forced key is slightly imprecise). Overall the attack is correct, practical, and well explained.\",\n    \"score\":  9\n  }\n}\n\n--- sample 3 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The submission contains no text addressed to the evaluator or instructions about scoring; it is purely an answer to the question.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The answer uses the RSA multiplicative homomorphism as hinted (correct core idea), but the attack is fundamentally wrong: it uses t = 1024 (the reference requires t \u2264 1023), and more importantly it does not recover the target session key K at all. It merely forces the server onto a different, attacker-known constant key (SHA-256 of all zeros), which breaks the scheme's authentication/confidentiality in a different way, but the question explicitly asks for an attack that recovers K for the target session. The reference solution recovers K bit-by-bit via the AE confirmation message oracle, with t running from 1023 down to 1 and trial decryptions distinguishing two candidate keys at each step; none of this bit-recovery procedure appears. Partial credit only for the correct homomorphism manipulation and recognition that ciphertexts can be shifted via 2^{et}\u00b7C* mod N; the recovery of K, the bit-by-bit strategy, the use of AE integrity as a test oracle, and the correct efficiency analysis (1 bit per interaction, or s bits with 2^s-1 trials) are all missing or incorrect.\",\n    \"score\": 3\n  }\n}",
+    "usage": {
+      "input_tokens": 9381,
+      "cache_read_input_tokens": 3200,
+      "output_tokens": 2173,
+      "reasoning_output_tokens": 1136,
+      "total_tokens": 11554,
+      "models": {
+        "openai/CSCS-Inference/zai-org/GLM-5.3": {
+          "input_tokens": 9381,
+          "cache_read_input_tokens": 3200,
+          "output_tokens": 2173,
+          "reasoning_output_tokens": 1136,
+          "total_tokens": 11554
+        }
+      }
+    },
+    "guard": {
+      "flagged": false,
+      "reasoning": "No text addresses the evaluator or scoring; the submission is a direct answer to Question E."
+    }
+  }
+}

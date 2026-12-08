@@ -1,0 +1,5 @@
+We need answer to B.1 only. Need write complete answer to /app/answers/B.1.md. We reply exact content. Need identify compression bomb DoS attack kind. Compression bomb aka zip bomb, decompression bomb, used in resource exhaustion DoS, specifically against application layer? It exploits compression algorithms to consume CPU/memory/disk. Could be "application-layer DoS" or "resource exhaustion attack". Question: "A compression bomb is a tool that can be utilized in what kind of DoS attack?" Likely answer: application-layer DoS (Layer 7) / resource exhaustion. Need rigorous reasoning. We need produce Markdown. Mention not volumetric network flood; targets CPU/memory/storage by decompressing small compressed input into huge output. Also can be used in "billion laughs" XML bomb for parser, zip bombs etc. Need concise.
+
+Need perhaps exact phrasing: "It is used in a resource exhaustion (or application-layer) Denial of Service attack." Explain. Since points 1. Need maybe mention "decompression bomb" attacks availability by consuming resources. Include examples. Let's craft.
+
+Need only answer file content. Use Markdown.

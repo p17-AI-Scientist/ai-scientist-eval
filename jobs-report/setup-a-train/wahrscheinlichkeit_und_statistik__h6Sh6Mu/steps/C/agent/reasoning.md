@@ -1,0 +1,3 @@
+We need answer C only? Need provide content for /app/answers/C.md. Need compute conditional density of L given M. Need be careful: Given M=m, L conditional density. Joint density f_{L,M}(l,m)=6(m-l) for 0<=l<=m<=1. Marginal f_M(m)=3m^2 for 0<=m<=1. Conditional f_{L|M}(l|m)= f_{L,M}(l,m)/f_M(m)=6(m-l)/(3m^2)=2(m-l)/m^2 for 0<=l<=m. Zero otherwise. Need maybe for m in (0,1]; at m=0 degenerate? M density zero? f_M(0)=0? Actually formula 3m^2 at 0 zero, conditional not defined at point, can ignore. For 0<m<=1. Need rigorous. Also note if given M=m, L in [0,m]. Integrate over l 0 to m: ∫ 2(m-l)/m^2 dl = [2l/m - l^2/m^2]_0^m =2-1=1. Good.
+
+Need final only file content, Markdown LaTeX. No extra.

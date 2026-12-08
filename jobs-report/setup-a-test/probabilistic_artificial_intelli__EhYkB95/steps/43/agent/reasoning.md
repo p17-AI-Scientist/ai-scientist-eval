@@ -1,0 +1,1 @@
+We need answer only content JSON. Need determine true/false: "Any constant baseline b will always reduce variance." False. Baseline can increase variance depending on value; optimal baseline not arbitrary. Need output {"selected":"B"} likely. Ensure exact content.

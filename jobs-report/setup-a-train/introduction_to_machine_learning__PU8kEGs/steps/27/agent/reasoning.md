@@ -1,0 +1,1 @@
+We need answer. Need derive. MAP: posterior log = log likelihood + log prior. Gaussian likelihood: -1/(2σ²) sum(y-h)^2 + const. Laplace prior for 3: sum [-|θ|/s] + const. Maximize = minimize sum(y-h)^2/(2σ²) + sum |θ|/s. Multiply 2σ²: minimize sum(y-h)^2 + (2σ²/s) sum|θ|. Thus λ=2σ²/s, C=sum abs. Option C. Need output JSON exact.

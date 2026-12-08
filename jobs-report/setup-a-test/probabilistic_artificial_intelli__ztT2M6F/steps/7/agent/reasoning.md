@@ -1,0 +1,1 @@
+We need answer only JSON object. Need determine statement: In Bayesian linear regression, we use a single deterministic weight vector w when making prediction y* for test point x*. False, because Bayesian prediction integrates over posterior distribution of weights (predictive distribution), not single deterministic. Need output {"selected":"B"}.

@@ -1,0 +1,1 @@
+We need answer H. Need determine correct statement. Sample variance with n-1 unbiased for v. MLE for normal variance is (1/n) sum. Option 2 correct. Need write JSON only. Final exact content.

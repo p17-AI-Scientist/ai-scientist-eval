@@ -1,0 +1,3 @@
+We need answer. Need determine dimension feature vector corresponding to polynomial kernel k = 1/100 (x^T x' +1)^2 for x in R^2. Need feature map dimension d including constant, linear, quadratic terms. For homogeneous? Kernel (x·z +1)^2 = (x·z)^2 +2 x·z +1. Feature space dimension number monomials up to degree 2 in 2 variables. That's C(2+2,2)=6. Scaling 1/100 can be absorbed into feature map scale? Kernel equals <phi(x), phi(z)> with scaling factors. Need dimension can be 6 if using standard monomials: (1, sqrt2 x1, sqrt2 x2, x1^2, sqrt2 x1 x2, x2^2) scaled by 1/10. So d=6. Option E.
+
+Need produce JSON exact. Ensure /app/answers/20.json content. Final only JSON.

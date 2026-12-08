@@ -1,0 +1,1 @@
+We need answer MC2. Need determine statement: If all directional derivatives exist for f: R^3 -> R, then f differentiable. False generally: existence of all directional derivatives (including all directions) does not imply Frechet differentiability. Need only exact JSON. Option B Falsch.

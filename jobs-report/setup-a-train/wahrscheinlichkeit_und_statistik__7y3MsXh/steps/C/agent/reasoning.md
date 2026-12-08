@@ -1,0 +1,1 @@
+We need answer for C. Need compute conditional density of L given M. We have joint f_{L,M}(l,m)=6(m-l) for 0<l<m<1. Marginal M f_M(m)=3m^2 for 0<m<1. Conditional f_{L|M}(l|m)=f(l,m)/f_M(m) = 6(m-l)/(3m^2)=2(m-l)/m^2 for 0<l<m. Need maybe m fixed in (0,1). At endpoints irrelevant. Provide rigorous. Need exact answer file content. Ensure no tools. Final only content.

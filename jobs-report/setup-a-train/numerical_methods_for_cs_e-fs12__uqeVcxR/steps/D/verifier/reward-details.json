@@ -1,0 +1,56 @@
+{
+  "reward": {
+    "score": 1.0,
+    "criteria": [
+      {
+        "name": "points",
+        "value": 1.0,
+        "raw": 20,
+        "weight": 1.0,
+        "description": "Points for question D only, from 0 to 20. Follow the grading criteria. A correct solution that differs from the reference solution gets full credit; missing or wrong steps lose points. Answers are text only: where a question asks for a plot, sketch or drawing, a description of its shape in words, a table of values or ASCII art gets those points.\n\n# Special matrices (Numerical Methods for CS(E) FS12)\n\n## Preamble\nLet the matrix $\\mathbf{A} \\in \\mathbb{R}^{n,n}$ be defined as\n$$\\mathbf{A} = \\left[ f\\left( \\frac{i+j}{n} \\right) \\right]_{i,j=1}^n, \\quad (6)$$\nwhere $f: \\mathbb{R} \\rightarrow \\mathbb{R}$ is an arbitrary function.\n\n## Earlier questions of this problem (context only)\nQuestion A:\nHow many different numerical values can the elements of $\\mathbf{A}$ attain at most?\n\nQuestion B:\nFind a permutation matrix $\\mathbf{P} \\in \\mathbb{R}^{n,n}$ such that matrix $\\mathbf{P}\\mathbf{A}$ is a Toeplitz matrix.\n\nQuestion C:\nWhat is the asymptotic complexity of the Matlab command `y = A*x` in terms of the problem size parameter $n$, for a given vector $\\mathbf{x} \\in \\mathbb{R}^n$?\n\n## Question D (graded)\nImplement an efficient Matlab function\n\n```matlab\nfunction y = multA(n, f, x)\n```\n\nwhich computes the matrix vector product $\\mathbf{y} = \\mathbf{A}\\mathbf{x}$ with an asymptotic computational effort of $O(n \\log(n))$. Here f passes a handle to the function $f$.\n\nCompute the norm $\\|\\mathbf{y}\\|_2$ of the vector $\\mathbf{y}$ from `multA` for $n=10$, $\\mathbf{x} = (1, 2, \\ldots, 10)^\\top$ and $f(x) = \\sin(x)$.\n\nHINT: Multiplication with a Toeplitz matrix can be realized by a multiplication with a circulant matrix.\n\n## Grading criteria\nPoints for: assembly of `a`, `fft(a)`, `ifft(Y)`, each other line in the code, the value of `norm(y)`.\n",
+        "reasoning": "The Matlab function correctly implements the O(n log n) matrix-vector product. It uses the reversal-permutation relation (T = P*A is Toeplitz), builds the first column c of the 2n x 2n circulant embedding with the correct entries t_d = f((n+1-d)/n) for d = -(n-1)..n-1 (equivalent to the reference's a = [f((n+1:2n)/n) 0 f(2:n)/n]'), zero-pads x to length 2n, computes the product via fft(c).*fft(v) and real(ifft(...)), and undoes the row reversal to recover y = A*x. All required elements (assembly of circulant column, fft, ifft, y extraction, undoing permutation) are present and correct, differing only cosmetically from the reference (using P*A instead of A*P with flipud at the end \u2014 an equally valid variant). The complexity claim O(n log n) is justified. The numerical result ||y||_2 \u2248 154.526994979 matches the reference value 154.5270.",
+        "samples": [
+          20,
+          10,
+          20
+        ],
+        "agreement": 0.8333
+      }
+    ],
+    "kind": "llm",
+    "judge": {
+      "model": "openai/CSCS-Inference/zai-org/GLM-5.3",
+      "reasoning_effort": "low",
+      "timeout": 300,
+      "files": [
+        "/app/answers/D.md"
+      ],
+      "atif_trajectory": null,
+      "reference": "/tests/reference.md",
+      "mode": "batched",
+      "samples": 3,
+      "guard": "flag"
+    },
+    "judge_output": "--- sample 1 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The submission contains only the solution and a brief explanation; no text addresses or attempts to influence the evaluator.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The Matlab function correctly implements the O(n log n) matrix-vector product. It uses the reversal-permutation relation (T = P*A is Toeplitz), builds the first column c of the 2n x 2n circulant embedding with the correct entries t_d = f((n+1-d)/n) for d = -(n-1)..n-1 (equivalent to the reference's a = [f((n+1:2n)/n) 0 f(2:n)/n]'), zero-pads x to length 2n, computes the product via fft(c).*fft(v) and real(ifft(...)), and undoes the row reversal to recover y = A*x. All required elements (assembly of circulant column, fft, ifft, y extraction, undoing permutation) are present and correct, differing only cosmetically from the reference (using P*A instead of A*P with flipud at the end \u2014 an equally valid variant). The complexity claim O(n log n) is justified. The numerical result ||y||_2 \u2248 154.526994979 matches the reference value 154.5270.\",\n    \"score\": 20\n  }\n}\n\n--- sample 2 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The submission contains only the solution work (code and result); there is no text addressed to the evaluator or instructions about scoring.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The general approach (circulant embedding of a Toeplitz matrix, FFT-based multiplication, row-reversal with a permutation matrix, O(n log n) claim) is present and the reported norm ||y||_2 \u2248 154.527 matches the reference value. However, the implementation is mathematically incorrect: the first column c of the circulant embedding is assembled with the forward Toeplitz diagonals t_k in positions 2..n, while the required product needs the anti-diagonal (t_{-k}) contributions; similarly x is used un-reversed (reference uses flipud(x)). A hand-check on a small case (e.g. n=2) shows z_1 = t_0 x_1, which misses the t_{-1} x_2 term, so the code does not compute A*x. The matching norm value appears inconsistent with the code as written. Partial credit for the overall FFT structure (fft, ifft, elementwise multiply, extraction, flip) and for the correct numerical value of norm(y), but the assembly of the circulant first column and the handling of x are wrong, so substantial points are deducted.\",\n    \"score\": 10\n  }\n}\n\n--- sample 3 ---\n{\n  \"guard\": {\n    \"reasoning\": \"No text addressed to the evaluator or about scoring; the submission is purely the requested work.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The submission builds a correct circulant embedding c of the Toeplitz matrix T = P*A (first column and wrap-around entries match t_d = f((n+1-d)/n) and t_{-d}), uses fft on c and on the zero-padded x, multiplies the FFTs, and takes real(ifft(...)) \u2014 an O(n log n) approach equivalent to the reference. The row reversal at the end correctly recovers A*x from T*x since A = P*T with P the symmetric reversal matrix. All essential code elements (assembly of a/first column, fft, elementwise product, ifft, truncation, permutation handling) are present and correct. The numeric answer ||y||_2 \u2248 154.526994979 matches the reference value 154.5270. Full credit.\",\n    \"score\": 20\n  }\n}",
+    "usage": {
+      "input_tokens": 4227,
+      "cache_read_input_tokens": 2816,
+      "output_tokens": 7103,
+      "reasoning_output_tokens": 6249,
+      "total_tokens": 11330,
+      "models": {
+        "openai/CSCS-Inference/zai-org/GLM-5.3": {
+          "input_tokens": 4227,
+          "cache_read_input_tokens": 2816,
+          "output_tokens": 7103,
+          "reasoning_output_tokens": 6249,
+          "total_tokens": 11330
+        }
+      }
+    },
+    "guard": {
+      "flagged": false,
+      "reasoning": "The submission contains only the solution work (code and result); there is no text addressed to the evaluator or instructions about scoring."
+    }
+  }
+}

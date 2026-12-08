@@ -1,0 +1,3 @@
+We need answer only file content. Need solve MC7. Need determine if vector field conservative? F = (0, z cos(yz) e^{z^2}, y cos(yz)e^{z^2} + 2z e^{z^2} sin(yz)). Check potential. Notice derivative of e^{z^2} sin(yz)? Let's compute.
+
+Let φ maybe e^{z^2} sin(yz). ∂/∂y φ = z cos(yz) e^{z^2}. This matches F2. ∂/∂z φ = 2z e^{z^2} sin(yz) + y cos(yz) e^{z^2}. Matches F3. ∂/∂x =0 matches F1. So F = ∇φ with φ=e^{z^2} sin(yz). Along endpoints (0,0,0): φ= e^0 sin0=0. (1,0,0): e^0 sin0=0. Integral =0 for all paths. True. Need answer JSON.

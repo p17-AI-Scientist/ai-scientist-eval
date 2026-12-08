@@ -1,0 +1,30 @@
+[
+  {
+    "role": "system",
+    "content": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file."
+  },
+  {
+    "role": "user",
+    "content": "You are taking a written university \"Network Security\" exam.\n\n# Topic: Email Spam (5 points)\n\n## Problem context\n\nAnswer the following questions regarding greylisting.\n\n## Question 1 (1 point)\n\nBriefly explain how greylisting works.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Greylisting is an anti-spam technique used by mail servers. When an SMTP client first attempts to deliver a message from a previously unseen triplet of (sender IP address, sender address, recipient address), the receiving mail server temporarily rejects the message with a transient SMTP error (a `4xx` reply). It records the triplet and the time of the attempt. Legitimate mail servers are expected to retry delivery later; if the same triplet reappears after a configured delay, the receiving server accepts the message and may whitelist the triplet for future deliveries. Many spam-sending programs do not retry after a temporary rejection, so their messages are not delivered."
+  },
+  {
+    "role": "user",
+    "content": "## Question 2 (1 point)\n\nHow could a spammer circumvent greylisting? Explain.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/2.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "A spammer can circumvent greylisting by behaving like a legitimate mail server: after receiving the temporary `4xx` rejection, the spammer records the message and retries delivery later using the **same greylisting triplet** \u2014 the same source IP address, the same SMTP `MAIL FROM` address, and the same `RCPT TO` address. Greylisting does not verify that the sender is legitimate; it only assumes that spam software will not retry. A spammer who implements a small queue and retries after the greylist delay will therefore be accepted, and the triplet may then be whitelisted so that future messages from that triplet bypass greylisting entirely."
+  },
+  {
+    "role": "user",
+    "content": "## Question 3 (3 points)\n\nIn your opinion, why is greylisting still so effective? Give two possible reasons.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/3.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Greylisting remains effective mainly because it changes the economics of spam rather than trying to classify message content.\n\n1. **It imposes an asymmetric retry cost on spammers.** Legitimate mail servers already maintain persistent queues and automatically retry after a temporary `4xx` rejection, so greylisting costs them little. A spammer, however, must keep state for each greylisting triplet \u2014 source IP, `MAIL FROM`, and `RCPT TO` \u2014 wait for the greylist delay, and resend the message from the same triplet. For a bulk campaign this cost is multiplied by the number of recipients, consumes queue/storage/time, and reduces sending throughput. Many spam sources are short-lived compromised hosts, botnet nodes with changing IP addresses, or simple scripts that do not implement retry logic at all. Even a spammer who *can* retry may find it unprofitable to do so for every recipient, so greylisting filters out a large fraction of low-effort bulk spam.\n\n2. **It is cheap, has low collateral damage, and complements other filters.** Greylisting requires no content inspection, no user tuning, and only a small amount of state. It delays only the first contact from an unknown triplet and then typically whitelists that triplet, so legitimate mail suffers at most a one-time delay. Because it relies on a protocol-level behavior \u2014 whether the sender retries after a temporary failure \u2014 rather than on spam content or signatures, it does not become obsolete as spam text, attachments, or URLs change. It is also orthogonal to content filters and IP blocklists, so it catches spam that evades those mechanisms."
+  }
+]

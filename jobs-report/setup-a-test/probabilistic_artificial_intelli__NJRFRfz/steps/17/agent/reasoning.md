@@ -1,0 +1,1 @@
+We need answer exact JSON. Need determine. Statement: Epistemic uncertainty represents uncertainty about f due to limited data wrt model. In GP, epistemic is uncertainty about function due to lack data, yes. Option A. Need output JSON only.

@@ -1,0 +1,1 @@
+We need answer. Need determine false. In Bayesian linear regression posterior over function values Gaussian if prior Gaussian and likelihood Gaussian noise. Always regardless prior/noise false. Need output JSON only.

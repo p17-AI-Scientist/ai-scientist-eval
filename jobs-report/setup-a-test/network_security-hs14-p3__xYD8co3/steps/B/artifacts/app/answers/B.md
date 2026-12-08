@@ -1,0 +1,5 @@
+1. **Disable password authentication and require public-key authentication (or MFA).**  
+   In `sshd_config`, set `PasswordAuthentication no` and `PubkeyAuthentication yes` (optionally `AuthenticationMethods publickey,keyboard-interactive` for MFA). Then an attacker cannot mount an online password-guessing attack against SSH at all: the server will not accept a password as an authentication factor. Public-key authentication relies on possession of the private key, whose security depends on protecting the key and optionally a strong passphrase, rather than on guessing a server-side password.
+
+2. **Rate-limit and lock out repeated failed authentication attempts.**  
+   Configure SSH and system controls such as `MaxAuthTries`, `LoginGraceTime`, PAM failure counting, `fail2ban`, firewall rate limits, or account lockout after a small number of failures. This reduces the number of password guesses an attacker can make per unit time and can block the source after repeated failures. Since online password cracking succeeds only by trying many candidates, throttling and lockout make guessing impractical and give monitoring a chance to detect and react to the attack.

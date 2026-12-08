@@ -1,0 +1,3 @@
+We need answer only content for A.md. Need describe KGen, Enc, Dec and correctness. Need rigorous but concise. Need likely Mermaid? No just Markdown. We need exact content answer file. Include definitions: KGen randomized outputs pk, sk (and params). Enc(pk,m)->c randomized. Dec(sk,c)->m deterministic maybe. Correctness: for all valid keypairs and messages in message space, except negligible probability over key generation/encryption randomness, Dec(sk, Enc(pk,m))=m. Mention if scheme has error. Since PKE. Need maybe discuss oracle? No.
+
+Need produce complete answer. Use Markdown, LaTeX. Ensure no extra.

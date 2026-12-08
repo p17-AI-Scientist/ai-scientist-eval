@@ -1,0 +1,3 @@
+We need answer B only. Need exact content for B.md. Need provide intrinsic matrix K. Given focal 200 pixels, principal point (400,300), image size irrelevant. Standard K = [[f,0,cx],[0,f,cy],[0,0,1]] = [[200,0,400],[0,200,300],[0,0,1]]. Need rigorous reasoning perhaps in Markdown. Only answer file content. Since user asks question B, but context also A? We should answer B only. Need not include A. Provide complete answer. Ensure no extra outside. Final with markdown. 
+Need think about skew? assume zero, square pixels. K. Use LaTeX. Include reasoning. Keep concise. 
+Final.

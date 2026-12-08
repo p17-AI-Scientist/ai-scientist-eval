@@ -1,0 +1,5 @@
+We need answer B only? Need produce exact content for /app/answers/B.md. Need include reasoning. Need answer homogeneous p, incidence condition, test points. Need use previous line equations. L1: 2x -5y +2=0 homogeneous l1=(2,-5,2). L2: x+3y-5=0 l2=(1,3,-5). Point homogeneous p=(x,y,1) up to scale. Condition l^T p=0 (or p^T l=0). Check (6.5,3) on L1: p=(6.5,3,1)= maybe (13,6,2). l1 dot p =2*6.5 -5*3 +2 =13-15+2=0. So yes. Alternative using (13,6,2) with l=(2,-5,2): 26-30+4=0 yes. Check (-2,5) on L2: p=(-2,5,1). l2 dot p=1*(-2)+3*5-5=-2+15-5=8 ≠0, so no. Wait check if point on L2 param? x=3m-1=-2 ->3m=-1 m=-1/3. y=-(-1/3)+2=1/3+2=7/3 not 5. So no. Need rigorous. Also mention p=(λx,λy,λ) for λ≠0. Condition p lies on line l=(a,b,c): aX+bY+cZ=0. If affine p=(x,y,1), condition ax+by+c=0. Need final Markdown only. Since user asks answer file content. Provide concise.
+
+Need be careful: They might expect "one possible homogeneous representation p=(x,y,1)". Condition l^T p=0. Test.
+
+Let's produce with LaTeX.

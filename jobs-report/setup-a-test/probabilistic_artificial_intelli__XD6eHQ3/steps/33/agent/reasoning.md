@@ -1,0 +1,1 @@
+We need answer exact JSON file. Need determine true/false. Thompson sampling in BO: draw sample from posterior GP, select argmax of sample. They say next query point selected to maximize function tilde f randomly drawn from GP(mu_t,k_t). True. Need output JSON with selected label. Option A. final only content.

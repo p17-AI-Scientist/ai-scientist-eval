@@ -1,0 +1,1 @@
+We need answer only content. Need compute. N=1e7, P(mal)=1e-6 -> expected malicious = 1e7*1e-6 =10 per day. Need rigorous. B.1. Include maybe expected value. Need write markdown. Final only.

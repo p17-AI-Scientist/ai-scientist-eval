@@ -1,0 +1,1 @@
+We need answer only file content. Need solve D. Bin(n,1/n) -> Poisson(1). Option 2. Need output JSON selected ["2"]. Ensure exact.

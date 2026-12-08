@@ -1,0 +1,1 @@
+We need answer D only? The prompt gives question D. Need write /app/answers/D.md content. Need definitions Precision Recall with TP TN FP FN. Need rigorous. For binary classification. Precision = TP/(TP+FP). Recall = TP/(TP+FN). Discuss TN not in these but in accuracy. Maybe include confusion matrix. Need exact content. Ensure Markdown.

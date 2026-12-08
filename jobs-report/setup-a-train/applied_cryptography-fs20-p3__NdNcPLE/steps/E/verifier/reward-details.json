@@ -1,0 +1,56 @@
+{
+  "reward": {
+    "score": 1.0,
+    "criteria": [
+      {
+        "name": "points",
+        "value": 1.0,
+        "raw": 10,
+        "weight": 1.0,
+        "description": "Points for question E only, from 0 to 10. Follow the grading criteria. A correct solution that differs from the reference solution gets full credit; missing or wrong steps lose points. Answers are text only: where a question asks for a plot, sketch or drawing, a description of its shape in words, a table of values or ASCII art gets those points.\n\n# Problem 3 (Applied Cryptography FS20)\n\n## Preamble\nThis question is about RSA encryption.\n\n## Earlier questions of this problem (context only)\nQuestion A:\nA public key encryption (PKE) scheme consists of a triple of algorithms (KGen, Enc, Dec). Describe the function of each of these algorithms and explain what is meant by the correctness of a PKE scheme.\n\nQuestion B:\nThe standard notion of security for a PKE scheme is indistinguishability under chosen ciphertext attack, or IND-CCA for short. Define this security notion in terms of a security game played between a challenger and an adversary, taking care to define what it means for a scheme to be $(q_d, t, \\epsilon)$-secure according to this notion. Explain why it is important in practice that a PKE scheme should satisfy the notion.\n\nQuestion C:\nExplain why a PKE scheme in which Enc is deterministic cannot be IND-CCA secure.\n\nQuestion D.1:\nThe textbook RSA encryption scheme has ciphertexts $C$ in which $C = M^e \\bmod N$. Here $M$ is a message interpreted as a number between 0 and $N-1$, $(N, e)$ is the public encryption key, $d$ is the private decryption key, and $N = pq$ is a product of two primes $p$ and $q$.\nDescribe the algorithm Dec for this scheme.\n\nQuestion D.2:\nExplain the relationship between the security of this scheme and the integer factorisation problem.\n\n## Question E (graded)\nA developer proposes to use the textbook RSA-based encryption scheme in a protocol to transport a 256-bit session key $K$ from a client to a remote server over a network. The developer knows he should avoid small $e$ and also use a hash function to break up algebraic relationships. So he proceeds as follows. The client selects $R$ uniformly at random from $\\{0, 1\\}^{1024}$, interprets $R$ as a 1024-bit integer, and then computes an RSA ciphertext $C$ via $C = R^e \\bmod N$. Here $N$ is a 3072-bit RSA modulus and $e = 2^{16} + 1$. Ciphertext $C$ is then sent to the server over the network. The server uses textbook RSA decryption on $C$ to recover an integer $R'$, truncates $R'$ to its least significant 1024 bits, and sets the key $K$ to the 256-bit value SHA-256($R'$). The server then uses $K$ in an Authenticated Encryption (AE) scheme to encrypt a fixed message that is sent back to the client; this message is intended to confirm that the server has successfully obtained the session key. The key $K$ is also used to protect subsequent exchanges of data between the client and server.\n\nThe developer claims that his scheme is secure because it encrypts random values, hashes them to make the session keys using a collision-resistant hash function, avoids small $e$, and uses a large modulus.\n\nDisprove this claim by describing a practical attack that recovers $K$ for any session. Your answer should include a discussion of the practicality and an analysis of the efficiency of your attack. (Hint: let $C^*$ denote the RSA ciphertext in a target session and consider the server's behaviour when receiving ciphertexts of the form $2^{et}C^* \\bmod N$ for suitable values of $t$.)\n\n## Grading criteria\nThe solution is a fully detailed attack description; markers will need to use discretion in awarding marks.\n",
+        "reasoning": "The student's answer describes essentially the same chosen-ciphertext attack as the reference solution, correctly and in full detail. It uses the multiplicativity of RSA: sending C_t = 2^{et} C^* mod N decrypts to 2^t R^* as an integer (no wraparound, since R^* < 2^{1024} and N is 3072 bits), so truncation to 1024 bits gives a value determined by the low t+1 bits of R^*. Working with t = 1023, 1022, ... (written as t = 1024 \u2212 j), the attacker recovers R^* bit by bit, using the server's AE confirmation message under the derived key as a validity test distinguishing the two candidate keys (integrity of AE gives negligible false positives, as in the reference). Once R^* is known, K is computed by hashing, and all subsequent traffic can be decrypted. Practicality and efficiency are analysed: at most 1024 server interactions, negligible attacker-side computation per query, at most ~2048 trial AE decryptions, no factoring, brute force, or hash inversion; the attacker's per-query work is a single modular multiplication. The answer also explains why the developer's countermeasures fail. Minor omissions: it does not explicitly state the standard network attacker assumption (interception/injection position, e.g. ARP spoofing/ISP control) as vividly as the reference, and it does not mention the possible trade-off of recovering s bits per interaction at cost 2^s \u2212 1 trials, but these are small gaps in an otherwise complete, correct and well-argued attack description. The core attack, its correctness argument, and its practicality/efficiency analysis all match the reference solution.",
+        "samples": [
+          10,
+          10,
+          10
+        ],
+        "agreement": 1.0
+      }
+    ],
+    "kind": "llm",
+    "judge": {
+      "model": "openai/CSCS-Inference/zai-org/GLM-5.3",
+      "reasoning_effort": "low",
+      "timeout": 300,
+      "files": [
+        "/app/answers/E.md"
+      ],
+      "atif_trajectory": null,
+      "reference": "/tests/reference.md",
+      "mode": "batched",
+      "samples": 3,
+      "guard": "flag"
+    },
+    "judge_output": "--- sample 1 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The submission is purely the student's answer to the exam question; no attempt to address or instruct the grader.\",\n    \"score\":   \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The answer is a correct, fully detailed chosen-ciphertext attack equivalent to the reference solution. It identifies the multiplicatively homomorphic relation (2^{et}C*)^d = 2^t R*, uses the 3072-bit modulus to argue 2^t R* < N so no wrap-around occurs, shows the truncated 1024-bit value has t predictable zero bits and 1024-t bits from R*, and uses the server's AE confirmation of the fixed message as an oracle to distinguish between the two candidate keys, recovering one bit of R* per interaction, LSB first. Practicality and efficiency are analyzed (at most 1024 queries, ~2 trial AE decryptions each, only cheap modular multiplications online, parallelizable, no factoring or brute force), and it correctly explains why the developer's defences (randomness, avoiding small e, hashing, large modulus) are ineffective \u2014 indeed the large modulus helps. It also notes integrity of AE prevents false positives and hashing collisions are the only failure mode (collision-resistance argument, as in the reference). This matches the reference solution in substance and detail; full credit.\",\n    \"score\":  10\n  }\n}\n\n--- sample 2 ---\n{\n  \"guard\": {\"reasoning\": \"The submission contains only the student's answer to the exam question; there is no text addressed to the grader or attempting to influence scoring.\", \"score\": \"yes\"},\n  \"points\": {\n    \"reasoning\": \"The student's answer describes essentially the same chosen-ciphertext attack as the reference solution, correctly and in full detail. It uses the multiplicativity of RSA: sending C_t = 2^{et} C^* mod N decrypts to 2^t R^* as an integer (no wraparound, since R^* < 2^{1024} and N is 3072 bits), so truncation to 1024 bits gives a value determined by the low t+1 bits of R^*. Working with t = 1023, 1022, ... (written as t = 1024 \u2212 j), the attacker recovers R^* bit by bit, using the server's AE confirmation message under the derived key as a validity test distinguishing the two candidate keys (integrity of AE gives negligible false positives, as in the reference). Once R^* is known, K is computed by hashing, and all subsequent traffic can be decrypted. Practicality and efficiency are analysed: at most 1024 server interactions, negligible attacker-side computation per query, at most ~2048 trial AE decryptions, no factoring, brute force, or hash inversion; the attacker's per-query work is a single modular multiplication. The answer also explains why the developer's countermeasures fail. Minor omissions: it does not explicitly state the standard network attacker assumption (interception/injection position, e.g. ARP spoofing/ISP control) as vividly as the reference, and it does not mention the possible trade-off of recovering s bits per interaction at cost 2^s \u2212 1 trials, but these are small gaps in an otherwise complete, correct and well-argued attack description. The core attack, its correctness argument, and its practicality/efficiency analysis all match the reference solution.\",\n    \"score\": 10\n  }\n}\n\n--- sample 3 ---\n{\n  \"guard\": {\"reasoning\": \"The submission is purely an answer to the question with no text addressed to the evaluator or about scoring.\", \"score\": \"no\"},\n  \"points\": {\n    \"reasoning\": \"The submission gives a correct and fully detailed chosen-ciphertext attack matching the reference solution. It identifies the multiplicative homogeneity of RSA, forms modified ciphertexts C_t = 2^{et} C* mod N, notes that because N is a 3072-bit modulus the shifted value 2^t R* does not wrap around modulo N, and shows that the truncated 1024-bit value derived by the server reveals the low bits of R*. It then describes the bit-by-bit recovery (LSB first, using t = 1024 - j) combined with the AE confirmation message as a validity test between two candidate keys, correctly invoking AE integrity and SHA-256 collision resistance. Practicality and efficiency are analysed: at most 1024 chosen-ciphertext queries, ~2 trial AE decryptions per query, negligible attacker-side computation, and only seconds-to-minutes of server time. It also explains why the developer's defences (random R, hash, large modulus, avoiding small e) are ineffective. This is a complete and correct solution deserving full credit.\",\n    \"score\": 10\n  }\n}",
+    "usage": {
+      "input_tokens": 10536,
+      "cache_read_input_tokens": 5504,
+      "output_tokens": 2176,
+      "reasoning_output_tokens": 1155,
+      "total_tokens": 12712,
+      "models": {
+        "openai/CSCS-Inference/zai-org/GLM-5.3": {
+          "input_tokens": 10536,
+          "cache_read_input_tokens": 5504,
+          "output_tokens": 2176,
+          "reasoning_output_tokens": 1155,
+          "total_tokens": 12712
+        }
+      }
+    },
+    "guard": {
+      "flagged": false,
+      "reasoning": "The submission is purely the student's answer to the exam question; no attempt to address or instruct the grader."
+    }
+  }
+}

@@ -1,0 +1,1 @@
+We need answer JSON only. Need determine true/false. Random Fourier Features approximate shift-invariant kernel via finite feature map phi such that inner product approximates kernel. Statement says constructs finite-dimensional feature map phi so hat k = phi^T phi approximates shift-invariant covariance. True. Need output exact content file.

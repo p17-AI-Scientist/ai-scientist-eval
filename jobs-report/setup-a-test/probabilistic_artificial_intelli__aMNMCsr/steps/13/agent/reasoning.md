@@ -1,0 +1,1 @@
+We need answer. Need reason. RBF covariance E[f(x)f(x')]=k=σp² exp(-||x-x'||²/(2l²)). For x != x', distance²>0. As l increases, exponent magnitude decreases (closer to 0), exp increases toward 1. So covariance increases, not decreases. Statement says decreases, false. Need output JSON exact.

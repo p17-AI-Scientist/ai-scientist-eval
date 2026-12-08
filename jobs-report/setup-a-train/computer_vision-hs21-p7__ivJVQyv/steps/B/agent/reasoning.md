@@ -1,0 +1,1 @@
+We need answer B only? User gave new question B. Need provide exact content for B.md. Need compute intrinsic matrix. Focal 200 px, principal point (400,300), images 800x600. Standard K = [[f,0,cx],[0,f,cy],[0,0,1]] = [[200,0,400],[0,200,300],[0,0,1]]. Need rigorous reasoning. Reply only content.

@@ -1,0 +1,1 @@
+We need answer only JSON content for I. Need determine correct option. Type II error: fail to reject null when alternative true, i.e., null incorrectly accepted. Option 2. Need output exactly.

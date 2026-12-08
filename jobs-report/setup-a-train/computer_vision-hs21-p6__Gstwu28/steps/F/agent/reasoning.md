@@ -1,0 +1,9 @@
+We need answer F JSON. Need judge. 1 HOG rotation invariant? Generally HOG not rotation invariant; it uses orientation bins and spatial cells; rotations change gradients orientations and cell arrangement. No. 2 Hungarian algorithm can match candidate regions between frames based on similarity scores. Yes, assignment problem. True. 3 Track by detection, do not need know type object beforehand. Hmm tracking-by-detection uses an object detector; if detector is class-specific, need know type. But maybe generic? The statement "do not need to know type of object" likely false? Let's parse. Tracking by detection typically detect object each frame using a detector trained for object category (e.g., person, car), so you need know type to choose detector. However some methods use generic objectness or motion and not class. Exam likely expects? The question from Computer Vision tracking: tracking by detection requires object detector; can track arbitrary object if detector trained? Hmm.
+
+Need provide JSON only. Let's reason.
+
+Statement 3: "To track by detection, we do not need to know the type of the object to be tracked beforehand." Tracking-by-detection involves applying an object detector to each frame then associating detections. If detector is general object detector or class-agnostic? But in typical setting, you train detector to detect target class. If you don't know type, you can't choose model? However if using a person detector for person, you know type. The phrasing maybe from lecture: "Tracking by detection: detect object in each frame; need to know what object to detect (e.g., face, pedestrian)". So false.
+
+1 false. 2 true. 3 false.
+
+Need output exactly JSON.

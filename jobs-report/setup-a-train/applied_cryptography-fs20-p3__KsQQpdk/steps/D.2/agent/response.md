@@ -1,0 +1,11 @@
+
+
+The security of textbook RSA is fundamentally tied to the computational hardness of the **RSA problem**: given public parameters $(N, e)$ and a ciphertext $C \equiv M^e \pmod N$, recover the plaintext $M$. The relationship with the **Integer Factorization Problem (IFP)** is characterized by a one-way polynomial-time reduction:
+
+1. **Factorization implies breaking RSA (IFP $\geq_{T}$ RSA Problem):** If an adversary can efficiently factor $N = pq$, they can compute Euler's totient $\phi(N) = (p-1)(q-1)$ and derive the private decryption exponent $d \equiv e^{-1} \pmod{\phi(N)}$. With $d$, the adversary can decrypt any ciphertext in polynomial time. This establishes that IFP is *at least as hard as* the RSA problem. Consequently, if integer factorization becomes tractable, textbook RSA is completely insecure.
+
+2. **Breaking RSA does not necessarily imply factoring:** Despite the above, no polynomial-time reduction is known that allows one to factor $N$ given an oracle that solves the RSA problem (i.e., computes $e$-th roots modulo $N$). It is theoretically possible that the RSA problem can be solved without factoring $N$, for example through algebraic shortcuts or number-theoretic attacks on the exponentiation map. Thus, the RSA problem may be strictly easier than factoring, though no such attack is currently known for properly chosen parameters.
+
+3. **Implications for Security:** The security of textbook RSA is therefore *conditional* on the hardness of the RSA problem, with integer factorization serving as the primary worst-case hardness assumption. The scheme relies on the belief that computing $e$-th roots modulo a large composite $N$ is computationally infeasible, which is guaranteed if (and only if) factoring remains hard. 
+
+4. **Important Caveat:** It is crucial to note that even under the assumption that IFP is hard, textbook RSA does **not** achieve semantic security (IND-CPA or IND-CCA). Its deterministic nature and multiplicative malleability ($C_1 \cdot C_2 \bmod N$ decrypts to $M_1 \cdot M_2 \bmod N$) allow adversaries to distinguish encryptions and modify ciphertexts. Therefore, the "security" of textbook RSA strictly refers to **one-wayness** (resistance to direct message recovery or key extraction), not confidentiality in a modern cryptographic sense.

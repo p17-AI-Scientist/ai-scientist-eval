@@ -1,0 +1,9 @@
+We need answer B.2 only, exact content file. Need determine lifecycle terms. Post-disclosure risk time between disclosure and patch installed? Let's reason. Terms: creation, disclosure, discovery, exploit, patch available, patch installed. Vulnerability lifecycle phases. Pre-disclosure risk between creation and disclosure. Post-disclosure risk likely between disclosure and patch installed. But maybe between disclosure and patch available? Need recall lecture lifecycle: risk windows. I need infer from common definitions. Vulnerability lifecycle: creation, discovery, disclosure, exploit, patch available, patch installed. Risk periods:
+- Pre-disclosure risk: creation to disclosure.
+- Post-disclosure risk: disclosure to patch installed? Since after disclosure until patch installed risk. Or "post-disclosure risk is time between disclosure and patch available" maybe patch available reduces? Let's examine.
+
+Question B.1 says pre-disclosure risk time between creation and disclosure. B.2 post-disclosure risk likely disclosure and patch installed. There may also be "window of exposure" from creation to patch installed, "pre-disclosure" creation-discovery? Hmm.
+
+Let's parse lifecycle terms. The lifecycle has vulnerability creation, discovery, disclosure, exploit, patch available, patch installed. In security economics, risk before disclosure and after disclosure. Pre-disclosure risk: from creation to disclosure. Post-disclosure risk: from disclosure to patch installed. Because risk persists until patch installed, not merely patch available. If patch available but not installed, still vulnerable. So answer: disclosure and patch installed.
+
+Need write rigorous reasoning as exam. Submit markdown. Ensure only file content.

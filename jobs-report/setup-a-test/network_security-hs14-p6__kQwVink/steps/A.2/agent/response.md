@@ -1,0 +1,6 @@
+The main difference is that **RSA-based key exchange is key transport**, while **DH-based key exchange is key agreement**.
+
+- In TLS RSA key exchange, the client generates the premaster secret and encrypts it with the server’s long-term RSA public key. The server decrypts it with its long-term private key. Thus the session key is derived from a secret chosen by the client and protected by the server’s RSA key. This requires one RSA public-key encryption on the client and one RSA private-key decryption on the server, but it does **not** provide perfect forward secrecy: compromise of the server’s long-term RSA private key later allows decryption of previously recorded sessions.
+- In DH-based key exchange, both parties contribute to a shared secret via Diffie–Hellman. With ephemeral DH/ECDHE, fresh DH key pairs are generated per connection, so the session key depends on ephemeral secrets rather than only on the server’s long-term key. This provides PFS, at the cost of additional modular exponentiation or elliptic-curve scalar multiplication on both sides and somewhat larger handshake messages/parameters.
+
+So the key metric difference is: RSA uses one-sided secret transport under a long-term key and lacks PFS, whereas DH uses two-sided key agreement and, when ephemeral, achieves PFS with higher per-handshake computation and message overhead.

@@ -1,0 +1,7 @@
+Greylisting remains effective for two main reasons:
+
+1. **It exploits the economics and operational constraints of bulk spam.**  
+   A legitimate MTA is required by SMTP semantics to queue a message and retry after a `4xx` temporary failure, so a short delay costs it little. A spammer sending at high volume must instead maintain per-message state, keep the same triplet (source IP, `MAIL FROM`, `RCPT TO`), wait out the delay, and retry repeatedly. This lowers spam throughput and increases infrastructure cost. Many spam campaigns are fire-and-forget, use short-lived botnet IPs or domains, or cannot reliably preserve the same triplet long enough, so they abandon the delivery rather than retry. Because greylisting imposes a much larger relative cost on high-volume, low-value spam than on ordinary mail, it remains effective even though it is simple.
+
+2. **It is cheap, transparent, and complements other filters.**  
+   Greylisting operates at the SMTP layer before message content is accepted, requires little storage or computation, and usually causes only a one-time delay for unknown senders. It therefore has a low false-positive rate compared with content filters that may discard legitimate mail. It also forces spam through a retry path where additional checks—DNSBLs, SPF/DKIM/DMARC, reputation, and content filtering—can be applied, and it reduces the load on those later filters. Since many spammers do not adapt by persistently retrying with an identical triplet, the small operational cost to legitimate mail is outweighed by the reduction in spam volume.

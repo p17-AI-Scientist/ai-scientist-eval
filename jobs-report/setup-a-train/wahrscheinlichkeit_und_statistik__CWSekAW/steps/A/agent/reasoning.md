@@ -1,0 +1,3 @@
+We need answer only content. Need solve Question A. German. We need rigorous reasoning. Y~Exp(lambda), lambda=-log(0.95). Survival >10: P(Y>10)=e^{-lambda*10} = (e^{lambda})^{-10}? Since e^lambda = e^{-log(0.95)}=1/0.95. Thus e^{-10 lambda}=0.95^{10}. Need compute maybe approximate. 0.95^10 =? 0.5987369392. Check: 0.95^2=.9025, ^4=.81450625, ^5=.7737809375, ^10=.5987369390625. Also discuss convention Exp rate and survival. Probability ~59.87%. Need only file content Markdown. Could include derivation using survival function. Ensure maybe exactly 0.95^10. Since at one minute survival P(Y>1)=e^{-lambda}=.95. More than 10 independent? Compute.
+
+Need comply "Reply only exact content answer file ...". Final with markdown.

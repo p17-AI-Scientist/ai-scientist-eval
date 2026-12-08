@@ -1,0 +1,1 @@
+We need answer only JSON. Need compute MC6 centroid upper half disk radius 1. Area A=π/2. ybar = (1/A) ∫∫_U y dA. In polar: ∫_0^π ∫_0^1 r sinθ * r dr dθ = (∫ r^2 dr=1/3)(∫0π sin=2)=2/3. Divide by π/2 = (2/3)*(2/π)=4/(3π). Option B. Need final exact JSON.

@@ -1,0 +1,104 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "computer_vision-hs21-p4__3u5r55g",
+  "agent": {
+    "name": "bare-llm",
+    "version": "0.4.0",
+    "model_name": "swissai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "source": "system",
+      "message": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 2,
+      "source": "user",
+      "message": "You are taking a written university \"Computer Vision\" exam.\n\n# Topic: Stereo / MVS (10 points)\n\n## Question A (2 points)\n\nFor stereo, what are the problems when the baseline is too large or too small respectively?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 3,
+      "source": "agent",
+      "message": "# Question A — Problems with too large or too small a stereo baseline\n\nLet \\(B\\) be the baseline, \\(f\\) the focal length in pixels, \\(Z\\) the depth, and \\(d\\) the disparity. For a rectified stereo pair,\n\n\\[\nd=\\frac{fB}{Z}, \\qquad Z=\\frac{fB}{d}.\n\\]\n\nDifferentiating gives the first-order depth error\n\n\\[\n\\Delta Z \\approx \\frac{Z^2}{fB}\\,\\Delta d.\n\\]\n\nThus the baseline controls both the conditioning of triangulation and the difficulty of finding correspondences.\n\n## Baseline too small\n\nA small baseline makes matching easier because the two views are similar and disparities are small, but it makes depth estimation poorly conditioned.\n\n- **Small disparities are noise-sensitive.** Since \\(d=fB/Z\\), a small \\(B\\) gives small \\(d\\). Disparity quantization, subpixel interpolation error, and matching noise then dominate. From \\(\\Delta Z \\approx Z^2\\Delta d/(fB)\\), the resulting depth error is large.\n- **Poor depth discrimination.** Different depths produce very similar disparities, so many 3D points are nearly indistinguishable in disparity space. This is especially serious for distant objects, where \\(d\\to 0\\).\n- **Ill-conditioned triangulation.** The two viewing rays are nearly parallel, so their intersection is unstable. Small calibration or rectification errors can cause large depth errors.\n- **Limited ability to recover fine 3D structure.** Small baseline stereo provides weak geometric information, so metric depth and fine shape are unreliable even if matching succeeds.\n\nIn short, a too-small baseline gives easy correspondences but inaccurate and unstable depth.\n\n## Baseline too large\n\nA large baseline improves depth precision for a given disparity error, because \\(\\Delta Z \\propto 1/B\\). However, it makes the correspondence problem much harder and can reduce the useful overlap.\n\n- **Large disparity range.** Since \\(d=fB/Z\\), a large \\(B\\) produces large disparities, requiring a wider search range. This increases computation and the chance of false matches.\n- **More occlusions and missing correspondences.** The two cameras see more different parts of the scene. Points visible in one image may be occluded or outside the field of view in the other, so fewer reliable correspondences exist.\n- **Stronger perspective and photometric differences.** The same surface appears with different viewpoint, scale, foreshortening, shading, and specular highlights. This violates the common local-stereo assumption that matching windows look similar.\n- **Larger violation of local constancy assumptions.** Large baseline magnifies perspective effects and depth-discontinuity effects, so fixed-size matching windows can mix different surfaces and produce outliers.\n- **Risk of insufficient overlap.** If \\(B\\) is too large relative to the scene depth and camera field of view, the images may overlap only for distant objects, or not at all for near objects. Disparities may even exceed the image width or the chosen search range.\n- **Calibration and rectification errors are more visible.** Large-baseline geometry depends strongly on accurate relative pose; errors in calibration or rectification can produce systematic mismatches and depth bias.\n\nIn short, a too-large baseline can give precise depth when correspondences are correct, but correspondences become sparse, ambiguous, and outlier-prone.\n\n## Conclusion\n\nThe baseline must be chosen as a trade-off:\n\n- **Too small:** stable, easy matching but poorly conditioned triangulation, small disparities, and inaccurate depth, especially at long range.\n- **Too large:** better theoretical depth precision but larger disparities, more occlusions, stronger appearance changes, less overlap, and much harder correspondence.\n\nThe best baseline depends on the scene depth range: it should be large enough to produce measurable disparities but small enough to preserve overlap and appearance similarity for reliable matching.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 4,
+      "source": "user",
+      "message": [
+        {
+          "type": "text",
+          "text": "## Question B (2 points)\n\nWrite down the relationship between $\\Delta d$ (change of disparity $d$) and $\\Delta Z$ (change of depth $Z$) for the standard stereo setup shown in Fig. 1.\nHint: take the derivative of disparity with respect to the depth $\\frac{\\partial d}{\\partial Z}$.\n\nFigures: `/app/images/step-B-1.png`\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+        },
+        {
+          "type": "image",
+          "source": {
+            "media_type": "image/png",
+            "path": "images/images/step-B-1.png"
+          }
+        }
+      ],
+      "is_copied_context": true
+    },
+    {
+      "step_id": 5,
+      "source": "agent",
+      "message": "For the standard rectified stereo setup in Fig. 1, the disparity is related to depth by\n\n\\[\nd=\\frac{fB}{Z},\n\\]\n\nwhere \\(f\\) is the focal length, \\(B\\) the baseline, and \\(Z\\) the depth of the point.\n\nTaking the derivative of disparity with respect to depth gives\n\n\\[\n\\frac{\\partial d}{\\partial Z}\n= -\\frac{fB}{Z^{2}}\n= -\\frac{d}{Z}.\n\\]\n\nTherefore, for a small change \\(\\Delta Z\\) in depth, the corresponding change in disparity is\n\n\\[\n\\Delta d \\approx \\frac{\\partial d}{\\partial Z}\\,\\Delta Z\n= -\\frac{fB}{Z^{2}}\\,\\Delta Z\n= -\\frac{d}{Z}\\,\\Delta Z.\n\\]\n\nEquivalently,\n\n\\[\n\\Delta Z \\approx -\\frac{Z^{2}}{fB}\\,\\Delta d\n= -\\frac{Z}{d}\\,\\Delta d.\n\\]\n\nIn magnitude,\n\n\\[\n|\\Delta Z| \\approx \\frac{Z^{2}}{fB}\\,|\\Delta d|.\n\\]\n\nThe negative sign means that increasing the depth \\(Z\\) decreases the disparity \\(d\\), while moving the point closer increases the disparity. These relations are first-order approximations valid for small \\(\\Delta Z\\); they show that depth error grows quadratically with depth and is reduced by a larger baseline \\(B\\) or focal length \\(f\\).",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 6,
+      "source": "user",
+      "message": "## Question C (3 points)\n\nWhat is the main benefit of image pair rectification for stereo matching? Briefly explain how should we do the rectification?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/C.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 7,
+      "source": "agent",
+      "message": "The **main benefit of stereo rectification** is that it turns the epipolar geometry into a very simple form: corresponding epipolar lines become **horizontal and row-aligned** in both images. As a result, a point in the left image can only match points in the **same row** of the right image, so stereo matching is reduced from a 2D search to a 1D search along image rows. This:\n\n- greatly reduces computation,\n- avoids most false matches off the epipolar line,\n- makes disparity a simple horizontal difference \\(d=x_L-x_R\\),\n- enables efficient dense stereo matching and straightforward triangulation.\n\nIn the ideal rectified case, the epipoles are at infinity and the stereo baseline is parallel to the image \\(x\\)-axis.\n\n## How rectification is done\n\nFor calibrated cameras with known intrinsic matrices \\(K_1,K_2\\) and relative rotation \\(R\\) and translation \\(\\mathbf t\\) between them:\n\n1. **Estimate the relative pose** between the two cameras, or equivalently the epipolar geometry.\n2. **Choose a common rectified camera orientation** such that:\n   - the two optical axes are parallel,\n   - the baseline direction is aligned with the new \\(x\\)-axis,\n   - the new \\(y\\)-axes are perpendicular to the baseline and consistent in both cameras.\n3. **Construct rectification rotations** \\(R_1\\) and \\(R_2\\) that rotate the left and right camera frames into this common orientation.\n4. **Apply homographies** to the images:\n   \\[\n   H_1 = K R_1 K_1^{-1}, \\qquad H_2 = K R_2 K_2^{-1},\n   \\]\n   where \\(K\\) is the common rectified intrinsic matrix. If the intrinsics are already equal and the images are simply rotated, this reduces to applying the appropriate rotations.\n5. **Warp and resample** both images using these homographies, typically with bilinear interpolation, and crop to the common overlapping region so that corresponding rows align.\n\nAfter rectification, epipolar lines are horizontal, and matching can be performed row by row.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 8,
+      "source": "user",
+      "message": "## Question D (1 point)\n\nName two traditional matching criteria for stereo matching.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/D.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 9,
+      "source": "agent",
+      "message": "Two traditional stereo matching criteria are:\n\n1. **Sum of Absolute Differences (SAD)**  \n   For a pixel \\((x,y)\\) in the left image and a candidate disparity \\(d\\), compare local windows \\(W\\):\n   \\[\n   C_{\\text{SAD}}(x,y,d)\n   =\n   \\sum_{(u,v)\\in W}\n   \\left| I_L(x+u,y+v)-I_R(x+u-d,y+v)\\right|.\n   \\]\n   The best match minimizes this cost. It is simple and assumes that corresponding local patches have similar intensities.\n\n2. **Normalized Cross-Correlation (NCC)**  \n   Compare local windows by their normalized correlation:\n   \\[\n   C_{\\text{NCC}}(x,y,d)\n   =\n   \\frac{\n   \\sum_{(u,v)\\in W}\n   \\left(I_L(x+u,y+v)-\\bar I_L\\right)\n   \\left(I_R(x+u-d,y+v)-\\bar I_R\\right)\n   }{\n   \\sqrt{\n   \\sum_{(u,v)\\in W}\\left(I_L(x+u,y+v)-\\bar I_L\\right)^2\n   }\n   \\sqrt{\n   \\sum_{(u,v)\\in W}\\left(I_R(x+u-d,y+v)-\\bar I_R\\right)^2\n   }\n   }.\n   \\]\n   The best match maximizes this correlation. NCC is more robust than SAD to affine intensity changes such as brightness and contrast differences.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 10,
+      "source": "user",
+      "message": "## Question E (2 points)\n\nGiven a rectified pair of images, for each pixel $\\mathbf{p}$ in the left image, we search for its correspondence in the right image along the scanline. We measure the similarity with the matching criteria within a certain window. What's the problem if the window size is too small? For textureless regions that are not distinct and of high ambiguity, what can we do with the window?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/E.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-08T02:14:17.443650+00:00",
+      "source": "agent",
+      "model_name": "swissai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "message": "For each pixel \\(\\mathbf p=(x,y)\\) in the rectified left image, stereo matching evaluates a similarity cost such as SSD or SAD over a local window \\(W\\):\n\n\\[\nC(x,y,d)=\n\\sum_{(u,v)\\in W}\n\\rho\\!\\left(I_L(x+u,y+v),\\,I_R(x+u-d,y+v)\\right),\n\\]\n\nwhere \\(d\\) is the candidate disparity. The disparity is chosen as the \\(d\\) minimizing \\(C\\).\n\n## Problem if the window is too small\n\nIf the matching window is too small, it contains too few pixels and too little intensity variation. Then:\n\n- **The matching cost is poorly conditioned.** Many candidate disparities give nearly the same cost, so the minimum is flat and the estimated disparity is unstable.\n- **Noise dominates.** A few noisy or slightly different pixel values can change the chosen match. The estimate is not robust to image noise, sampling, or photometric differences.\n- **The aperture problem appears.** A small window may see only a locally uniform edge or a 1D structure, so motion/disparity along the edge is ambiguous. Only the component perpendicular to the edge is well constrained.\n- **Repeated or textureless patterns cause false matches.** In textureless regions, small windows look identical at many disparities, so the correspondence is highly ambiguous.\n\nThus, a too-small window gives low discriminability and unreliable disparities, especially in low-texture regions.\n\n## What to do for textureless, ambiguous regions\n\nFor textureless regions, the window should aggregate more evidence. In practice one can:\n\n- **Increase the window size** so that it includes surrounding textured structure. A larger support region gives a more distinctive cost and reduces ambiguity.\n- **Use an adaptive window** whose size or shape is chosen according to local texture, for example growing the window until it contains sufficient intensity variation.\n- **Use adaptive weights or segmentation-based aggregation**, so that pixels likely belonging to the same surface contribute more, while pixels across depth discontinuities contribute less.\n- **Use multi-scale or coarse-to-fine matching**, where larger windows at coarse scales resolve ambiguity and smaller windows refine the disparity.\n- **Add a smoothness/regularization prior or global optimization**, such as dynamic programming, graph cuts, or semi-global matching, so that textureless regions inherit disparity from nearby reliable pixels.\n\nThe trade-off is that an excessively large window can cross object boundaries and mix different depths, causing disparity bleeding and blurred depth discontinuities. Therefore, the window should be enlarged adaptively, not blindly: large enough to capture texture, but shaped or weighted to respect depth discontinuities.",
+      "reasoning_content": "We need answer E. Need exact content for /app/answers/E.md. Only reply content. Need rigorous. Questions: rectified pair, per pixel search scanline, similarity within window. What's problem if window too small? For textureless regions not distinct high ambiguity, what can we do with window? Need discuss small window: insufficient intensity variation, matching cost ambiguous, noise sensitive, aperture problem, false matches, unstable disparity, poor discriminability. For textureless: increase window / adaptive window / aggregation, larger support; but large window can cross depth discontinuities, blur boundaries. Use adaptive/adaptive-weight windows, segmentation, global regularization, smoothness prior, semi-global matching, etc. Specifically \"what can we do with the window?\" Likely enlarge window to include texture. Could mention adaptive window size/shape. Need answer as exam. Let's craft. Need maybe include formula SSD/SAD over window. Explain small window contains too few pixels, cost surface flat; noise; ambiguity along scanline; aperture problem (aperture too small, cannot determine displacement). For textureless high ambiguity, enlarge aggregation window to capture surrounding texture; use adaptive window; use multi-scale/coarse-to-fine; incorporate smoothness/global methods; use color/segmentation; but larger window near discontinuities problematic. Need answer in Markdown. Since \"Only exact content of answer file\". We can provide. Desired oververbosity 5. Need not too long. Ensure answer to both. Let's formulate.",
+      "metrics": {
+        "prompt_tokens": 2851,
+        "completion_tokens": 845,
+        "cached_tokens": 2368,
+        "cost_usd": 0.0
+      },
+      "llm_call_count": 1
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 2851,
+    "total_completion_tokens": 845,
+    "total_cached_tokens": 2368,
+    "total_cost_usd": 0.0,
+    "total_steps": 11
+  }
+}

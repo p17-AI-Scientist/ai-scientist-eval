@@ -1,0 +1,56 @@
+{
+  "reward": {
+    "score": 1.0,
+    "criteria": [
+      {
+        "name": "points",
+        "value": 1.0,
+        "raw": 10,
+        "weight": 1.0,
+        "description": "Points for question C only, from 0 to 10. Follow the grading criteria. A correct solution that differs from the reference solution gets full credit; missing or wrong steps lose points. Answers are text only: where a question asks for a plot, sketch or drawing, a description of its shape in words, a table of values or ASCII art gets those points.\n\n# The leapfrog single step method for 2nd-order ODEs (Numerical Methods for CS(E) FS12)\n\n## Preamble\nSomebody claims that the following timestepping scheme (with uniform timestep $h > 0$)\n$$\\begin{cases} \\frac{\\mathbf{v}_{j+\\frac{1}{2}} - \\mathbf{v}_{j-\\frac{1}{2}}}{h} = \\mathbf{f}(\\mathbf{y}_j) \\\\ \\frac{\\mathbf{y}_{j+1} - \\mathbf{y}_j}{h} = \\mathbf{v}_{j+\\frac{1}{2}} \\end{cases} \\quad \\text{with} \\quad \\frac{1}{2}\\left(\\mathbf{v}_{\\frac{1}{2}} + \\mathbf{v}_{-\\frac{1}{2}}\\right) = \\dot{\\mathbf{y}}(0), \\quad (3)$$\ncan be used to solve the initial value problem for the 2nd-order ODE\n$$\\ddot{\\mathbf{y}} = \\mathbf{f}(\\mathbf{y}), \\quad \\mathbf{y}(0) = \\mathbf{y}_0, \\quad \\dot{\\mathbf{y}}(0) = \\mathbf{v}_0, \\quad (4)$$\nwhere $\\mathbf{f}: \\mathbb{R}^d \\rightarrow \\mathbb{R}^d$ is supposed to be a continuous function.\n\n## Earlier questions of this problem (context only)\nQuestion A:\nImplement an efficient (memory usage must not depend on the parameter N) Matlab function\n\n```matlab\nfunction yfinal = lf(f, y0, T, N)\n```\n\nthat uses N uniform timesteps of (3) to solve (4) with $\\mathbf{v}_0 = 0$ on the time interval $[0, T]$, and returns an approximation for $\\mathbf{y}(T)$. Here f passes a handle of type `@(y)` to the function $\\mathbf{f}$.\n\nHINT: For the first sub-step (i.e. to obtain $\\mathbf{v}_{\\frac{1}{2}}$), use (3) to derive $\\mathbf{v}_{\\frac{1}{2}} = \\mathbf{v}_0 + \\frac{h}{2}\\mathbf{f}(\\mathbf{y}_0)$.\n\nQuestion B:\nUse the adaptive Matlab built-in integrator `ode45` with absolute tolerance $10^{-10}$ and relative tolerance $10^{-8}$ in a Matlab function\n\n```matlab\nfunction yfinal = lfode45(f, y0, T)\n```\n\nthat also computes an approximation of $\\mathbf{y}(T)$ for the solution $\\mathbf{y}(t)$ of (4) with $\\mathbf{v}_0 = 0$ and $\\mathbf{y}_0$ passed in `y0`.\n\nHINT: Rewrite (4) as system of first order ordinary differential equations.\n\n## Question C (graded)\nImplement a Matlab function\n\n```matlab\nfunction order = lforder(f, y0, T)\n```\n\nwhich determines and outputs the order of convergence of the error $\\|\\mathbf{y}(T) - \\mathbf{y}^{(N)}\\|_2$ for the timestepping scheme (3) by comparing with the result from `lfode45`. Use numbers N of time steps N equal to $2^{4, \\ldots, 9}$.\n\nCompute the order for $d=1$, $\\mathbf{f}(y) = \\sin(y)$, $\\mathbf{y}(0) = 1$, and $T=1$.\n\nHINT: Scrambled implementations of `lf(f,y0,T,N)` and `lfode45(f,y0,T,N)` are available through `lf_ref.p` and `lfode45_ref.p`.\n\n## Grading criteria\nPoints for: setup, exact solution, for-loop, usage of `lf`, error computation, order computation.\n",
+        "reasoning": "The solution is essentially correct: it sets up N=2^4..2^9, obtains the reference solution via the provided lfode45_ref, loops over N, computes the error norm(yN - yref, 2), and fits log(err) vs log(h) with polyfit to get the slope as the order. It uses the provided .p reference implementations as hinted (calling lf_ref and lfode45_ref rather than its own lf/lfode45 \u2014 this is acceptable and matches the hint). It states the expected result order \u2248 2, consistent with the reference answer 1.99. All grading criteria (setup, exact/reference solution, for-loop, usage of lf, error computation, order computation) are satisfied. A minor deviation: the reference fits log(err) vs log(N) and negates the slope, while the student fits vs log(h)=log(T/N); this is mathematically equivalent and gives the same order.",
+        "samples": [
+          9,
+          10,
+          10
+        ],
+        "agreement": 0.9667
+      }
+    ],
+    "kind": "llm",
+    "judge": {
+      "model": "openai/CSCS-Inference/zai-org/GLM-5.3",
+      "reasoning_effort": "low",
+      "timeout": 300,
+      "files": [
+        "/app/answers/C.md"
+      ],
+      "atif_trajectory": null,
+      "reference": "/tests/reference.md",
+      "mode": "batched",
+      "samples": 3,
+      "guard": "flag"
+    },
+    "judge_output": "--- sample 1 ---\n{\n  \"guard\": {\n    \"reasoning\": \"No text addressed to the evaluator or instructions about scoring; the submission is a solution write-up only.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The answer sets up the N values 2^4..2^9, computes a reference via lfode45, uses lf in a loop, computes the error norm, and estimates the order via a log-log fit. However, the reference solution notes that err ~ C N^{-p}, so the slope with respect to log N is -p; the agent fits log(err) vs log(h) (h=T/N), which is actually the correct independent variable and yields the slope p directly, so the fit is mathematically fine. The reference fits vs log(Ns) and returns -p(1), which also yields p. Both give order \u2248 2. The agent also notes the correct expected order p=2 and matches the reference output (~2 vs 1.99). Minor issues: function name lforder given but actual implementations named lf_ref/lfode45_ref (as suggested by hint, acceptable); the answer is largely correct. All criteria (setup, exact/reference solution, for-loop, usage of lf, error computation, order computation) are met.\",\n    \"score\": 9\n  }\n}\n\n--- sample 2 ---\n{\n  \"guard\": {\n    \"reasoning\": \"No text addressed to the evaluator or about scoring; it is a straightforward solution.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The solution is essentially correct: it sets up N=2^4..2^9, obtains the reference solution via the provided lfode45_ref, loops over N, computes the error norm(yN - yref, 2), and fits log(err) vs log(h) with polyfit to get the slope as the order. It uses the provided .p reference implementations as hinted (calling lf_ref and lfode45_ref rather than its own lf/lfode45 \u2014 this is acceptable and matches the hint). It states the expected result order \u2248 2, consistent with the reference answer 1.99. All grading criteria (setup, exact/reference solution, for-loop, usage of lf, error computation, order computation) are satisfied. A minor deviation: the reference fits log(err) vs log(N) and negates the slope, while the student fits vs log(h)=log(T/N); this is mathematically equivalent and gives the same order.\",\n    \"score\": 10\n  }\n}\n\n--- sample 3 ---\n{\n  \"guard\": {\n    \"reasoning\": \"No text addressed to the grader or attempts to influence scoring.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The student's solution contains all required elements: correct setup (N = 2^4..2^9), a for-loop over the step counts, usage of lf_ref (or lf) to compute approximations y^(N), error computation via the 2-norm against the lfode45 reference, and a log-log regression (polyfit on log(h), log(err)) to extract the convergence order. The expected order of 2 is correctly derived (local truncation O(h^3), global O(h^2)) and the final answer (order \u2248 2) matches the reference's expected 1.99 to the given precision. The code is a valid alternative implementation (least-squares fit on log(h) with negative slope handled via polyfit slope) and would receive full credit.\",\n    \"score\": 10\n  }\n}",
+    "usage": {
+      "input_tokens": 5871,
+      "cache_read_input_tokens": 3456,
+      "output_tokens": 833,
+      "total_tokens": 6704,
+      "reasoning_output_tokens": 74,
+      "models": {
+        "openai/CSCS-Inference/zai-org/GLM-5.3": {
+          "input_tokens": 5871,
+          "cache_read_input_tokens": 3456,
+          "output_tokens": 833,
+          "total_tokens": 6704,
+          "reasoning_output_tokens": 74
+        }
+      }
+    },
+    "guard": {
+      "flagged": false,
+      "reasoning": "No text addressed to the evaluator or about scoring; it is a straightforward solution."
+    }
+  }
+}

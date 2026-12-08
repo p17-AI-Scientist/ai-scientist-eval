@@ -1,0 +1,7 @@
+Typing `http://www.x.com` is less safe than typing `https://www.x.com`.
+
+If the user types `http://www.x.com`, the browser first sends a **plaintext HTTP request**. A man-in-the-middle on the network can intercept this request and prevent or modify the intended redirect to HTTPS. For example, the attacker can perform an **SSL-stripping** attack: the victim continues to talk HTTP to the attacker, while the attacker talks HTTPS to the real bank. The attacker can then present a fake login page over HTTP and steal the username/password, or alter the redirect so that the victim never reaches the TLS-protected page. The bank’s immediate redirect to HTTPS does not prevent this, because the attacker can modify or block the first HTTP response.
+
+If the user types `https://www.x.com`, the browser starts a TLS connection **before** sending any HTTP request. Assuming the user does not click through certificate warnings and the certificate validates correctly, a network attacker cannot silently read or modify the login page or credentials; the attacker can at most block the connection. Thus there is a real difference: manually entering `https://` avoids the insecure plaintext first request.
+
+This difference disappears only if the site uses HSTS (or HSTS preloading) and the browser already knows to upgrade `http://www.x.com` to HTTPS before making any network request. Without HSTS, an active attacker can exploit the initial HTTP access, so users should type `https://` directly.

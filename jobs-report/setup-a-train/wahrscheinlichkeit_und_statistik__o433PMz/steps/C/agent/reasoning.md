@@ -1,0 +1,1 @@
+We need answer C. Need interpret N(1,3): usually mean 1, variance 3. X+Y mean = E X + E Y =3 => E Y=2. Option 2. Need final JSON only.

@@ -1,0 +1,1 @@
+We need answer C.2 transfer risk example flower shop. Need file content Markdown rigorous reasoning. Need exact answer. Example insurance. Transfer risk to insurer by buying property insurance covering theft/vandalism. Reasoning risk transfer shifts financial consequences to third party, not eliminate. Could also outsource cash handling? Need choose. Provide concise.

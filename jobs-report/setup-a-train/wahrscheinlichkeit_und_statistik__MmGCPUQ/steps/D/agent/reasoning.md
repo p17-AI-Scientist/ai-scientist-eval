@@ -1,0 +1,5 @@
+We need answer D. Need derive probability Z > Y for independent Exp(lambda) and Exp(mu). Y ~ Exp(lambda), Z ~ Exp(mu). Want P(Z>Y). Common formula mu/(lambda+mu)? Let's check: P(Z>Y) = ∫ f_Y(y) P(Z>y) dy = ∫ λ e^{-λ y} e^{-μ y} dy = λ/(λ+μ). Wait if Y first, Z second longer than first: P(Z>Y) = λ/(λ+μ). Also symmetric P(Z>Y)+P(Y>Z)=1 (ties prob zero). If lambda=mu gives 1/2. If Y rate lambda larger (shorter), probability Z>Y >1/2? λ/(λ+μ): if λ large, yes >1/2. Good.
+
+Given λ = -log(0.95). μ unspecified. Could express in terms λ, μ. Maybe if μ maybe same? It says Z ~ Exp(μ). No numerical μ. answer λ/(λ+μ). If possibly μ = λ? No. Need rigorous. Mention independence, Fubini. Also if μ maybe in terms -log? We'll output exact. Could also express in terms of λ and μ. If μ = -log(0.95) maybe same? Not stated. So general formula.
+
+Need answer only content.

@@ -1,0 +1,3 @@
+We need answer. Need derive. Need be careful factor 2. MAP negative log posterior. Likelihood normal: y_i ~ N(h, sigma^2). log likelihood = - n/2 log(2πσ²) - 1/(2σ²) sum (y-h)^2. Prior Laplace density (1/(2s)) exp(-|θ|/s). log prior = const - (1/s) sum |θ|. Negative log posterior = 1/(2σ²) sum squared + (1/s) sum |θ| + const. Multiply by 2σ² gives sum squared + (2σ²/s) sum |θ|. Thus λ=2σ²/s, C=sum |θ|. Option C. Note options B has λ=1/(sσ²) weird. So C.
+
+Need only JSON.

@@ -1,0 +1,8 @@
+
+
+**Assumption: The camera is stationary.**
+When using a constant-velocity heuristic to predict an object's location in pixel coordinates, we implicitly assume that the camera itself is not moving. If the camera were in motion, the image plane would undergo a global transformation (ego-motion), causing all pixels to shift according to the camera's pose. Without accounting for this, a simple constant-velocity model on pixel displacements would rapidly accumulate error, as the predicted trajectory would reflect a mixture of the object's true motion and the camera's movement.
+
+**Required Camera Information:**
+1. **Time Interval / Frame Rate ($\Delta t$):** To convert discrete pixel displacements into a meaningful velocity vector ($v = \Delta x / \Delta t$), the exact time step between consecutive frames is required. This ensures the heuristic correctly scales the predicted displacement for the target time step.
+2. **Camera Pose / Extrinsics (if not strictly stationary):** If the camera is in motion, we need its pose parameters (rotation and translation relative to the world or previous frame) to estimate and subtract the global optical flow. This compensation isolates the object's intrinsic motion, allowing the constant-velocity model to function correctly despite camera movement. Additionally, **lens distortion parameters** may be required to undistort the image, ensuring that straight-line 3D motion projects to linear 2D trajectories suitable for a constant-velocity assumption.

@@ -1,0 +1,3 @@
+We need answer. Need compute. Need be careful. Problem asks gradient wrt sigma of E_{x~N(0,sigma^2)} ReLU(wx). Reparam x = sigma epsilon, epsilon~N(0,1). f = E[ReLU(w sigma eps)]. Derivative wrt sigma: E[ReLU'(w sigma eps) * w eps]? But ReLU at zero nondiff, but distribution continuous, can use indicator w sigma eps >0. Since w,sigma>0, indicator eps>0. ReLU'=1 if argument>0. Thus grad = E[w eps 1_{eps>0}] = w E[eps 1_{(0,infty)}]. Definition mu_a = E[eps 1_{(a,infty)}(eps)]. For a=0, mu_0 = E[eps 1_{eps>0}] = 1/sqrt(2pi). So result w mu_0. Option E. Wait options include w sigma mu_w weird. Let's verify not missing sigma. E ReLU(w sigma eps) = w sigma E[eps 1_{eps>0}] derivative = w E[...] indeed. So E.
+
+Need output only JSON.

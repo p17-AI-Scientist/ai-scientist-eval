@@ -1,0 +1,1 @@
+We need answer only JSON. Need determine true. GP zero mean, variance f(x) = k(x,x)=sigma_p^2 exp(0)=sigma_p^2. Increases with sigma_p^2 for all x. True. Need output exactly {"selected":"A"} perhaps labeled A. Ensure JSON.

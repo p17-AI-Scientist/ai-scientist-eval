@@ -1,0 +1,46 @@
+[
+  {
+    "role": "system",
+    "content": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file."
+  },
+  {
+    "role": "user",
+    "content": "You are taking a written university \"Network Security\" exam.\n\n# Topic: TLS (8 points)\n\n# Question A: Key Exchange Mechanism Analysis\n\n## Question A.1 (1 point)\n\nBriefly explain the principle to achieve perfect forward secrecy (PFS) for TLS connections.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Perfect forward secrecy (PFS) in TLS is achieved by using **ephemeral key exchange**, typically DHE or ECDHE (and in TLS 1.3, ephemeral Diffie\u2013Hellman by default unless a pre-shared key is used). For each connection, both parties generate fresh temporary Diffie\u2013Hellman key pairs and derive a unique shared secret from them. The server\u2019s long-term private key is used only to authenticate the handshake, e.g. by signing the transcript; it is not used to encrypt or derive the session keys.\n\nAfter the handshake, the ephemeral private keys and shared secret are deleted, and session keys are derived from the ephemeral secret via the TLS PRF/HKDF. Therefore, if the server\u2019s long-term private key is compromised later, an attacker cannot decrypt previously recorded TLS sessions, because recovering those session keys would require the deleted per-connection ephemeral secrets."
+  },
+  {
+    "role": "user",
+    "content": "## Question A.2 (1 point)\n\nBriefly explain the main difference in key exchange mechanism metrics between RSA and DH based key exchange.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.2.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "The main difference is that **RSA-based key exchange is key transport**, while **DH-based key exchange is key agreement**.\n\n- In TLS RSA key exchange, the client generates the premaster secret and encrypts it with the server\u2019s long-term RSA public key. The server decrypts it with its long-term private key. Thus the session key is derived from a secret chosen by the client and protected by the server\u2019s RSA key. This requires one RSA public-key encryption on the client and one RSA private-key decryption on the server, but it does **not** provide perfect forward secrecy: compromise of the server\u2019s long-term RSA private key later allows decryption of previously recorded sessions.\n- In DH-based key exchange, both parties contribute to a shared secret via Diffie\u2013Hellman. With ephemeral DH/ECDHE, fresh DH key pairs are generated per connection, so the session key depends on ephemeral secrets rather than only on the server\u2019s long-term key. This provides PFS, at the cost of additional modular exponentiation or elliptic-curve scalar multiplication on both sides and somewhat larger handshake messages/parameters.\n\nSo the key metric difference is: RSA uses one-sided secret transport under a long-term key and lacks PFS, whereas DH uses two-sided key agreement and, when ephemeral, achieves PFS with higher per-handshake computation and message overhead."
+  },
+  {
+    "role": "user",
+    "content": "# Question B: TLS System Improvements\n\n## Question B.1 (1 point)\n\nBriefly explain the idea behind certificate pinning.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Certificate pinning is a client-side mechanism in which a client associates a particular server (e.g. a hostname) with a specific expected certificate, public key, or issuing CA/public-key set, rather than trusting any certificate that chains to a trusted root CA. During TLS certificate validation, the client checks both ordinary chain validation and that the server\u2019s certificate or public key matches the pinned value. If an attacker presents a different certificate\u2014even one validly issued by a compromised or misbehaving CA\u2014the connection is rejected, because it does not match the pin.\n\nThe security benefit is that pinning narrows the trust set for that server and mitigates man-in-the-middle attacks involving mis-issued certificates. The cost is operational rigidity: certificates or keys must be rotated according to the pinning policy, and a lost or mismatched pin can cause denial of service, so pins are often backup keys or hashes rather than a single leaf certificate."
+  },
+  {
+    "role": "user",
+    "content": "## Question B.2 (2 points)\n\nDecide for each of the following statements about certificate transparency (CT) whether it is true or false. Each correct answer gives 0.5 points. For each incorrect answer 0.5 points are subtracted. No answer gives zero points. This subtask gives at least zero points.\n\n### Items\n\n1) CT is the solution to root CA abuse.\n2) CT documents all issued certificates.\n3) A malicious CA can prevent another CA from publishing an issued certificate to a CT log.\n4) CT makes the CA accountable for mis-issued certificates.\n\n## How to submit\n\nFor each item, choose one of: True, False. A correct answer gives 0.5 points, a wrong one -0.5 points, and a blank one 0 points; the total is at least 0 points.\n\nWrite your answers to `/app/answers/B.2.json` as a JSON object that maps each item label to the choice you pick, in this shape (leave an item out to leave it blank):\n\n```json\n{\"answers\": {\"<label>\": \"<choice>\"}}\n```\n\nOnly this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "{\"answers\":{\"1\":\"False\",\"2\":\"True\",\"3\":\"False\",\"4\":\"True\"}}"
+  },
+  {
+    "role": "user",
+    "content": "# Question C: TLS Web Services\n\n## Problem context\n\nBank x.com has a secure website to log in to bank accounts. They want to make sure that the username/password dialog is only entered on a TLS-protected page. When you access http://www.x.com they immediately redirect your access to a TLS-protected page: https://www.x.com.\n\n## Question C.1 (2 points)\n\nDescribe one possible attack when you type https://www.x.com versus typing http://www.x.com? Is there any difference? Explain.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/C.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Typing `https://www.x.com` starts a TLS connection immediately. The browser performs the TLS handshake and validates the server certificate for `www.x.com` before sending any HTTP request or credentials. An active network attacker can block the connection, but cannot read or modify the HTTP request unless they can present a certificate that the browser accepts for `www.x.com` (i.e. unless TLS is broken or a trusted CA is compromised/misused). Thus the login page and credentials are protected from the first byte.\n\nTyping `http://www.x.com` starts with a plaintext HTTP request. Even though the legitimate server is configured to redirect immediately to `https://www.x.com`, that initial request and the redirect response are not protected by TLS. A man-in-the-middle attacker on the network path can intercept the HTTP request and either:\n\n- return a forged HTTP page or redirect the user to an attacker-controlled site that looks like the bank login page, or\n- perform an **SSL-stripping** attack: the attacker keeps the victim\u2019s browser on HTTP (or rewrites HTTPS links/redirects to HTTP) while proxying HTTPS to the real server, so the victim enters credentials over an unprotected connection that the attacker can read.\n\nSo there is a real difference: direct `https://` avoids the insecure initial plaintext exchange and therefore prevents this class of interception/phishing/stripping attack, assuming the browser correctly validates TLS. The `http://` URL is vulnerable before the redirect occurs. If the site uses HSTS (especially preloaded HSTS), the browser may upgrade `http://` to HTTPS before sending the request, which closes this gap; without HSTS, the first HTTP request is exposed."
+  }
+]

@@ -1,0 +1,5 @@
+We need answer C.2. Need think about CSR contents. Question: "You want to obtain a certificate from a CA named CAsimple. You submit your meta data and key material. Explain which type(s) of key(s) are part of your certificate signing request."
+
+Need clarify: CSR (PKCS#10) contains subject metadata and the public key, and is signed with the corresponding private key. It does NOT contain the private key. "key material" may be confusing. Explain: only public key included, plus signature made with private key; private key stays with requester. For certificate, CA signs public key and identity. Could mention proof-of-possession. If "types of keys" maybe public/private? In CSR, the public key is part of the request; the private key is not part but used to sign the CSR. The CSR signature is verified with public key. Also maybe if CA requires key material? No, you never submit private key. Answer.
+
+Need produce only file content. Markdown. Be rigorous.

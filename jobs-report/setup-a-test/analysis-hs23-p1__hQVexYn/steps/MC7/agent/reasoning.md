@@ -1,0 +1,4 @@
+We need answer MC7. Need determine if vector field conservative? Given F = (0, z cos(yz)e^{z^2}, y cos(yz)e^{z^2}+2z e^{z^2} sin(yz)). Check curl maybe. Let F=(F1,F2,F3). F1=0. F2 = z cos(yz) e^{z^2}. F3 = y cos(yz)e^{z^2} + 2z e^{z^2} sin(yz).
+
+Need see if gradient of potential. Notice derivative wrt y of e^{z^2} sin(yz) = z e^{z^2} cos(yz)=F2. Derivative wrt z of e^{z^2} sin(yz) = 2z e^{z^2} sin(yz) + y e^{z^2} cos(yz)=F3. Derivative wrt x =0. So F = grad( e^{z^2} sin(yz) ). Conservative. Integral from (0,0,0) to (1,0,0): potential at end: e^0 sin(0)=0, start same 0. Integral 0 independent. True. Answer A. Need write JSON. 
+Final exact.

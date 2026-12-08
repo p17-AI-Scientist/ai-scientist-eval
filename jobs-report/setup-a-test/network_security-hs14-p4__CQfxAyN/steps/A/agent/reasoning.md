@@ -1,0 +1,3 @@
+We need answer only file content. Need address question A. Need explain NAPT private addressing does not effectively prevent attacks against browser? Need nuanced. NAT gives some obscurity/inbound connection barrier for unsolicited inbound IPv4, but browser initiates outbound, NAT state allows return traffic, malicious content/JS, drive-by, tracking, exploits via responses, outbound connections, UPnP/NAT-PMP, hole punching, IPv6 no NAT, RFC1918 not security boundary. Also if NAT device filters unsolicited inbound, reduces direct reachability to browser host. But attacks against browser often through outbound HTTP(S) and content. So not effectively prevent. Need rigorous.
+
+Need final exact content Markdown. No extra.

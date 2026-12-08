@@ -1,0 +1,3 @@
+We need answer each question? User gave three separate questions sequentially. Need provide exact content for each answer file? The instruction says reply only with exact content of answer file that instructions ask for, format. But multiple questions A/B/C each asks write to /app/answers/A.json etc. In this interaction we need answer current question? The last message is Question C. However likely expects all? Let's parse: The user posted Problem 1 context, then Question A with submit. We answered A. Then Question B, answered B. Then Question C now. Need answer C only? We need output JSON for C. Need determine correct.
+
+X ~ N(1,3) convention N(mean, variance). X+Y ~ N(3,4). Expectation linear: E[X]+E[Y]=3 => 1+E[Y]=3 => E[Y]=2. Option 2. Need JSON.

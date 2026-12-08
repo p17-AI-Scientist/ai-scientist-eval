@@ -1,0 +1,56 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "computer_vision-hs21-p6__Gstwu28",
+  "agent": {
+    "name": "bare-llm",
+    "version": "0.4.0",
+    "model_name": "swissai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "source": "system",
+      "message": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 2,
+      "source": "user",
+      "message": "You are taking a written university \"Computer Vision\" exam.\n\n# Topic: Tracking (20 points)\n\n## Question A (5 points)\n\nWhat are the two main problems with tracking a point with the energy term $E(h) = [I_0(x+h) - I_1(x)]^2$ (2 pts.)? Describe the scenario when each problem occurs (1 pt each). What is the characteristic of a good point to track (1 pt)?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 3,
+      "source": "agent",
+      "message": "The tracking problem is to estimate the displacement \\(h\\) that minimizes\n\n\\[\nE(h)=[I_0(x+h)-I_1(x)]^2.\n\\]\n\nThe two main problems are:\n\n1. **Aperture problem / motion ambiguity.**  \n   For a point on a straight edge or in a nearly homogeneous region, the image intensity changes in only one direction, or not at all. Thus the energy is (nearly) constant for shifts along the edge, so the tangential component of motion is unobservable. Equivalently, the Hessian/structure tensor\n   \\[\n   H=\\sum_{\\text{patch}} \\nabla I \\nabla I^T\n   \\]\n   is singular or ill-conditioned. This occurs when the tracked point lies on an edge or in a textureless area.\n\n2. **Local minima / large-displacement failure.**  \n   The energy \\(E(h)\\) is generally non-convex. Gradient-based or linearized matching assumes the displacement is small, since it uses a local approximation of \\(I_0(x+h)\\). If the object moves too far between frames, or if the image has repetitive texture, the minimization can get stuck in a wrong local minimum or fail to find the correct correspondence. This occurs for large inter-frame motion or ambiguous repeated patterns.\n\nA good point to track is therefore a **corner-like, textured point**: its local neighborhood has significant intensity variation in two independent directions, so the structure tensor has two large eigenvalues. Such a point gives a distinctive and well-conditioned match, unlike a point on an edge or in a uniform region.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 4,
+      "source": "user",
+      "message": "## Question B (2 points)\n\nTo track an object that might change its appearance over time, we could learn the appearance model online. However, this method could gradually change the target object that we are tracking. How can we prevent the model from tracking the wrong object?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-08T02:28:11.085895+00:00",
+      "source": "agent",
+      "model_name": "swissai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "message": "**Answer.** Online appearance learning can cause **model drift**: if an update is made when the tracker is slightly misaligned, partially occluded, or includes background, the model starts to treat the wrong pixels as part of the target. The next frame is then matched against this corrupted model, and the error accumulates.\n\nTo prevent tracking the wrong object, the appearance model should **not be updated blindly** on every frame. Useful safeguards are:\n\n1. **Conservative updates:** update only when tracking confidence is high, or use a small learning rate:\n   \\[\n   M_t = (1-\\alpha)M_{t-1} + \\alpha M_{\\text{new}},\n   \\qquad 0<\\alpha\\ll 1.\n   \\]\n   This limits the influence of any single possibly erroneous observation.\n\n2. **Keep a fixed reference/anchor model:** retain the initial target template or a set of reliable exemplars and require the online model to remain consistent with it. Large divergence from the anchor is a sign of drift; the update can then be rejected or the tracker reinitialized.\n\n3. **Use negative/background examples:** train or update with both target and surrounding background samples, so the model learns what is not the target. This prevents gradual absorption of background into the target model.\n\n4. **Detect occlusion/failure and freeze learning:** if the confidence score drops, the target is occluded, or the motion is inconsistent with the predicted trajectory, stop updating until the target is reliably re-detected.\n\n5. **Validate the update:** update only if the new observation is consistent with the current model and with motion/context predictions. More advanced trackers keep short-term and long-term models, ensembles, or multiple hypotheses and select the most consistent one.\n\nIn short, online learning must be **regularized toward the original target and gated by confidence/consistency checks**, rather than allowing unconstrained self-training on every frame. This prevents the model from slowly adapting to background or to a nearby wrong object.",
+      "reasoning_content": "We need answer B only? Need provide content for /app/answers/B.md. Since user says question B. Need answer rigorous. Need discuss online appearance model drift prevention. We need write markdown. Need exact content. We cannot run tools. Answer should be exam-style. Need mention strategies: conservative update, only update when confident/high score, temporal smoothing, use multiple models / ensemble, use first-frame template as anchor, semi-supervised/positive-negative constraints, update with low learning rate and validation against anchor, detect drift via re-detection/confidence, use generative/discriminative model with forgetting, track both short-term and long-term appearance, use context and motion, use Kalman/particle filters, occlusion detection freeze update, use background/exemplar, use P-N learning, MIL, TLD, template matching anchor, update only parts, regularization to initial model, cross-validation, negative examples, verify via consistency, bounding box regression? Need concise but rigorous.\n\nNeed maybe explain drift and how prevent. Since 2 points, not too long but enough. Need mention \"online learning can drift if update includes background or imperfect target; self-training error accumulation; prevent by not blindly updating, using reliable labeled examples, anchor template, confidence threshold, conservative updates, multiple models, occlusion detection, validation, negative samples, context, re-detection.\" Need answer exact file content.",
+      "metrics": {
+        "prompt_tokens": 662,
+        "completion_tokens": 692,
+        "cached_tokens": 192,
+        "cost_usd": 0.0
+      },
+      "llm_call_count": 1
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 662,
+    "total_completion_tokens": 692,
+    "total_cached_tokens": 192,
+    "total_cost_usd": 0.0,
+    "total_steps": 5
+  }
+}

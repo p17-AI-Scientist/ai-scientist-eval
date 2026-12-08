@@ -1,0 +1,3 @@
+We need answer only content for A.md. Need solve. German. Y~Exp(lambda) lambda=-log(0.95). Need P(Y>10). For exponential survival P(Y>t)=e^{-lambda t}. Thus exp(-10 lambda)=exp(10 log(0.95))? lambda=-ln .95, -lambda*10 = 10 ln .95. =0.95^10. Compute maybe approx. 0.95^10 =? 0.5987369392. Need rigorous reasoning. In German likely.
+
+Need ensure notation: λ=-log(0.95)>0. Survival. Answer exact 0.95^10 = approx 0.5987 = 59.87%. Since "mehr als 10 Minuten" strictly > continuous no diff. Write Markdown. Only file. final exact content.

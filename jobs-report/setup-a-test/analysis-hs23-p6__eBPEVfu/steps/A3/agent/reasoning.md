@@ -1,0 +1,3 @@
+We need answer A3. Need determine points where tangent plane horizontal, i.e. gradient zero (both partial derivatives zero) because graph z=f(x,y), tangent plane horizontal iff f_x=f_y=0. Compute.
+
+f_x = e^{sin x+y^2} cos x. f_y = e^{...} 2y. Exponential never zero. So conditions cos x=0 and 2y=0 -> y=0. x = pi/2 + k pi, k in Z. Thus points (π/2 + kπ,0). Need rigorous reasoning. Include maybe tangent plane equation. final only answer.

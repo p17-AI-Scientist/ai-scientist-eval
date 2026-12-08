@@ -1,0 +1,13 @@
+We need answer F. Need compute 3D point from x1 and plane z=3. Need be careful coordinate system: world coordinates? Camera1 [I|0]. Pixel x1=(400,200). K. Backproject ray: normalized coords xhat1=(0,-1/2,1). For camera1, ray in camera coords = world coords: X = λ (0, -1/2, 1) = (0, -λ/2, λ). Plane world z=3 => λ=3. So X=(0, -1.5, 3). Wait z coordinate third = λ=3 yes. Then project into camera2: C2 [R|t] maps world to cam2: X2 = R X + t. R as above, t=(-2,1,2). Compute R X: R=[[0,0,1],[0,1,0],[-1,0,0]]. Multiply X=(0,-1.5,3): first = z=3; second=y=-1.5; third=-x=0. So R X=(3,-1.5,0). Add t=(-2,1,2) => X2=(1,-0.5,2). Project with K: u=200*(X/Z)+400 =200*(1/2)+400=100+400=500. v=200*(Y/Z)+300=200*(-0.5/2)+300=200*(-0.25)+300=-50+300=250. So projected x2hat=(500,250,1). Observed x2=(480,260). Residual = projected - observed? Usually reprojection residual in pixels compared to x2: difference = (500-480,250-260)=(20,-10). Or observed minus projection=(-20,10). They say compute 2D reprojection residual in pixels compared to x2. Need specify vector. Norm not needed. Could say residual vector r = x2_pred - x2_obs = (20,-10)^T, equivalently (-20,10) depending sign. Include squared error maybe 500? Norm sqrt(500). But "don't need compute norm". Need give complete.
+
+Need double-check plane z=3 in world. Camera1 at origin? C1 world-to-camera identity, so camera center is origin in world. Plane z=3 in front. x1 y pixel 200 corresponds normalized y=(v-c_y)/f=(200-300)/200=-0.5. x=(400-400)/200=0. Thus ray (0,-0.5,1). Intersection z=3 gives scale 3, X=(0,-1.5,3). correct.
+
+Need ensure t sign: C2=[R|t] given as transformation world to camera, X2=R X + t. Yes. t=(-2,1,2). Compute R X + t. R X: row1 0x+0y+1z=3; row2 y=-1.5; row3 -x=0. Add -> (1,-0.5,2). depth 2 positive. Project u = f X/Z + cx = 200*0.5+400=500; v=200*(-0.25)+300=250. Observed (480,260), residual (20,-10). Good.
+
+Need write answer Markdown. Should include steps, final. Use /app/answers/F.md content only. Since user asks reply only exact content. We need answer. Ensure no extraneous. Could mention no norm needed but can note norm.
+
+Let's compose rigorous. Include equations. The problem asks "Compute 3D point position and its 2D reprojection residual in pixels compared to x2 in I2. (You don't need compute norm)". Need perhaps if residual as Euclidean distance not norm, but give vector and squared distance. Could state sign convention. Use predicted minus observed. If desired likewise observed minus predicted. Let's include both.
+
+Need maybe check if K same for both. yes.
+
+Let's answer.

@@ -1,0 +1,3 @@
+We need answer in German likely. Need write exact content for A1.md. Need explain f C^\infty on open rectangle. Since sin and cos C^\infty, projections C^\infty, product. Need rigorous. Need only answer file content. Use Markdown. Need perhaps mention partial derivatives all orders continuous. Could say sin, cos have derivatives of all orders, projections smooth, composition/product smooth. Since f = sin∘π1 * cos∘π2. On open domain. Answer concise but rigorous.
+
+Need consider "complete answer" maybe 1 point. We can write in German. Need no extra file path. Final exact content.

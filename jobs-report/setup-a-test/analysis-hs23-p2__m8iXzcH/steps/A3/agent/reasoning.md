@@ -1,0 +1,3 @@
+We need answer A3 only? User included previous A2 and now A3. Need respond exact content of answer file for A3. Need solve max of x+y subject x^2 + y^2/3 =1. Use Lagrange or Cauchy. Let maximize linear over ellipse. Param: x=cos t, y=√3 sin t. f=cos t+√3 sin t max sqrt(1+3)=2. At cos t=1/2? max=2 when (cos, sin)=(1/2,√3/2) gives x=1/2, y=3/2? Check y=√3 sin=√3*√3/2=3/2. Constraint: 1/4 + (9/4)/3=1/4+3/4=1. Good.
+
+Need rigorous reasoning. Write markdown.

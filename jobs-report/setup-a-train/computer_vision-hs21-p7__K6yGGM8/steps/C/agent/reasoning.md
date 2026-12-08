@@ -1,0 +1,3 @@
+We need answer only file content. Need address C: relation formula F = K2^{-T} E K1^{-1} maybe with same K same. Also E = K2^T F K1. Explain difference: E in normalized camera coordinates, encodes calibrated relative pose [t]_x R, assumes known intrinsics, 5 DOF (or scale ambiguity), constraints; F in pixel coordinates, encodes epipolar geometry including intrinsics, 7 DOF, rank 2, det=0, maps points to epipolar lines. Since same K here can mention. Need rigorous.
+
+Need ensure answer content exactly Markdown.

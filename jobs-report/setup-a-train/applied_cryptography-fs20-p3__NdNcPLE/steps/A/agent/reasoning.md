@@ -1,0 +1,3 @@
+We need answer only content of A.md. Need address question A. Need describe KGen Enc Dec and correctness. Rigorous. Need likely format Markdown. Need maybe mention probabilistic KGen/Enc, deterministic Dec, keys pk/sk, plaintext/ciphertext, correctness with overwhelming probability? PKE correctness definition: for all m in message space (or all messages) Pr[(pk,sk)←KGen; c←Enc(pk,m); m'←Dec(sk,c): m'=m] = 1 or ≥1-negligible. Since RSA encryption? But question general PKE. Need answer exact. Include algorithms function, correctness. Maybe mention security? Not asked. Need be concise but rigorous. Include if randomized encryption. Include parameters via KGen. In exam.
+
+Need only answer file.

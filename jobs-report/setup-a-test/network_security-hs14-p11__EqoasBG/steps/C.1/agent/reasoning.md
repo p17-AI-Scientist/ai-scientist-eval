@@ -1,0 +1,3 @@
+We need answer C.1. Need rigorous. Need not overlong. Need consider full disclosure helps? Swiss bank, customized app external contractor hesitant. Full disclosure publicly reveals vuln, pressures vendor, but risks attackers, bank exposure. Does it help? Likely not directly/quickly; can be counterproductive. Need nuanced: may create pressure but increases risk, destroys trust, legal/regulatory issues, bank can't patch itself if source? Business-critical. Better coordinated disclosure with deadlines, contractual escalation, compensating controls. Full disclosure may help only as last resort leverage if vendor unresponsive and if bank has mitigated. Explain.
+
+Need answer file format Markdown. Ensure exact content.

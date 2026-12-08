@@ -1,0 +1,1 @@
+We need answer only file content. Need determine true false. GP posterior predictive for f(x) given data is Gaussian for any valid kernel under zero mean and Gaussian noise. Statement says only specific kernel. False. JSON with selected B. Exact.

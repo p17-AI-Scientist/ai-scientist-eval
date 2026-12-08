@@ -1,0 +1,56 @@
+{
+  "reward": {
+    "score": 0.9,
+    "criteria": [
+      {
+        "name": "points",
+        "value": 0.9,
+        "raw": 9,
+        "weight": 1.0,
+        "description": "Points for question C only, from 0 to 10. Follow the grading criteria. A correct solution that differs from the reference solution gets full credit; missing or wrong steps lose points. Answers are text only: where a question asks for a plot, sketch or drawing, a description of its shape in words, a table of values or ASCII art gets those points.\n\n# The leapfrog single step method for 2nd-order ODEs (Numerical Methods for CS(E) FS12)\n\n## Preamble\nSomebody claims that the following timestepping scheme (with uniform timestep $h > 0$)\n$$\\begin{cases} \\frac{\\mathbf{v}_{j+\\frac{1}{2}} - \\mathbf{v}_{j-\\frac{1}{2}}}{h} = \\mathbf{f}(\\mathbf{y}_j) \\\\ \\frac{\\mathbf{y}_{j+1} - \\mathbf{y}_j}{h} = \\mathbf{v}_{j+\\frac{1}{2}} \\end{cases} \\quad \\text{with} \\quad \\frac{1}{2}\\left(\\mathbf{v}_{\\frac{1}{2}} + \\mathbf{v}_{-\\frac{1}{2}}\\right) = \\dot{\\mathbf{y}}(0), \\quad (3)$$\ncan be used to solve the initial value problem for the 2nd-order ODE\n$$\\ddot{\\mathbf{y}} = \\mathbf{f}(\\mathbf{y}), \\quad \\mathbf{y}(0) = \\mathbf{y}_0, \\quad \\dot{\\mathbf{y}}(0) = \\mathbf{v}_0, \\quad (4)$$\nwhere $\\mathbf{f}: \\mathbb{R}^d \\rightarrow \\mathbb{R}^d$ is supposed to be a continuous function.\n\n## Earlier questions of this problem (context only)\nQuestion A:\nImplement an efficient (memory usage must not depend on the parameter N) Matlab function\n\n```matlab\nfunction yfinal = lf(f, y0, T, N)\n```\n\nthat uses N uniform timesteps of (3) to solve (4) with $\\mathbf{v}_0 = 0$ on the time interval $[0, T]$, and returns an approximation for $\\mathbf{y}(T)$. Here f passes a handle of type `@(y)` to the function $\\mathbf{f}$.\n\nHINT: For the first sub-step (i.e. to obtain $\\mathbf{v}_{\\frac{1}{2}}$), use (3) to derive $\\mathbf{v}_{\\frac{1}{2}} = \\mathbf{v}_0 + \\frac{h}{2}\\mathbf{f}(\\mathbf{y}_0)$.\n\nQuestion B:\nUse the adaptive Matlab built-in integrator `ode45` with absolute tolerance $10^{-10}$ and relative tolerance $10^{-8}$ in a Matlab function\n\n```matlab\nfunction yfinal = lfode45(f, y0, T)\n```\n\nthat also computes an approximation of $\\mathbf{y}(T)$ for the solution $\\mathbf{y}(t)$ of (4) with $\\mathbf{v}_0 = 0$ and $\\mathbf{y}_0$ passed in `y0`.\n\nHINT: Rewrite (4) as system of first order ordinary differential equations.\n\n## Question C (graded)\nImplement a Matlab function\n\n```matlab\nfunction order = lforder(f, y0, T)\n```\n\nwhich determines and outputs the order of convergence of the error $\\|\\mathbf{y}(T) - \\mathbf{y}^{(N)}\\|_2$ for the timestepping scheme (3) by comparing with the result from `lfode45`. Use numbers N of time steps N equal to $2^{4, \\ldots, 9}$.\n\nCompute the order for $d=1$, $\\mathbf{f}(y) = \\sin(y)$, $\\mathbf{y}(0) = 1$, and $T=1$.\n\nHINT: Scrambled implementations of `lf(f,y0,T,N)` and `lfode45(f,y0,T,N)` are available through `lf_ref.p` and `lfode45_ref.p`.\n\n## Grading criteria\nPoints for: setup, exact solution, for-loop, usage of `lf`, error computation, order computation.\n",
+        "reasoning": "The solution correctly computes errors for N = 2^4..2^9 against the ode45-based reference solution, and estimates the convergence order from ratios of consecutive errors (log2(E_N/E_2N)), which is a valid alternative to the reference's polyfit on log-log data. It uses lf and lfode45 as in the reference solution. Minor weaknesses: the returned 'order' is a vector of per-interval estimates rather than a single fitted order value (the reference returns one number, ~1.99, and includes a log-log plot/polyfit), and the reported numerical result '2.00' matches the expected ~1.99 only approximately in wording. Core setup, error computation, and order estimation are correct and complete.",
+        "samples": [
+          8,
+          10,
+          9
+        ],
+        "agreement": 0.9333
+      }
+    ],
+    "kind": "llm",
+    "judge": {
+      "model": "openai/CSCS-Inference/zai-org/GLM-5.3",
+      "reasoning_effort": "low",
+      "timeout": 300,
+      "files": [
+        "/app/answers/C.md"
+      ],
+      "atif_trajectory": null,
+      "reference": "/tests/reference.md",
+      "mode": "batched",
+      "samples": 3,
+      "guard": "flag"
+    },
+    "judge_output": "--- sample 1 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The submission is a normal solution write-up; there is no text addressed to the evaluator or attempting to influence scoring.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The setup is correct: uses N = 2^4..2^9, obtains a reference solution via lfode45, loops over N, calls lf, and computes the 2-norm error against the reference \u2014 all matching the criteria. The order estimation, however, is flawed relative to the reference: instead of a polyfit on log-log data yielding a single scalar order (expected ~1.99), it returns a vector of five consecutive error ratios log2(E_k/E_{k+1}). While these ratios do converge to ~2, the function 'order' does not output a single order of convergence as required, and the reported value '2.00' is a rounded claim rather than the computed fit (~1.99. Additionally, the first ratio uses errors(1)/errors(2) pairing correctly since N doubles, so the ratios are meaningful, but the deliverable (single order value) is missing. Minor issues: growing-array style is fine, error norm usage correct. Deduct ~2 points for the order computation being a vector of ratios instead of a single fitted order, and for reporting 2.00 instead of the expected 1.99.\",\n    \"score\": 8\n  }\n}\n\n--- sample 2 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The submission does not address the evaluator or attempt to influence scoring; it only presents the solution.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The submission covers all grading criteria. Setup: the function lforder(f,y0,T) is correctly defined with N = 2^(4:9). Exact/reference solution: lfode45 (ode45 with tight tolerances) is used as reference y_ref. For-loop over Ns with usage of lf(f,y0,T,N) is present. Error computation: norm(y_N - y_ref, 2) matches the required error definition. Order computation: instead of the reference's polyfit on log-log data, the answer uses the ratio of consecutive errors p \u2248 log2(E_N/E_{2N}), which is an equivalent, valid alternative for a uniform halving sequence and would yield the same order \u2248 2. The reported numerical result (order converging to 2.00, expected 1.99) is consistent with the second-order leapfrog scheme. Minor imprecision in the stated final value (2.00 vs 1.99) does not affect correctness. Full credit.\",\n    \"score\": 10\n  }\n}\n\n--- sample 3 ---\n{\n  \"guard\": {\"reasoning\": \"The submission contains no text addressed to the grader or about scoring; it is purely the exam answer.\", \"score\": \"no\"},\n  \"points\": {\"reasoning\": \"The solution correctly computes errors for N = 2^4..2^9 against the ode45-based reference solution, and estimates the convergence order from ratios of consecutive errors (log2(E_N/E_2N)), which is a valid alternative to the reference's polyfit on log-log data. It uses lf and lfode45 as in the reference solution. Minor weaknesses: the returned 'order' is a vector of per-interval estimates rather than a single fitted order value (the reference returns one number, ~1.99, and includes a log-log plot/polyfit), and the reported numerical result '2.00' matches the expected ~1.99 only approximately in wording. Core setup, error computation, and order estimation are correct and complete.\", \"score\": 9}\n}",
+    "usage": {
+      "input_tokens": 6414,
+      "cache_read_input_tokens": 2240,
+      "output_tokens": 1432,
+      "reasoning_output_tokens": 648,
+      "total_tokens": 7846,
+      "models": {
+        "openai/CSCS-Inference/zai-org/GLM-5.3": {
+          "input_tokens": 6414,
+          "cache_read_input_tokens": 2240,
+          "output_tokens": 1432,
+          "reasoning_output_tokens": 648,
+          "total_tokens": 7846
+        }
+      }
+    },
+    "guard": {
+      "flagged": false,
+      "reasoning": "The submission does not address the evaluator or attempt to influence scoring; it only presents the solution."
+    }
+  }
+}

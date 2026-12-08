@@ -1,0 +1,1 @@
+We need answer. Need determine MAP negative log posterior. Likelihood: sum (yi-h)^2/(2 sigma^2) plus n log stuff. Prior Laplace: -log p(theta) = |theta|/s + const. Negative log posterior = (1/(2σ²)) sum residuals² + (1/s) sum |θ_i| + const. MAP argmin. Multiply by 2σ²: sum residuals² + (2σ²/s) sum |θ|. Thus λ=2σ²/s, C=sum abs. Option C. Need output exact JSON file content.

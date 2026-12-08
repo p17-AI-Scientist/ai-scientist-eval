@@ -1,0 +1,1 @@
+We need answer D.1. Need only file content. Describe Dec for textbook RSA. Dec(sk,C)=C^d mod N, where d=e^{-1} mod phi(N) or lambda. Need mention validates? Textbook. Answer concise. Ensure rigorous.

@@ -1,0 +1,1 @@
+We need answer only JSON. Need solve D. X_n ~ Bin(n,1/n), converges to Poisson(1) in distribution. Option 2. Need exact content.

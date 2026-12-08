@@ -1,0 +1,46 @@
+[
+  {
+    "role": "system",
+    "content": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file."
+  },
+  {
+    "role": "user",
+    "content": "You are taking a written university \"Network Security\" exam.\n\n# Topic: Firewalls, IDS and NAT Traversal (6 points)\n\n## Question A: NAT (1 point)\n\nDoes segregating machines used mainly for Web browsing onto an RFC 1918 network address (private-use, e.g. 10.0.0.0/8) using NAPT effectively prevent attacks against the browser? Briefly explain your answer.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "# Question A: NAT\n\nSegregating browsing machines behind an RFC 1918 address using NAPT does **not** effectively prevent attacks against the browser.\n\nNAPT can provide a limited form of *obscurity* and, in many home/SOHO deployments, an implicit inbound filtering property: an external host cannot normally initiate a new IPv4 connection directly to an internal browser host unless the NAT has a forwarding rule, because there is no translation state for that flow. This reduces direct unsolicited inbound reachability and can block some scanning/worm-style attacks that rely on connecting to the victim\u2019s IP address.\n\nHowever, this is not a real browser security mechanism:\n\n1. **Browsers initiate outbound connections.**  \n   A browser constantly opens outbound TCP/QUIC connections to web servers. NAPT creates translation state for these flows, so return traffic from those servers is allowed back. Attacks delivered through malicious web content, compromised sites, ads, scripts, downloads, or exploit kits therefore traverse the NAT exactly like legitimate traffic.\n\n2. **NAPT does not inspect or sanitize application data.**  \n   It translates addresses and ports; it does not stop malicious HTTP responses, JavaScript, browser exploits, phishing pages, cross-site scripting, or malicious file downloads. Browser security depends on patching, sandboxing, TLS validation, content filtering, and endpoint protection\u2014not on the private address.\n\n3. **NAT state can be created or abused.**  \n   Outbound connections, applications using UPnP/NAT-PMP, hole punching, STUN/TURN, and other NAT-traversal techniques can create inbound paths. A compromised internal host or malicious browser extension can also initiate connections outward and receive commands.\n\n4. **The protection is incidental, not guaranteed.**  \n   Some NAT devices forward all inbound traffic to a DMZ host, have permissive port-forwarding rules, or are themselves vulnerable. NAT behavior varies. RFC 1918 addresses are private-use addressing, not a security boundary.\n\n5. **IPv6 and non-NAT configurations change the picture.**  \n   With globally routable IPv6 addresses, the \u201cno inbound connection without state\u201d property may not exist unless a firewall is explicitly configured. NAT is not a substitute for a stateful firewall.\n\nThus, NAPT may reduce *direct unsolicited inbound IPv4 connections* to a browsing machine, but it does **not effectively prevent attacks against the browser**, because most browser attacks are initiated by the browser\u2019s own outbound traffic or delivered as application-layer content over permitted connections. A host firewall, patched browser, sandboxing, and content filtering are needed for that."
+  },
+  {
+    "role": "user",
+    "content": "# Question B: IDS\n\n## Problem context\n\nAn IDS sees $10^7$ flows (sets of related packets) a day. Let the probability of any flow being malicious be $10^{-6}$; let the probability that a malicious flow raises an alarm be 1 (in other words, all malicious flows raise an alarm); and let the probability for a legitimate flow to raise an alarm be $10^{-5}$. (IDS vendors dream of accuracies like this.)\n\n## Question B.1 (0.5 points)\n\nHow many malicious flows are there per day, on average?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Let \\(N = 10^7\\) be the number of flows per day, and let \\(P(\\text{malicious}) = 10^{-6}\\).\n\nThe expected number of malicious flows per day is\n\\[\n\\mathbb{E}[\\text{malicious flows}]\n= N \\cdot P(\\text{malicious})\n= 10^7 \\cdot 10^{-6}\n= 10.\n\\]\n\nSo, on average, there are **10 malicious flows per day**."
+  },
+  {
+    "role": "user",
+    "content": "## Question B.2 (0.5 points)\n\nHow many false alarms will be generated per day, on average?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.2.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "A false alarm is an alarm raised by a legitimate (non-malicious) flow.\n\nThere are on average\n\\[\nN_{\\text{mal}} = 10^7 \\cdot 10^{-6} = 10\n\\]\nmalicious flows per day, so the expected number of legitimate flows is\n\\[\nN_{\\text{leg}} = 10^7 - 10 = 9{,}999{,}990.\n\\]\n\nEach legitimate flow raises an alarm with probability \\(10^{-5}\\). Therefore the expected number of false alarms per day is\n\\[\n\\mathbb{E}[\\text{false alarms}]\n= N_{\\text{leg}} \\cdot 10^{-5}\n= 9{,}999{,}990 \\cdot 10^{-5}\n= 99.9999.\n\\]\n\nSo, on average, there are approximately **100 false alarms per day** (exactly \\(99.9999\\) per day under the stated model)."
+  },
+  {
+    "role": "user",
+    "content": "## Question B.3 (0.5 points)\n\nHow many alarms will be generated in total per day, on average?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.3.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Total alarms per day are the sum of alarms on malicious flows (true alarms) and alarms on legitimate flows (false alarms).\n\n- Expected malicious flows per day:\n  \\[\n  10^7 \\cdot 10^{-6} = 10.\n  \\]\n  Each malicious flow raises an alarm with probability \\(1\\), so these contribute\n  \\[\n  10 \\cdot 1 = 10\n  \\]\n  alarms per day.\n\n- Expected legitimate flows per day:\n  \\[\n  10^7 - 10 = 9{,}999{,}990.\n  \\]\n  Each legitimate flow raises an alarm with probability \\(10^{-5}\\), so these contribute\n  \\[\n  9{,}999{,}990 \\cdot 10^{-5} = 99.9999\n  \\]\n  false alarms per day.\n\nTherefore the expected total number of alarms per day is\n\\[\n10 + 99.9999 = 109.9999.\n\\]\n\nEquivalently, using the law of total probability,\n\\[\n\\mathbb{E}[\\text{alarms}]\n= 10^7\\left(10^{-6}\\cdot 1 + (1-10^{-6})\\cdot 10^{-5}\\right)\n= 109.9999.\n\\]\n\nSo, on average, the IDS generates approximately **110 alarms per day** (exactly \\(109.9999\\) per day under the stated model)."
+  },
+  {
+    "role": "user",
+    "content": "## Question B.4 (0.5 points)\n\nWhat is therefore the probability of an alarm being false?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.4.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "An alarm is false if it was raised by a legitimate flow. By Bayes' rule / conditional probability,\n\n\\[\nP(\\text{false}\\mid \\text{alarm})\n=\n\\frac{\\mathbb{E}[\\text{false alarms}]}\n{\\mathbb{E}[\\text{total alarms}]}.\n\\]\n\nFrom B.2 and B.3:\n\n\\[\n\\mathbb{E}[\\text{false alarms}] = 99.9999,\n\\qquad\n\\mathbb{E}[\\text{total alarms}] = 109.9999.\n\\]\n\nThus\n\n\\[\nP(\\text{false}\\mid \\text{alarm})\n=\n\\frac{99.9999}{109.9999}\n=\n\\frac{999999}{1099999}\n\\approx 0.909090826.\n\\]\n\nSo the probability that an alarm is false is approximately\n\n\\[\n\\boxed{0.9091 \\approx 90.91\\%}.\n\\]\n\nEquivalently,\n\n\\[\nP(\\text{false}\\mid \\text{alarm})\n= 1 - \\frac{10}{109.9999}\n\\approx 1 - 0.09090917\n= 0.90909083.\n\\]\n\nDespite the very low false-positive rate per legitimate flow (\\(10^{-5}\\)), the enormous number of legitimate flows means that about **91% of all alarms are false**."
+  }
+]

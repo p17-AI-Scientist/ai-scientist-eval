@@ -1,0 +1,30 @@
+[
+  {
+    "role": "system",
+    "content": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file."
+  },
+  {
+    "role": "user",
+    "content": "You are taking a written university \"Network Security\" exam.\n\n# Topic: TLS (8 points)\n\n# Question A: Key Exchange Mechanism Analysis\n\n## Question A.1 (1 point)\n\nBriefly explain the principle to achieve perfect forward secrecy (PFS) for TLS connections.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Perfect forward secrecy (PFS) in TLS is achieved by using **ephemeral key exchange**, typically DHE or ECDHE (and in TLS 1.3, ephemeral Diffie\u2013Hellman by default unless a pre-shared key is used). For each connection, both parties generate fresh temporary Diffie\u2013Hellman key pairs and derive a unique shared secret from them. The server\u2019s long-term private key is used only to authenticate the handshake, e.g. by signing the transcript; it is not used to encrypt or derive the session keys.\n\nAfter the handshake, the ephemeral private keys and shared secret are deleted, and session keys are derived from the ephemeral secret via the TLS PRF/HKDF. Therefore, if the server\u2019s long-term private key is compromised later, an attacker cannot decrypt previously recorded TLS sessions, because recovering those session keys would require the deleted per-connection ephemeral secrets."
+  },
+  {
+    "role": "user",
+    "content": "## Question A.2 (1 point)\n\nBriefly explain the main difference in key exchange mechanism metrics between RSA and DH based key exchange.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.2.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "The main difference is that **RSA-based key exchange is key transport**, while **DH-based key exchange is key agreement**.\n\n- In TLS RSA key exchange, the client generates the premaster secret and encrypts it with the server\u2019s long-term RSA public key. The server decrypts it with its long-term private key. Thus the session key is derived from a secret chosen by the client and protected by the server\u2019s RSA key. This requires one RSA public-key encryption on the client and one RSA private-key decryption on the server, but it does **not** provide perfect forward secrecy: compromise of the server\u2019s long-term RSA private key later allows decryption of previously recorded sessions.\n- In DH-based key exchange, both parties contribute to a shared secret via Diffie\u2013Hellman. With ephemeral DH/ECDHE, fresh DH key pairs are generated per connection, so the session key depends on ephemeral secrets rather than only on the server\u2019s long-term key. This provides PFS, at the cost of additional modular exponentiation or elliptic-curve scalar multiplication on both sides and somewhat larger handshake messages/parameters.\n\nSo the key metric difference is: RSA uses one-sided secret transport under a long-term key and lacks PFS, whereas DH uses two-sided key agreement and, when ephemeral, achieves PFS with higher per-handshake computation and message overhead."
+  },
+  {
+    "role": "user",
+    "content": "# Question B: TLS System Improvements\n\n## Question B.1 (1 point)\n\nBriefly explain the idea behind certificate pinning.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Certificate pinning is a client-side mechanism in which a client associates a particular server (e.g. a hostname) with a specific expected certificate, public key, or issuing CA/public-key set, rather than trusting any certificate that chains to a trusted root CA. During TLS certificate validation, the client checks both ordinary chain validation and that the server\u2019s certificate or public key matches the pinned value. If an attacker presents a different certificate\u2014even one validly issued by a compromised or misbehaving CA\u2014the connection is rejected, because it does not match the pin.\n\nThe security benefit is that pinning narrows the trust set for that server and mitigates man-in-the-middle attacks involving mis-issued certificates. The cost is operational rigidity: certificates or keys must be rotated according to the pinning policy, and a lost or mismatched pin can cause denial of service, so pins are often backup keys or hashes rather than a single leaf certificate."
+  }
+]

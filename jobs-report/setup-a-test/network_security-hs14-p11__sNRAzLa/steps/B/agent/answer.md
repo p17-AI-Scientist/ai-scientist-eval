@@ -1,0 +1,7 @@
+## Offensive use
+
+The BND could use a purchased zero-day vulnerability to conduct **covert cyber intelligence operations against foreign targets**. Because the vulnerability is unknown to the public, the target has had no opportunity to patch it, and standard signature-based defenses are unlikely to detect the corresponding exploit. The BND could use it to gain initial access to a foreign network or device, deploy an implant, maintain persistence, and exfiltrate intelligence. The offensive value comes from the **window of opportunity** before the vulnerability is discovered or patched: the BND can exploit it with a relatively low risk of detection and with high confidence that the target system is vulnerable.
+
+## Defensive use
+
+The BND could use the same vulnerability information **defensively to protect its own networks and German government systems**. Knowing about an unpublished vulnerability allows the BND to assess whether its own software or hardware is affected, apply mitigations before a patch exists, monitor for exploitation attempts, and develop detection rules or threat-hunting signatures. It can also use the knowledge to harden critical systems and to warn affected manufacturers or government partners so that fixes can be developed. The defensive value comes from **reducing the BND’s own exposure** during the period in which the public and most defenders are unaware of the vulnerability.

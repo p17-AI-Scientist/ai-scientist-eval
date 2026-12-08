@@ -1,0 +1,1 @@
+We need answer F. Need final prediction function AdaBoost binary. h_m(x) in {-1,+1} typically. Final H(x)=sign(sum alpha_m h_m(x)). Need mention if classes 0/1 threshold. Rigorous. Only file content.

@@ -1,0 +1,13 @@
+We need answer D.2. Need explain relationship between security of textbook RSA and integer factorization. Need rigorous. Need address: Given factorization N=pq, can compute phi and d, break. Conversely, does breaking RSA imply factoring? Not known in general; for textbook RSA, key recovery (computing d from (N,e)) is equivalent to factoring (for standard e? Actually computing d given N,e is polynomial-time equivalent to factoring N? There is result: given d, can factor N probabilistically. Conversely factorization gives d. But breaking encryption (recovering M from C) not known equivalent to factoring; may be easier. Need discuss textbook RSA deterministic and malleable, not IND-CCA; also many attacks. Need answer likely: Security relies on hardness of factoring: if factor N then break; but RSA problem (inverting) not known equivalent to factoring. Textbook RSA has additional weaknesses (deterministic, multiplicative, small message, common modulus, etc.). Need be precise.
+
+Question: "Explain the relationship between the security of this scheme and the integer factorisation problem." 2 points. Need concise but rigorous. Could say:
+
+- The key generation chooses N=pq; knowing p,q allows compute phi=(p-1)(q-1), then d=e^{-1} mod phi, decrypt any ciphertext. Thus any factoring algorithm yields a total break; so security requires factoring to be hard.
+
+- Conversely, it is not known whether breaking textbook RSA (e.g., inverting C=M^e mod N for random M) is equivalent to factoring. The RSA assumption posits that inversion is hard for random M, but this is a stronger/different assumption than factoring. If an adversary can recover d from (N,e), then can factor N (probabilistic polynomial time), so key recovery is equivalent to factoring (up to probabilistic reductions) for valid RSA keys; but message recovery may not imply factoring.
+
+- Textbook RSA security as PKE is inadequate beyond one-wayness: deterministic, no randomization, malleable (C1*C2 encrypts M1*M2), so not IND-CPA/CCA. Also for small e and small M, M^e<N so C=M^e over integers and root extraction. Thus practical schemes use padding/OAEP; security based on RSA assumption / factoring but need proper schemes.
+
+Need perhaps mention that if N can be factored, decryption key can be computed and scheme completely broken. If RSA problem hard, encryption one-way. But factoring not known necessary; there could be RSA break without factoring. Also "security of this scheme" vague; explain relationship.
+
+Need produce Markdown only. Final. Ensure exact file content. No extra.

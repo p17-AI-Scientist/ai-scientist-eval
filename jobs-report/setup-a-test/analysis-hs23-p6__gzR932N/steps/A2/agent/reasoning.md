@@ -1,0 +1,1 @@
+We need answer A2 only. Need Jacobian matrix of f(x,y)=e^{sin x + y^2}. Need rigorous concise. Compute partials. f_x = f cos x. f_y = f * 2y. Jacobian as 1x2 matrix (cos x e^{...}, 2y e^{...}). Need include for all. Prepare markdown. Ensure exact answer file content.

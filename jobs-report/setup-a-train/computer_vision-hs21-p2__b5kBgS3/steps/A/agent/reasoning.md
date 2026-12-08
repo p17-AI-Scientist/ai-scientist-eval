@@ -1,0 +1,1 @@
+We need answer only content of A.md. Need solve. Need be careful dimensions conventions. Linear layer input 10 output 5: o = W i + b, W 5x10, b 5. trainable = 50+5=55. Maybe include if row vector alternative. Need rigorous. Final should be Markdown answer. No extra.

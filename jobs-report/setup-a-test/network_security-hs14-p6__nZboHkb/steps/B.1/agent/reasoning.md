@@ -1,0 +1,1 @@
+We need answer only file content. B.1 explain certificate pinning. Need rigorous brief. Markdown. Should mention associate host/service with specific cert/public key/CA, stored in app, reject others even if valid chain. Mitigates CA compromise/misissuance/MITM. Tradeoffs rotation, backup pins, HPKP deprecated maybe not needed. Since exam concise 1 point. Need exact content.

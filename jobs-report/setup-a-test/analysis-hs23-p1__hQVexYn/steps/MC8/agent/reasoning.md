@@ -1,0 +1,3 @@
+We need answer MC8. Need compute integral. Need final JSON only. Let's solve carefully.
+
+Integral I = ∫_{y=0}^1 ∫_{x=y^4}^1 y^3 e^{x^2} dx dy. Region: 0≤y≤1, y^4 ≤ x ≤1. Equivalent x from 0 to1, y? y^4 ≤ x => y ≤ x^{1/4} (since y≥0). So 0≤y≤ x^{1/4}, x∈[0,1]. Then I = ∫_{x=0}^1 ∫_{y=0}^{x^{1/4}} y^3 e^{x^2} dy dx = ∫_0^1 e^{x^2} [y^4/4]_0^{x^{1/4}} dx = ∫_0^1 e^{x^2} ( (x^{1/4})^4 /4 ) dx = ∫_0^1 e^{x^2} (x/4) dx = (1/4) ∫_0^1 x e^{x^2} dx. Let u=x^2, du=2x dx => x dx=du/2. = (1/4)*(1/2)(e-1)= (e-1)/8. Option C. Final JSON.

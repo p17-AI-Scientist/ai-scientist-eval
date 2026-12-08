@@ -1,0 +1,1 @@
+We need answer. Need know: value iteration converges for finite MDP with gamma<1. So statement exists MDP where VI does not converge is false. Need output JSON exact.

@@ -1,0 +1,26 @@
+We need answer only content for B.md? The prompt says entire exam? User pasted Problem 3 context, then Question A and answer given. Now asks Question B. We must reply only exact content of answer file for B? They say "Write your complete answer to /app/answers/B.md in Markdown... Only this file is graded." In this interface, we should output the content that would be saved as B.md. Need answer B rigorously.
+
+Need define IND-CCA security game, (q_d,t,epsilon)-secure, explain practical importance. Need consider public-key encryption, CCA. Define game between challenger/adversary. Need mention decryption oracle, challenge ciphertext restriction, phases. Need define advantage. Need define (q_d,t,epsilon)-secure: for all adversaries running in time t, making at most q_d decryption queries, success probability? Usually advantage <= epsilon or probability <= 1/2+epsilon. Need be precise. They ask "taking care to define what it means for a scheme to be (q_d, t, epsilon)-secure according to this notion." We should present both advantage and success. Define experiment. Need maybe include "IND-CCA" with multiple messages? Standard IND-CCA game:
+
+1. Given security parameter λ, challenger runs KGen -> (pk, sk), gives pk to adversary.
+2. Adversary may query decryption oracle Dec(sk, ·) adaptively.
+3. At some point adversary outputs two equal-length messages m0,m1.
+4. Challenger samples b ← {0,1}, c* ← Enc(pk, m_b), gives c*.
+5. Adversary continues to make decryption queries, except it may not query c*. (Often also disallow any ciphertext that decrypts to challenge? Standard is not query c*; for non-malleable variants more; CCA definition typically only c*).
+6. Adversary outputs b'. Wins if b'=b.
+
+Advantage: Adv^{ind-cca}_{A,PKE}(λ) = |Pr[b'=1 | b=0] - Pr[b'=1 | b=1]|? Or 2*Pr[win]-1. Need pick. Define advantage = |Pr[Exp=1|b=1] - Pr[Exp=1|b=0]|. Equivalent to 2 Pr[win]-1. If event b'=b. Let's be clear.
+
+(q_d,t,ε)-secure: For every adversary A that runs in time at most t (or t(λ)) and makes at most q_d decryption queries, advantage <= ε (or probability of winning <= 1/2 + ε). Need mention q_d and t maybe functions of λ. Could say for all λ (or for sufficiently large λ), Adv <= ε. Since exam maybe they want "if every adversary with resources q_d,t has advantage at most ε". Include both.
+
+Need explain importance in practice: CCA captures active attackers who can submit ciphertexts to decryption oracle (e.g., server decrypting modified messages, error messages, timing, protocol interactions). Chosen-ciphertext attacks model real-world systems where attacker can get decryptions of arbitrary ciphertexts except challenge, e.g., padding oracle attacks on RSA PKCS#1 v1.5, Bleichenbacher. IND-CCA ensures confidentiality even under such active influence; prevents revealing plaintext via malleability or error behavior. Without CCA, textbook RSA is malleable and vulnerable; encryption alone not enough. Also chosen-ciphertext security is needed for secure composition in higher-level protocols.
+
+Need answer in Markdown. Only content. Since desired oververbosity 5, concise but rigorous. Need ensure final only B.md content, no extra. Could include LaTeX.
+
+Let's craft final as Markdown answer. Need maybe mention "public key encryption" and "decryption oracle" with stateful adversary. Define message length equal. Define "not query c*" and "any ciphertext c*" maybe also not query c* before challenge? Before challenge no c* known. After challenge restriction. Some definitions disallow querying c* only; if scheme is perfectly correct, querying any c that decrypts to same m_b could leak? Actually if adversary gets challenge c*, it can derive c' that decrypts to m_b if malleable; the restriction often is only c* not any ciphertext decrypting to m_b. In some definitions for CCA, decryption oracle cannot be queried on c*, but may query other c. If c decrypts to m_b, that could reveal m_b but only if it knows relation? Standard. Some variants disallow any ciphertext c that decrypts to m_b? Let's recall standard IND-CCA: after receiving challenge ciphertext c*, adversary may not query decryption oracle on c*. It can query other ciphertexts. That's standard. We'll state.
+
+Need define t: running time of A including all oracle queries? Usually t is runtime. Could mention "counted with oracle access" or "in the random-access machine model; t bounds total running time including interaction." Need exact enough.
+
+Let's produce final with sections: Security game, Advantage/security definition, Practical importance. Ensure (q_d,t,ε)-secure: For all probabilistic polynomial-time A with at most q_d decryption queries and running time at most t, advantage ≤ ε. But if t is polynomial in λ, q_d polynomial, ε negligible? The tuple may not require polynomial? They ask (q_d,t,epsilon)-secure. We'll phrase: A is (q_d,t,ε)-secure if for every adversary A running in time ≤ t and making ≤ q_d decryption queries, Adv ≤ ε. In asymptotic setting, secure if for every polynomial q_d,t there is negligible ε etc. Could include.
+
+Need answer file content exactly. Do not mention "Here is". final only markdown.

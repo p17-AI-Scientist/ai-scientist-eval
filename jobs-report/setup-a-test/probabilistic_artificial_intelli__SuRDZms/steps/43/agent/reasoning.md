@@ -1,0 +1,1 @@
+We need answer. Need determine true/false. Statement: Any constant baseline b will always reduce variance. False. Baseline reduces variance for optimal baseline, but not any constant; can increase variance, e.g. bad baseline. Need output JSON exact.

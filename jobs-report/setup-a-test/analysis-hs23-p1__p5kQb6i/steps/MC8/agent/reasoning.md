@@ -1,0 +1,1 @@
+We need answer MC8 only? Need final exact JSON. Need solve. Integral 0 to1 ∫_{y^4}^1 y^3 e^{x^2} dx dy. Swap: region 0≤y≤1, y^4≤x≤1. y from 0 to x^{1/4}. Integral ∫_{x=0}^1 e^{x^2} ∫_{y=0}^{x^{1/4}} y^3 dy dx = ∫ e^{x^2} (1/4)(x^{1/4})^4 dx = 1/4 ∫_0^1 x e^{x^2} dx = 1/4 * (e-1)/2 = (e-1)/8. C. final JSON only.

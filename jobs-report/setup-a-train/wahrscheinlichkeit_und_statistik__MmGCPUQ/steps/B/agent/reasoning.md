@@ -1,0 +1,1 @@
+We need answer B only. Need write Markdown. Need rigorous. Need consider exponential memoryless. Given Y>20, probability survives additional 10 = P(Y>30 | Y>20). Compute = e^{-λ30}/e^{-λ20}=e^{-λ10}=0.95^10? Wait λ=-log .95, e^{-λ*10}=e^{10 log .95}=.95^10. Same as A. Need note due memorylessness. Provide exact and numeric. Ensure answer file content only.

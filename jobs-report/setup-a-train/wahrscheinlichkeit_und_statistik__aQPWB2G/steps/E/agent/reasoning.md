@@ -1,0 +1,3 @@
+We need answer E. Memoryless property: exponential distribution for continuous. Poisson? For Poisson counting process interarrival times exponential, but Poisson distribution itself? Statement P[X>t+s | X>s]=P[X>t] for Poisson random variable? For nonnegative integer, if X~Poi(lambda), conditional on X>s with s maybe integer, P[X>t+s | X>s] = P[X>t]? Let's check. Poisson has memoryless only for geometric, not Poisson. For Poisson: P(X>t+s|X>s)=P(X>t+s)/P(X>s) not equal P(X>t) generally. Exponential yes. Option 3 correct.
+
+Need output exact file content? Since they ask answer to file. We reply JSON only.

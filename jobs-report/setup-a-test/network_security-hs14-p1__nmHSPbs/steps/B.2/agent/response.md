@@ -1,0 +1,3 @@
+Post-disclosure risk is the time between **disclosure** and **patch installed**.
+
+Reasoning: The vulnerability lifecycle distinguishes the moment a vulnerability becomes publicly known (**disclosure**) from the moment the fix is actually applied to the affected system (**patch installed**). After disclosure, the vulnerability is known to potential attackers, so the system remains at risk until the patch is installed. The availability of a patch does not by itself remove the risk, because an uninstalled patch leaves the system vulnerable. Therefore, the post-disclosure risk window runs from disclosure until patch installation.

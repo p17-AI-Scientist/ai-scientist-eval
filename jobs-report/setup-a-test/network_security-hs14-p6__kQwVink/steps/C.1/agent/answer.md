@@ -1,0 +1,8 @@
+Typing `https://www.x.com` starts a TLS connection immediately. The browser performs the TLS handshake and validates the server certificate for `www.x.com` before sending any HTTP request or credentials. An active network attacker can block the connection, but cannot read or modify the HTTP request unless they can present a certificate that the browser accepts for `www.x.com` (i.e. unless TLS is broken or a trusted CA is compromised/misused). Thus the login page and credentials are protected from the first byte.
+
+Typing `http://www.x.com` starts with a plaintext HTTP request. Even though the legitimate server is configured to redirect immediately to `https://www.x.com`, that initial request and the redirect response are not protected by TLS. A man-in-the-middle attacker on the network path can intercept the HTTP request and either:
+
+- return a forged HTTP page or redirect the user to an attacker-controlled site that looks like the bank login page, or
+- perform an **SSL-stripping** attack: the attacker keeps the victim’s browser on HTTP (or rewrites HTTPS links/redirects to HTTP) while proxying HTTPS to the real server, so the victim enters credentials over an unprotected connection that the attacker can read.
+
+So there is a real difference: direct `https://` avoids the insecure initial plaintext exchange and therefore prevents this class of interception/phishing/stripping attack, assuming the browser correctly validates TLS. The `http://` URL is vulnerable before the redirect occurs. If the site uses HSTS (especially preloaded HSTS), the browser may upgrade `http://` to HTTPS before sending the request, which closes this gap; without HSTS, the first HTTP request is exposed.

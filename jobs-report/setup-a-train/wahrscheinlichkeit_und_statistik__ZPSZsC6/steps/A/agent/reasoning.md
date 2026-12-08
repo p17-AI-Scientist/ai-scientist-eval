@@ -1,0 +1,3 @@
+We need answer only content for A.md. Need solve in German likely. Need rigorous. Compute density of maximum of 3 iid uniform [0,1]. CDF F_M(x)=P(M<=x)=x^3 for x in [0,1], 0 below,1 above. Density f_M(x)=3x^2 for x in [0,1], 0 otherwise. Need include reasoning. Exact file content only. Since requested Markdown. Need maybe specify edge values irrelevant. Let's craft with complete derivation.
+
+Need not mention other questions. Answer in German. Use formulas. Final only content.

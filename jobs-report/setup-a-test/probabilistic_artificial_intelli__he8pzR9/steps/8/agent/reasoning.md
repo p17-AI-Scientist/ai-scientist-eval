@@ -1,0 +1,1 @@
+We need answer. Need reason. Model y=wx+ε, ε Gaussian mean μ>0 std1. For w>0, y=wx+ε. Likelihood p(y|x,w)=normal density of ε=y-wx with mean μ. It is positive for all finite y because Gaussian support all real. Even if y<0, density positive (though small), not zero. Statement says any y<0 has likelihood zero for all w>0. False. Need output JSON exact.

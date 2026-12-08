@@ -1,0 +1,1 @@
+We need answer exact JSON. Need determine linear kernel plot. Figure: A smooth RBF likely. B piecewise linear? C straight linear mean with uncertainty widening? D periodic cosine. Linear kernel k=l x x' yields functions linear in x, posterior mean linear, confidence bands? C clearly line negative slope. So option C. Need output JSON only.

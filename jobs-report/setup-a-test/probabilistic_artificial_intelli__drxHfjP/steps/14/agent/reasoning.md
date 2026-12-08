@@ -1,0 +1,1 @@
+We need answer. Need evaluate. GP zero mean, f(x) variance k(x,x)=σ_p^2 exp(0)=σ_p^2. E[f(x)^2]=Var=σ_p^2, increases for all x. True A. Need exact JSON.

@@ -1,0 +1,1 @@
+We need answer A2 only. Need provide Jacobian matrix f(x,y)=e^{sin x + y^2}. Partial derivatives. f_x = cos x e^{...}; f_y = 2y e^{...}. Jacobian as row 1x2 for scalar function. Need rigorous reasoning. Since user says reply only exact content answer file. Need produce Markdown. Ensure no extraneous. Use notation Df(x,y). Compute chain rule. final.

@@ -1,0 +1,3 @@
+We need answer final only. Need solve A5. Integral over spherical shell 1 <= r^2 <=2 of 1/r^2. Use spherical coordinates: dV = rho^2 sin theta drho dtheta dphi. integrand 1/rho^2 -> sin theta drho dtheta dphi. rho from 1 to sqrt2, theta 0 pi, phi 0 2pi. integral = (sqrt2-1)* (integral sin theta dtheta=2)* (2pi)=4pi(sqrt2-1). Check variable radius notation. r^2 between1 and2 => r in [1,sqrt2]. Yes.
+
+Need provide rigorous. Only exact content answer file. Could include markdown. Final must be answer.

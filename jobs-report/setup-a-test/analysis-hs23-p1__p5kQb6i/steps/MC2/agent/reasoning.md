@@ -1,0 +1,1 @@
+We need answer MC2 only. Need exact JSON. Statement: existence of all directional derivatives implies differentiable? False in multivariable. Need label B. Reply only content.

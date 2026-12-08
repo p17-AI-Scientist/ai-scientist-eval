@@ -1,0 +1,33 @@
+[
+  {
+    "role": "system",
+    "content": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file."
+  },
+  {
+    "role": "user",
+    "content": "You are taking a written university \"Computer Vision\" exam.\n\n# Topic: Stereo / MVS (10 points)\n\n## Question A (2 points)\n\nFor stereo, what are the problems when the baseline is too large or too small respectively?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "\n\n### When the Baseline is Too Small\n\nThe depth $Z$ of a 3D point observed in a calibrated stereo pair is computed via triangulation as:\n$$Z = \\frac{fB}{d}$$\nwhere $f$ is the focal length, $B$ is the baseline, and $d$ is the measured disparity. Disparity is quantized to integer pixels and corrupted by sensor/algorithmic noise ($\\Delta d \\geq 1$). The depth uncertainty is obtained by differentiating with respect to $d$:\n$$\\Delta Z \\approx \\left| \\frac{\\partial Z}{\\partial d} \\right| \\Delta d = \\frac{fB}{d^2} \\Delta d.$$\nSubstituting $d = fB/Z$ yields the explicit depth error dependence:\n$$\\Delta Z \\approx \\frac{Z^2}{fB} \\Delta d.$$\nFrom this relation, when $B$ is too small:\n- **Amplified Depth Noise:** Disparity $d$ becomes very small, causing the relative quantization error $\\Delta d/d$ to dominate. The absolute depth uncertainty $\\Delta Z$ grows inversely with $B$ and quadratically with range $Z$, severely degrading depth accuracy at medium to long distances.\n- **Poor Depth Resolution:** Fine depth variations may fall below the disparity resolution limit ($\\sim 1$ pixel), making it impossible to distinguish depth discontinuities or reconstruct thin structures.\n- **Weak Triangulation Geometry:** The intersection angle of the two projection rays becomes too shallow, leading to an ill-conditioned triangulation problem where small image measurement errors translate to large 3D errors.\n\n### When the Baseline is Too Large\n\nWhile a larger baseline reduces $\\Delta Z$ theoretically, it introduces severe geometric and algorithmic limitations:\n- **Severe Occlusions:** Large parallax causes significant portions of the scene to be visible in one camera but occluded in the other. This violates the one-to-one correspondence assumption fundamental to stereo matching, creating large unmatched regions and false depth estimates at occlusion boundaries.\n- **Reduced Field-of-View Overlap:** As $B$ increases, the overlapping region between the two images shrinks. Beyond a critical baseline, little to no common scene area remains, making stereo reconstruction impossible for most of the view.\n- **Excessive Disparity Range:** Disparity scales linearly with $B$. Very large disparities exceed practical search window bounds, drastically increase computational complexity, and violate the small-baseline approximations (e.g., planar patch projection, epipolar line alignment) used in most block-matching and global optimization algorithms.\n- **Photometric and Viewpoint Inconsistency:** Large baseline pairs observe the scene from significantly different viewpoints, exacerbating lighting changes, specular reflections, shadows, and surface reflectance variations. These violate photometric consistency assumptions (e.g., SAD, NCC, mutual information), increasing matching ambiguities and false positives.\n\n### Summary\nThe baseline $B$ must be chosen as a geometric and algorithmic trade-off: sufficiently large to provide disparity above the sensor's noise floor for the target depth range, yet small enough to maintain adequate image overlap, minimize occlusions, and satisfy the geometric/photometric assumptions of the chosen matching pipeline."
+  },
+  {
+    "role": "user",
+    "content": [
+      {
+        "type": "text",
+        "text": "## Question B (2 points)\n\nWrite down the relationship between $\\Delta d$ (change of disparity $d$) and $\\Delta Z$ (change of depth $Z$) for the standard stereo setup shown in Fig. 1.\nHint: take the derivative of disparity with respect to the depth $\\frac{\\partial d}{\\partial Z}$.\n\nFigures: `/app/images/step-B-1.png`\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+      },
+      {
+        "type": "image_url",
+        "image_url": {
+          "url": "/app/images/step-B-1.png"
+        }
+      }
+    ]
+  },
+  {
+    "role": "assistant",
+    "content": "\n\n### Derivation of the Relationship between $\\Delta d$ and $\\Delta Z$\n\n**1. Fundamental Stereo Equation**\nBased on the geometry shown in Figure 1, the projection of a 3D point onto the image planes forms similar triangles. The ratio of the disparity $d$ to the focal length $f$ is equal to the ratio of the baseline $B$ to the depth $Z$. This yields the standard stereo triangulation equation:\n$$ \\frac{d}{f} = \\frac{B}{Z} \\implies d = \\frac{fB}{Z} $$\nwhere:\n*   $d$ is the disparity,\n*   $f$ is the focal length,\n*   $B$ is the baseline,\n*   $Z$ is the depth.\n\n**2. Differentiation**\nTo find the relationship between small changes in disparity ($\\Delta d$) and depth ($\\Delta Z$), we differentiate $d$ with respect to $Z$ as hinted:\n$$ \\frac{\\partial d}{\\partial Z} = \\frac{\\partial}{\\partial Z} \\left( \\frac{fB}{Z} \\right) = \\frac{\\partial}{\\partial Z} (fB \\cdot Z^{-1}) $$\n$$ \\frac{\\partial d}{\\partial Z} = -fB \\cdot Z^{-2} = -\\frac{fB}{Z^2} $$\n\n**3. Final Relationship**\nUsing the total differential approximation for small variations, the relationship is:\n$$ \\Delta d \\approx \\frac{\\partial d}{\\partial Z} \\Delta Z $$\n\nSubstituting the derivative derived above:\n$$ \\Delta d \\approx -\\frac{fB}{Z^2} \\Delta Z $$\n\nThis equation shows that for a fixed depth $Z$ and camera parameters, a change in depth $\\Delta Z$ results in a change in disparity $\\Delta d$ that is inversely proportional to the square of the depth. Conversely, a fixed disparity measurement error $\\Delta d$ leads to a depth error $\\Delta Z$ that grows quadratically with depth:\n$$ \\Delta Z \\approx -\\frac{Z^2}{fB} \\Delta d $$"
+  }
+]

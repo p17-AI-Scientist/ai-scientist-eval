@@ -1,0 +1,1 @@
+We need answer. Need compute gradient L = ||y - Xw||^2 = y^T y -2 y^T Xw + w^T X^T X w. Gradient wrt w = -2 X^T y + 2 X^T X w = 2X^T X w - 2X^T y. Option H. Need exact JSON content.

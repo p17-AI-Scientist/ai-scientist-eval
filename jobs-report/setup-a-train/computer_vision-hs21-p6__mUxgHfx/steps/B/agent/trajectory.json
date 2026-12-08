@@ -1,0 +1,56 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "computer_vision-hs21-p6__mUxgHfx",
+  "agent": {
+    "name": "bare-llm",
+    "version": "0.4.0",
+    "model_name": "swissai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "source": "system",
+      "message": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 2,
+      "source": "user",
+      "message": "You are taking a written university \"Computer Vision\" exam.\n\n# Topic: Tracking (20 points)\n\n## Question A (5 points)\n\nWhat are the two main problems with tracking a point with the energy term $E(h) = [I_0(x+h) - I_1(x)]^2$ (2 pts.)? Describe the scenario when each problem occurs (1 pt each). What is the characteristic of a good point to track (1 pt)?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/A.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 3,
+      "source": "agent",
+      "message": "For a candidate displacement \\(h\\), the tracker minimizes\n\n\\[\nE(h)=\\left[I_0(x+h)-I_1(x)\\right]^2\n\\]\n\n(usually summed over a small local window around \\(x\\)).\n\n1. **Aperture problem / ambiguous displacement.**  \n   The energy may be unchanged, or nearly unchanged, for many values of \\(h\\). This happens when the local image patch has only one-dimensional structure, e.g. the point lies on a straight edge: motion parallel to the edge produces no intensity change, so only the motion component normal to the edge can be recovered. It also happens in nearly flat regions, where any displacement gives almost the same intensity.\n\n2. **Non-convexity and local minima, especially for large displacements.**  \n   The squared-difference cost is generally not convex, so local minimization/gradient descent can get stuck in a wrong local minimum rather than finding the true displacement. This occurs when the point moves farther than the scale of the local texture between frames, when the initial guess is poor, or when the texture is repetitive. A related failure is violation of brightness constancy, e.g. from illumination changes or occlusion, which can also make the minimum correspond to the wrong location.\n\nA **good point to track** has strong, distinctive intensity variation in at least two independent directions: it is a corner/blob rather than a straight edge or a flat region. Equivalently, the local structure tensor should have two large eigenvalues, especially a large smallest eigenvalue, so that the displacement is well constrained and the match is unambiguous.",
+      "is_copied_context": true
+    },
+    {
+      "step_id": 4,
+      "source": "user",
+      "message": "## Question B (2 points)\n\nTo track an object that might change its appearance over time, we could learn the appearance model online. However, this method could gradually change the target object that we are tracking. How can we prevent the model from tracking the wrong object?\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-08T06:19:27.583667+00:00",
+      "source": "agent",
+      "model_name": "swissai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "message": "The danger is **template drift**: if the online appearance model is updated at every frame, any localization error, occlusion, background pixel, or lighting change can be absorbed into the model. Over time the model may match a nearby background object or an occluder better than the original target.\n\nTo prevent this, the appearance model should not be updated blindly. Useful safeguards include:\n\n- **Update only under high confidence.** Accept a new appearance sample only if the tracking score is high and the match is unambiguous, e.g. high normalized correlation, low photometric residual, good feature support, and agreement between multiple cues. Otherwise keep the previous model.\n- **Use a conservative learning rate.** Update slowly, e.g.\n  \\[\n  M_{t+1}=(1-\\alpha)M_t+\\alpha M_t^{\\text{obs}},\n  \\qquad 0<\\alpha\\ll 1,\n  \\]\n  and possibly decay \\(\\alpha\\) over time. This limits the influence of any single bad frame.\n- **Anchor the model to the initial appearance.** Keep a fixed initial template or a slowly changing prior and require the online model to remain close to it, e.g. by adding a regularization term\n  \\[\n  \\lambda\\,\\|M_t-M_0\\|^2\n  \\]\n  or by combining a fixed and an adaptive model.\n- **Use multiple models or experts.** Maintain several appearance templates with different update rates or feature types and require consensus; if one model drifts, the others can correct it.\n- **Include background/negative information.** Train or verify the model against nearby background patches so that an occluder or background object is not accepted as the target.\n- **Detect occlusion and outliers.** If the residual or matching score suddenly degrades, suspend updating and rely on motion prediction until the target reappears.\n- **Re-detect and verify globally.** Periodically run a detector or global search for the original target and reset the tracker if the adaptive model has drifted too far.\n- **Limit the search region and use motion consistency.** Constrain the new location by predicted motion and spatial proximity, so the tracker does not jump to a visually similar but wrong object.\n\nIn short, online adaptation should be **gated by confidence, regularized toward a stable prior, and periodically verified or reset**. This prevents positive feedback in which a small tracking error corrupts the appearance model and causes the model to follow the wrong object.",
+      "reasoning_content": "We need answer B only? The prompt includes previous A and now B. They ask write complete answer to /app/answers/B.md. We need reply exact content of answer file. Need answer in Markdown. Need rigorous reasoning. Explain online appearance model drift prevention: conservative update, combine fixed/general prior with adaptive, update only high-confidence detections/tracked samples, use validation/verification, temporal smoothing, multiple models/experts, re-detection/global search, bounding box constraints, occlusion detection, negative examples, regularization to initial model, learning rate decay, drift detection and reset, semi-supervised. Need concise but rigorous.\n\nWe need only content no extra. Let's craft exam answer. Include notion template drift: online update can absorb background/occluder if update includes errors. Prevent via: only update when confident matching (high NCC/score, low ambiguity), verify by re-detecting object with detector or global search, use fixed initial model as anchor with regularization/ensemble, use multiple appearance models and consensus, control learning rate/decay, update parts rather than entire model, reject outliers (robust loss), maintain negative/background model, handle occlusion with visibility mask, periodic reset/rollback.\n\nNeed maybe discuss \"wrong object\" gradual change: positive-only adaptation. Include both model update and localization. \"Drift\" prevention. Rigorous. Desired oververbosity 5. Provide answer maybe 300-500 words. The exam 2 points, concise. Final only Markdown.\n\nNeed ensure no mention tools. Done.",
+      "metrics": {
+        "prompt_tokens": 656,
+        "completion_tokens": 814,
+        "cached_tokens": 192,
+        "cost_usd": 0.0
+      },
+      "llm_call_count": 1
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 656,
+    "total_completion_tokens": 814,
+    "total_cached_tokens": 192,
+    "total_cost_usd": 0.0,
+    "total_steps": 5
+  }
+}

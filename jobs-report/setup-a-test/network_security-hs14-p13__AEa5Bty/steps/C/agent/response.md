@@ -1,0 +1,9 @@
+
+
+### Strategy: Global Traffic Correlation (Timing Analysis)
+
+**Explanation and Reasoning:**
+1. **Observation at the Destination:** Since Eve controls `www.bob.example.com`, she has direct visibility into the TLS session initiated by the pseudonym "Anne". Even though the TLS layer encrypts the payload (including the authentication data), Eve can still observe and record the exact timestamps, packet sizes, and traffic flow characteristics of the connection.
+2. **Metadata Exposure in Onion Routing:** The TOR network provides strong payload confidentiality and path obfuscation by routing traffic through a series of relays and encrypting it in layers. However, it is vulnerable to end-to-end timing analysis. The network cannot completely eliminate the timing and volume patterns of the traffic entering the network, as the initial traffic flow from Alice's device to her Internet Service Provider (ISP) is still externally observable.
+3. **Correlation Attack:** To deanonymize Alice, Eve can perform a global traffic correlation attack. She would monitor the internet traffic near Alice's suspected location (e.g., at her ISP's network edge) and look for a traffic flow that matches the timing and size of the packets she saw arriving at her compromised server. 
+4. **Identity Revelation:** Because Alice initiates the connection, her real IP address is transmitted in the IP headers to her ISP at the exact moment she establishes the TOR circuit. By matching the start time and packet size distribution of the entry traffic (Alice's IP) with the exit traffic (the TLS session "Anne"), Eve can statistically link the pseudonym back to Alice's real IP address and, subsequently, to her real-world identity.

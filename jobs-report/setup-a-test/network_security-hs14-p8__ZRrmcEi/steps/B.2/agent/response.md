@@ -1,0 +1,10 @@
+
+
+### Attack Vector: DHCP Spoofing / Rogue DHCP Server
+
+**Explanation:**
+Clients on a local subnet typically obtain their network configuration, including the IP address of the primary DNS resolver, dynamically via the Dynamic Host Configuration Protocol (DHCP). The standard DHCP protocol (DHCPv4 and DHCPv6 without additional security extensions) operates on a stateless, trust-based model where clients accept configuration offers from any responsive server on the local link, typically prioritizing the fastest valid reply.
+
+An attacker on the same subnetwork can exploit this trust assumption by deploying a rogue DHCP server. When a client broadcasts a `DHCPDISCOVER` or `DHCPREQUEST` message to obtain or renew its IP configuration, the attacker's server intercepts or responds with a crafted `DHCPOFFER` or `DHCPACK` packet. This malicious packet explicitly configures the DNS server option to point to the attacker's own IP address. The attacker can further manipulate the client by sending a `DHCPNAK` to invalidate its current legitimate lease, forcing the client to abort its current configuration and re-broadcast for a new lease, which increases the success probability of the spoofed offer.
+
+Upon accepting the rogue offer, the client's operating system unconditionally updates its local network stack to route all DNS queries to the attacker's machine. This grants the attacker full visibility and manipulation capability over the client's DNS traffic. The attacker can then perform DNS cache poisoning, intercept credentials transmitted in cleartext or via vulnerable TLS, or redirect legitimate service lookups to phishing/malware infrastructure. Mitigating this attack requires DHCP security policies, Layer 2 protection mechanisms (e.g., Dynamic ARP Inspection, DHCP Snooping), or static DNS configuration for critical endpoints.

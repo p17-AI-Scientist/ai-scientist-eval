@@ -1,0 +1,1 @@
+We need answer B. Need compute P[X>Y | X>Z] iid uniform continuous. Symmetry? Events A={X>Y}, C={X>Z}. Need P(A|C)=P(A∩C)/P(C). By symmetry P(C)=1/2. Need P(X>Y and X>Z). For given X=x, probability Y<x and Z<x = x^2, integrate 0 to1 x^2 dx =1/3. Divide by 1/2 =2/3. Option1. Ensure only JSON.

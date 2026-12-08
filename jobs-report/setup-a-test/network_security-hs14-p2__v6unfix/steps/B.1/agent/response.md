@@ -1,0 +1,9 @@
+
+
+A compression bomb (commonly known as a **zip bomb** or **decompression bomb**) is utilized in a **resource exhaustion** attack, specifically classified as an **application-layer DoS** technique.
+
+**Rigorous Explanation:**
+1. **Core Mechanism:** A compression bomb exploits the computational asymmetry between compression and decompression. The attacker generates a highly compressed payload (e.g., a nested ZIP archive or a specially crafted archive format) where the compression ratio is deliberately extreme. A small input file (e.g., a few kilobytes) expands into a massive amount of uncompressed data (e.g., several terabytes) when processed.
+2. **Attack Vector & Resource Consumption:** The attack triggers when a target system attempts to decompress the file. Common vectors include automated file upload processing, email attachment scanning, antivirus malware analysis, or document rendering services. The decompression algorithm must allocate contiguous blocks of system RAM and dedicate significant CPU cycles to reconstruct the uncompressed payload in memory.
+3. **Denial of Service Condition:** Because the expanded payload drastically exceeds the available physical memory and swap space, the process causes immediate memory allocation failures, triggers aggressive paging/swapping, or monopolizes CPU cycles. This starves legitimate services of computational resources, causing the application to hang, crash, or become unresponsive.
+4. **Taxonomy Classification:** In formal DoS classifications, this falls under **application-layer attacks** because it abuses a specific, legitimate software function (decompression/decryption) rather than saturating network bandwidth (volume-based) or exhausting protocol state tables (protocol-based). The resulting impact is explicitly **resource exhaustion** (CPU/Memory).

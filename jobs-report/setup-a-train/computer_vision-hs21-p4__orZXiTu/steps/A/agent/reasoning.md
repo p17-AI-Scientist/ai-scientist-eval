@@ -1,0 +1,9 @@
+We need answer only content file. Need address Question A 2 points. Need explain stereo baseline too large/small problems. Need rigorous. Need likely mention too small: depth precision poor due disparity inverse proportional baseline: Z=fB/d, error dZ/dd=-fB/d^2 = -Z^2/(fB); small B small disparity, noise quantization leads large depth error, ill-conditioned, hard correspondences? Too large: correspondence problem harder due large disparity range, perspective distortion, occlusion, photometric differences, violations of fronto-parallel/window assumptions, repetitive textures ambiguity, out-of-range/disparity search expensive, may exceed overlap/FOV; calibration? Need balance.
+
+Need formulate. Since only file graded. Markdown. Maybe include equations. Need exact answer content. No tools. Let's craft concise but rigorous. Include both.
+
+Need maybe mention baseline too small also small triangulation angle, depth uncertainty; too large large viewpoint change causing occlusions, specular, geometric distortions, matching failures, disparity range, aliasing, calibration sensitivity. Need note tradeoff. Ensure "problems when baseline too large or too small respectively." Good.
+
+Need maybe mention if baseline too small, depth resolution low but matching easier. If too large, depth precision high but matching harder. Also "too large" can cause objects not visible in both images, fewer common FOV, occlusions; disparity search range large; periodic ambiguity; limited overlap; larger violations of brightness constancy. "Too small" precise? The formula with disparity. Let's produce.
+
+No need JSON. Final only answer content.

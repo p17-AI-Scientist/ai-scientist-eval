@@ -1,0 +1,32 @@
+
+
+# TLS 1.3 0-RTT: Benefits, Operation, and Security Weaknesses
+
+## Overview
+Zero Round-Trip Time (0-RTT) is a TLS 1.3 mechanism that allows a client to transmit application-layer data in the very first message of a resumed session (`ClientHello`), eliminating the latency associated with traditional handshake resumption. It is cryptographically bound to the Pre-Shared Key (PSK) mechanism and introduces a dedicated cryptographic key schedule for early data.
+
+## Benefits
+1. **Latency Elimination:** By transmitting data immediately alongside `ClientHello`, 0-RTT removes the 1-RTT penalty required for session resumption in TLS 1.2 and standard 1-RTT resumption in TLS 1.3. This reduces connection setup to a single network round-trip, which is critical for latency-sensitive applications, high-latency mobile networks, and real-time protocols.
+2. **Performance Optimization:** The reduction in handshake round-trips decreases connection establishment time, improves Time to First Byte (TTFB), and reduces server CPU load by avoiding repeated full cryptographic negotiations for stateful sessions.
+3. **Seamless User Experience:** Applications can maintain apparent "always-connected" states, allowing immediate data submission upon app resume or page reload without perceptible network delay, significantly improving perceived responsiveness.
+
+## Operational Mechanism
+0-RTT operates through a tightly integrated cryptographic and stateful protocol exchange:
+1. **PSK Establishment:** A 0-RTT session is only possible if the client previously completed a full handshake with the server and successfully negotiated a PSK identity (typically distributed via a session ticket or explicit PSK extension).
+2. **Cryptographic Bindings & Integrity:** The `ClientHello` includes a `pre_shared_key` extension containing the PSK identity, an obfuscated ticket age, and a `binder` (an HMAC computed over the first flight of handshake messages using a key derived from the PSK). This binder cryptographically binds the client’s intent to resume the session and protects the handshake parameters from modification by an active attacker.
+3. **Early Data Encryption:** The client immediately appends application data to the initial flight. This "early data" is encrypted using traffic keys derived from the PSK via a dedicated key schedule path (`early_exporter_secret` → `early_application_traffic_secret`). These keys are cryptographically distinct from the main handshake and application traffic secrets to prevent cross-protocol confusion and limit the blast radius of key exposure.
+4. **Server Validation & Policy Decision:** Upon receipt, the server validates the PSK, verifies the binder to ensure handshake integrity, and checks that the `ClientHello` matches expected parameters (version, key share, cipher suites). The server then makes a cryptographic and policy decision:
+   - **Accept:** Process the 0-RTT data, respond with `ServerHello` + `Finished`, and establish the main session keys.
+   - **Drop:** Silently discard the 0-RTT data and proceed with a standard handshake.
+   - **Reject:** Terminate the connection with an error alert.
+5. **State Transition:** If accepted, the server confirms session validity via its `Finished` message. The early data keys are securely discarded after the first handshake round, transitioning to the main application traffic keys.
+
+## Security Weaknesses
+Despite its performance benefits, 0-RTT introduces fundamental cryptographic and operational vulnerabilities:
+1. **Inevitable Replay Attacks:** The most severe weakness is the lack of server-side cryptographic acknowledgment before data transmission. Because early data is sent before the server's `Certificate` and `Finished` messages, an active attacker who captures the `ClientHello` + early data can retransmit it to the server. The server will blindly accept, validate the binder, and process the replayed data as fresh. TLS 1.3 explicitly states that 0-RTT provides no replay protection at the protocol layer; mitigation is strictly an application-layer responsibility (e.g., implementing strict idempotency, server-side nonce tracking, or rejecting 0-RTT for state-changing endpoints).
+2. **Pre-Authentication Data Transmission:** The client transmits early data to an unauthenticated server. While the binder protects the `ClientHello` from modification, the server has not yet verified the client's `Finished` message (in mutual authentication scenarios) or fully confirmed its own identity to the client. If PSK validation fails or is bypassed, data could be misdirected or processed by an adversary impersonating the server.
+3. **Key Exposure & Forward Secrecy Nuances:** Early data keys are derived independently and are short-lived, but the data is transmitted before the final handshake confirms the DH/ECDHE key exchange. If the server rejects the PSK or the handshake aborts, 0-RTT data is discarded, but the replay window remains open until the server processes the main handshake. Additionally, if an attacker obtains the PSK (e.g., via server compromise or ticket theft), they can decrypt past 0-RTT data and potentially forge new 0-RTT sessions until the PSK expires.
+4. **Implementation Complexity & Attack Surface:** Servers must implement rigorous access controls, rate limiting, and explicit 0-RTT handling logic. Misconfiguration (e.g., treating 0-RTT data as trusted without idempotency checks) can lead to severe vulnerabilities like double-spending, duplicate message delivery, or authorization bypass. The separation of early data traffic keys from main session keys also increases the complexity of secure memory management, key rotation, and compliance auditing.
+
+## Summary
+TLS 1.3 0-RTT achieves significant latency reduction by cryptographically binding early application data to a previously established PSK, using dedicated key schedules and binder-based integrity checks. However, this performance gain comes at the cost of inevitable replay vulnerability and pre-authentication transmission risks. Secure deployment requires strict application-layer idempotency, careful endpoint classification (e.g., read-only vs. state-changing), and robust server-side validation policies.

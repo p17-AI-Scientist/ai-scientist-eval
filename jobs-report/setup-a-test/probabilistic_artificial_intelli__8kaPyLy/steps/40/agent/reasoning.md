@@ -1,0 +1,3 @@
+We need answer only JSON file content. Need determine true/false. Statement: Every MDP with finitely many states and actions possesses a deterministic optimal policy. Standard result: finite MDP has deterministic stationary optimal policy for total discounted reward, also average reward? The wording "Every MDP" with finite states/actions. Is it always true? For finite MDP, there exists deterministic optimal policy under discounted, maybe for average reward also deterministic stationary optimal? Need consider if actions finite and states finite, under general criteria? In RL, theorem: there exists deterministic optimal policy for finite MDP. However subtle: if no discount and undiscounted episodic? Need likely True. Need output {"selected":"A"}.
+
+Ensure exact JSON only.

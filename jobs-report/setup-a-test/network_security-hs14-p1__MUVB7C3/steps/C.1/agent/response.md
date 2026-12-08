@@ -1,0 +1,3 @@
+An example action to **avoid** risk is to **stop keeping cash on the premises**—for example, by switching to card-only payments and removing the cash register drawer.
+
+**Reasoning:** Risk avoidance means eliminating the risky activity or exposure rather than merely reducing its likelihood or impact. In a flower shop, robbery or theft of cash is a risk driven by the presence of cash on-site. If no cash is kept or accepted, the specific risk of cash theft is removed because the asset that creates the exposure is no longer present. This contrasts with mitigation (e.g., a safe) or transfer (e.g., insurance), which leaves the exposure in place but reduces or shares the consequences.

@@ -1,0 +1,5 @@
+We need answer only content for A.md. Need explain weak vs strong authentication, examples, rigorous. Need fit 2 points maybe concise. Must not mention tools. Final exact file content Markdown. Need define authentication, weak based on knowledge? Strong combines factors, resistant to replay/impersonation, mutual? Need distinguish. Give example each.
+
+Need be careful: "weak authentication" often single-factor password, static, vulnerable to guessing/eavesdropping/replay, no binding. Strong authentication: multi-factor, cryptographic challenge-response, robust against replay and MITM, fresh nonces, secure credential storage. Example weak: username+password over TLS? Strong: smart card + PIN with challenge-response, or FIDO2/WebAuthn. Need rigorous reasoning each claim.
+
+Let's craft final only Markdown. Desired oververbosity 5. Include definitions, comparison table maybe. Need answer exam. Ensure exact content.

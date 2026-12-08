@@ -1,0 +1,30 @@
+[
+  {
+    "role": "system",
+    "content": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file."
+  },
+  {
+    "role": "user",
+    "content": "You are taking a written university \"Network Security\" exam.\n\n# Topic: DNS Security (6 points)\n\n## Question A: Properties of DNSSEC (2 points)\n\nDecide for each statement whether it is true or false. Each correct answer gives 0.5 points. For each incorrect answer 0.5 points are subtracted. No answer gives zero points. This subtask gives at least zero points.\n\n### Items\n\n1) In DNSSEC, confidentiality was a primary design goal.\n2) DNSSEC makes the execution of some DoS attacks easier.\n3) Today, DNS resolvers don't need to perform bailiwick checks any more because of DNSSEC.\n4) When the chain of trust can be verified to a well-known anchor, the corresponding DNS record should be trusted.\n\n## How to submit\n\nFor each item, choose one of: True, False. A correct answer gives 0.5 points, a wrong one -0.5 points, and a blank one 0 points; the total is at least 0 points.\n\nWrite your answers to `/app/answers/A.json` as a JSON object that maps each item label to the choice you pick, in this shape (leave an item out to leave it blank):\n\n```json\n{\"answers\": {\"<label>\": \"<choice>\"}}\n```\n\nOnly this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "{\"answers\":{\"1\":\"False\",\"2\":\"True\",\"3\":\"False\",\"4\":\"True\"}}"
+  },
+  {
+    "role": "user",
+    "content": "# Question B: Attacks on DNS\n\n## Question B.1 (2 points)\n\nFor the convenience of their laptop users, an enterprise allows recursive queries towards their resolver not only from inside the company, but also from the Internet. Give two reasons why this is a security problem for this enterprise and explain.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "1. **It can be abused as a DNS reflector/amplifier for DDoS attacks.**  \n   An open recursive resolver will answer queries from arbitrary Internet hosts. An attacker can send many DNS queries to the enterprise resolver while spoofing the source IP address of a victim. Because recursive resolvers may return much larger responses than the queries\u2014especially for DNSSEC-signed zones or specially chosen records\u2014the victim receives a flood of DNS traffic. Thus the enterprise becomes an unwitting participant in a distributed denial-of-service attack. This can also lead to the enterprise\u2019s resolver or uplink being saturated, blocking service for legitimate internal users, and can cause the enterprise to be blocklisted or face legal/reputational consequences.\n\n2. **It increases the risk of cache poisoning and cache pollution affecting internal users.**  \n   If anyone on the Internet can make the enterprise resolver perform recursive lookups, attackers can force it to resolve attacker-controlled domains and try to insert malicious or misleading records into its cache. If the resolver has a cache-poisoning vulnerability or insufficient bailiwick checking, forged data may later be served to internal clients, redirecting them to attacker sites or corrupting name resolution. Even without a full poisoning exploit, an attacker can flood the cache with irrelevant entries, evicting legitimate records and degrading or denying DNS service for internal users. Restricting recursion to internal clients reduces this attack surface."
+  },
+  {
+    "role": "user",
+    "content": "## Question B.2 (2 points)\n\nHow can clients belonging to the same subnetwork as the attacking host be tricked into using a malicious DNS server? Give one attack vector and explain.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.2.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "A client on the same subnet can be tricked into using a malicious DNS server via **rogue DHCP server / DHCP spoofing**.\n\nDHCP clients initially broadcast a `DHCPDISCOVER` message because they do not yet know a DHCP server. Since DHCP has no built-in authentication of servers, any host on the same broadcast domain can reply with a `DHCPOFFER`. An attacker on the same subnetwork can race the legitimate DHCP server and send an offer containing a lease in which the **DNS server option (DHCP option 6)** points to the attacker\u2019s machine. If the client accepts this offer, it sends a `DHCPREQUEST`, and the attacker acknowledges it with a `DHCPACK`. The client then configures its resolver to use the attacker\u2019s IP address for all DNS queries.\n\nAs a result, the attacker can resolve names arbitrarily, return forged answers, redirect the victim to malicious sites, or selectively deny resolution. This works because clients generally accept the first valid-looking DHCP offer and have no cryptographic way to verify that the offer came from the legitimate DHCP server. Defenses include DHCP snooping on switches, port security, and authenticated/trusted DHCP configurations."
+  }
+]

@@ -1,0 +1,1 @@
+We need answer G. X^2+Y^2 ~ chi-square(2) = Exp(rate 1/2) depending parameterization. Options: Exp(1/2) vs Exp(2). Most likely in this course Exp(lambda) with density lambda e^{-lambda x}? If Exp(1/2) density (1/2)e^{-x/2} for chi-square 2 density (1/2)e^{-x/2}. So option 2. Need output JSON.

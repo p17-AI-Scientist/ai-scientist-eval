@@ -1,0 +1,10 @@
+
+
+**Problem 1: Non-convexity and susceptibility to local minima**  
+The energy function $E(h)$ is highly non-convex. Its error surface typically contains multiple local minima that correspond to false matches with similar intensity patterns. This problem occurs when the displacement $h$ between consecutive frames is large relative to the scale of the local texture, or when the initial displacement estimate is poor. Under these conditions, local optimization methods (e.g., gradient descent or Gauss-Newton) will easily converge to a spurious local minimum rather than the true global minimum, resulting in tracking drift or failure.
+
+**Problem 2: Violation of the brightness constancy assumption (photometric invariance)**  
+The formulation implicitly assumes that the intensity of a physical point remains unchanged between frames ($I_0(x+h) \approx I_1(x)$). This assumption breaks down under varying illumination conditions, shadows, specular highlights, or when the tracked point is occluded or leaves the scene. In these scenarios, the true displacement no longer minimizes $E(h)$ because the intensity mismatch caused by appearance changes dominates the cost function, shifting the global minimum to an incorrect location or creating an irrecoverable mismatch.
+
+**Characteristic of a good point to track**  
+A good point to track must exhibit significant intensity variation in at least two non-parallel directions (i.e., it should be a highly textured region or a corner-like structure). This ensures that the error surface is locally quadratic with a unique, well-conditioned minimum. Mathematically, the gradient matrix $\nabla I$ must be full-rank, meaning the associated structure tensor $\mathbf{M} = \sum (\nabla I)(\nabla I)^\top$ has sufficiently large, non-degenerate eigenvalues. This guarantees numerical stability, prevents displacement ambiguity, and allows the optimization to reliably find the correct match.

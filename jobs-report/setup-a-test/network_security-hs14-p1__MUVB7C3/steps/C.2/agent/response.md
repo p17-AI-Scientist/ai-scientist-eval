@@ -1,0 +1,3 @@
+An example action to **transfer** risk is to **buy an insurance policy covering theft, burglary, and vandalism** for the shop.
+
+**Reasoning:** Risk transfer means shifting the financial consequences of a risk to another party rather than eliminating or reducing the underlying exposure. By purchasing insurance, the flower shop still faces the possibility of theft or vandalism, but the insurer agrees to bear part of the resulting financial loss in exchange for a premium. This is distinct from avoidance (removing the risky activity, e.g., keeping no cash) and mitigation (reducing likelihood or impact, e.g., installing locks or cameras), because the exposure remains but its financial burden is contractually transferred to the insurer.

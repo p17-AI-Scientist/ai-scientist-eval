@@ -1,0 +1,25 @@
+We need answer exam. Need no tools. Need exact content for A.md. Need discuss series availability? Server infra 99.99% = uptime .9999, downtime 1e-4. Network .99999 downtime 1e-5. Overall service depends on both, if both required in series, availability product = 0.9999*0.99999 = 0.99989? Let's calculate: (1-1e-4)(1-1e-5)=1-1e-4-1e-5+1e-9=1-0.00011+0.000000001=0.999890001. That's 99.9890001%, less than 99.99%. Thus cannot guarantee 99.99% if no redundancy and series dependence. Need explain assumptions. If independent but both required, product. 99.99 SLA not achievable (slightly below). If redundant/failover may improve, or if can tolerate network/server downtime masking etc. Also availability definitions. Need mention if SLA only tied to broader service and network not critical? But likely answer: no, because combined availability product < 99.99. Could round? 99.989% < 99.99. Need rigorous.
+
+Question says "Can you offer your clients a SLA with 99.99% availability?" Explain. Need answer maybe "No, not with these components in series. The infrastructure availability is bounded by product. Unless additional redundancy/compensation." Provide calculation.
+
+Need write Markdown. Desired oververbosity 5. We can include formula. Need only file content. Let's craft.
+
+Need mention if components independent and both necessary: A_service = A_server * A_network = 0.9999 × 0.99999 = 0.999890001 = 99.9890001%. That is less than 99.99. The shortage: 99.99 - 99.9890001 = 0.0009999 percentage points? Let's compute. 99.9900000 - 99.9890001 = 0.0009999 percentage points. In fraction downtime: SLA allows 0.01% unavailable = 0.0001. Combined unavailability = 1 - 0.999890001 = 0.000109999 = 0.0109999%. SLA allows 0.01%, combined downtime 0.0109999%, exceeds by 0.0009999%? Wait percentage points. Combined unavailability 0.0109999%, allowed 0.01%, exceeds by 0.0009999 percentage points = 9.999e-6 as fraction? Let's compute combined unavailability fraction = 0.000109999 = 0.0109999%. Allowed unavailability fraction = 0.0001 = 0.01%. Exceeds by 0.000009999 fraction? 0.000109999 - 0.0001 = 0.000009999 = 0.0009999%? Yes. Not huge but not allowed.
+
+If independent, failure probability maybe both fail? Wait if service requires both server and network. Overall down if either down. Probability up = both up = product if independent. If not independent, can vary; worst case maybe min? Actually if failures correlated, product formula not exact. For independent yes. For arbitrary dependence, availability of series can be between max(0, A1+A2-1) and min(A1,A2)? Need no need. Suppose network availability high, server lower; if network no independent could still overall <= server. 99.99% server exactly equals SLA, even if network always up. But network not perfect so if any network downtime causes service downtime, below unless can mask. In general no guarantee unless redundancy/masking.
+
+Also note vendor availability numbers may be historical/contractual and not independent; SLA should include measured service availability. Additional redundancy can increase availability: e.g. two independent server paths with availability p each, parallel availability = 1-(1-p)^2 = 0.99999999? Actually p=.9999, two parallel = 1-(1e-4)^2 = 0.99999999 = 99.999999%. Combined with network .99999 => .99998999? Wait .99999999 * .99999 = 0.99998999? Let's calculate: (1-1e-8)(1-1e-5)=1-0.00001001+1e-13=0.999989990001 = 99.9989990001? Wait check: 1 - 0.00001001 = 0.99998999. As percentage 99.998999%. Yes. That exceeds 99.99. Hmm if duplicate servers parallel. If duplicate network too. But original no redundancy. Maybe mention with redundancy it can be possible.
+
+Need answer in Markdown. Could structure:
+
+# Answer A
+No (under usual series model, without additional redundancy).
+Let A_S=0.9999, A_N=0.99999. If service requires both, and failures independent, A_service = A_S A_N = ... = 99.9890001% < 99.99%. Equivalently, allowed downtime is 0.01%, but expected combined downtime is 1-(...) = 0.0109999%, so exceeds SLA. If not independent, product formula not exact, but one cannot claim 99.99 based solely on quoted numbers; unless correlation/masking/redundancy ensures network downtime doesn't affect service or failover. Therefore not with simple series design. Additional redundancy or stronger components needed. Maybe "99.99% SLA could be offered if contractual remedies, but not technically guaranteed from given availabilities." Good.
+
+Need exact only answer file. No code. Use Unicode math okay.
+
+Need be careful with "overall server infrastructure" and "networking infrastructure" maybe if both offered individually, can offer 99.99? Many might answer "No, combined availability is less than 99.99, approximately 99.989%." Good.
+
+Need include "five nines network" etc maybe.
+
+Let's produce final with Markdown.

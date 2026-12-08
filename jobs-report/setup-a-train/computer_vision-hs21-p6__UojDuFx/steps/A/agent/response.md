@@ -1,0 +1,12 @@
+
+
+**Problem 1: Ambiguity due to the Aperture Problem (Lack of Texture)**
+*Scenario:* This occurs when the tracked point lies in a region of low or uniform intensity (a flat area) or along a straight, structurally uniform edge.
+*Reasoning:* The energy term measures pixel-wise intensity mismatch. If the local image gradient $\nabla I(x)$ is near zero or has only one dominant orientation, the function $E(h)$ remains nearly constant along displacement directions perpendicular to the gradient (or everywhere in flat regions). In the local quadratic approximation, the Hessian of $E$ with respect to $h$ becomes singular or severely ill-conditioned. This creates a long, flat valley of minima in the energy landscape, making the displacement $h$ fundamentally ambiguous and numerically unstable.
+
+**Problem 2: Large Displacements and Appearance Changes (Breakdown of Brightness Constancy)**
+*Scenario:* This occurs when the object undergoes significant motion between frames, experiences occlusion, undergoes non-rigid deformation, or suffers from substantial illumination changes.
+*Reasoning:* The energy function implicitly assumes strict brightness constancy ($I_0(x+h) \approx I_1(x)$) and typically relies on a local linearization that requires small displacements. When the true motion exceeds the linearization range, or when appearance changes violate the constancy assumption, the equality $I_0(x+h) = I_1(x)$ no longer holds for the correct $h$. Consequently, $E(h)$ develops spurious local minima far from the true match, or the energy surface becomes unbounded. Optimization algorithms will either converge to an incorrect displacement or diverge entirely.
+
+**Characteristic of a Good Point to Track**
+A good point must exhibit **strong, multi-directional intensity variation (a "corner" or rich local texture)**. Mathematically, this corresponds to a well-conditioned structure tensor $S = \sum_{u \in \mathcal{W}} \nabla I(u) \nabla I(u)^\top$ (equivalent to the Hessian of $E$) having two large, comparable eigenvalues. This guarantees that $E(h)$ possesses a sharp, unique, and stable minimum in all displacement directions, ensuring robust estimation even in the presence of image noise.

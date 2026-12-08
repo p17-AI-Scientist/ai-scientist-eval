@@ -1,0 +1,5 @@
+We need answer. Need reason. We are told no tools. Need output JSON only as file content. Need determine correct option(s). Exactly one correct among 3. Events A,B,C with P[A∩B]>0 and P[C]>0. Assume P[A|B]>P[A] and P[A|C]>P[A]. Then which statement necessarily true?
+
+1) P[A|B,C] > P[A]. Ambiguous P[A|B,C] means P[A | B ∩ C]? Condition requires P[B∩C]>0? P[A∩B]>0 and P[C]>0 don't ensure P[B∩C]>0. This is not necessarily true; independence/conditional correlation can reverse. 
+2) P[B]=P[C]. Not implied.
+3) P[B|A]>P[B]. From P[A|B]>P[A] and P[A∩B]>0. Bayes: P[B|A]=P[A|B]P[B]/P[A]. Since P[A|B]>P[A] (assuming P[A]>? Need positive? P[A|B]>P[A]. P[A∩B]>0 => P[B]>0 and P[A]>0? P[A]>=P[A∩B]>0. Divide: P[B|A] = P[A|B] P[B]/P[A] > P[B]. Yes. This only uses first assumption. Option 3 correct. Need output {"selected":["3"]}? Labels are "1","2","3" maybe label. Need exact. The options listed as 1) etc. JSON labels strings. So {"selected":["3"]}.
