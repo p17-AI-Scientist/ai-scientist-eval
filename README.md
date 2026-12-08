@@ -123,7 +123,15 @@ Setup B runs three of Harbor's built-in harnesses, each with its default prompt:
 - `pi`: the pi coding agent.
 - `qwen-coder`: Qwen Code.
 
-The setup doesn't allow agent to serve the web by adding the prompt template `configs/prompts/no_web_v1.md.j2`.
+The agents must not use the web. The config blocks web access in two ways:
+
+| Harness | Prompt template | Web tools turned off |
+|---|---|---|
+| `opencode-v2` | `configs/prompts/no_web_v1.md.j2` | `websearch`, `webfetch` (`kwargs.disable_web_search`). Setups C and D turn them off too. |
+| `pi` | `configs/prompts/no_web_v1.md.j2` | None: pi has no web tools. |
+| `qwen-coder` | `configs/prompts/no_web_v1.md.j2` | `web_fetch`, `web_search` (`kwargs.config.tools.exclude`, Qwen Code settings). |
+
+The bash tool of each harness can still reach the network, because the agents need it to call the model API. Only the prompt forbids web access through bash.
 
 The config pins the version of each harness, because Harbor otherwise installs the latest version. Setup B has 3 harnesses, so it runs 3 times as many trials as the other setups.
 
