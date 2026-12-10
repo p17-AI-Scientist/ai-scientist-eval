@@ -62,12 +62,13 @@ class MultistepLLMOptions(AgentOptions):
     llm_kwargs: dict | None = Field(
         default=None, description="Extra LiteLLM constructor kwargs."
     )
-    json_followup: bool = Field(
-        default=True,
+    max_json_followups: int = Field(
+        default=3,
+        ge=0,
         description=(
             "If the reply for a `.json` answer file has no JSON, or JSON without "
             "the top-level keys of the shape in the instruction, ask the model "
-            "once more for the JSON only. False: always one call per step."
+            "for the JSON only, at most this many times. 0: always one call per step."
         ),
     )
     strip_provider_prefix: bool = Field(
@@ -81,7 +82,7 @@ class MultistepLLMOptions(AgentOptions):
 
 
 class MultistepLLMAgent(BaseAgent):
-    """One LLM call per step (two for a missing JSON answer) in a Harbor agent."""
+    """One LLM call per step (plus follow-ups for a missing JSON answer) in a Harbor agent."""
 
     MODEL_CONNECTION = MODEL_CONNECTION
     capabilities = AgentCapabilities(base_url=True, reasoning_effort=True, resume=True)
@@ -95,7 +96,7 @@ class MultistepLLMAgent(BaseAgent):
 
     @override
     def version(self) -> str:
-        return "0.5.0"
+        return "0.6.0"
 
     @classmethod
     @override
@@ -131,7 +132,7 @@ class MultistepLLMAgent(BaseAgent):
         """Answer one step: one model call, then the answer file in the sandbox.
 
         Appends the instruction (with its images) and the first reply to
-        `history`. A JSON follow-up call (see MultistepLLMOptions.json_followup)
+        `history`. A JSON follow-up call (see MultistepLLMOptions.max_json_followups)
         is never added to `history`, so later steps do not see it.
         """
         log = StepLog(self.logs_dir)
@@ -160,38 +161,44 @@ class MultistepLLMAgent(BaseAgent):
         history += [prompt, reply]
         log.save_history(history)
 
-        # 3. If the answer file must be JSON and the reply has none, ask once
-        #    more. The model often explains the answer and leaves out the JSON,
-        #    or writes JSON with other keys, e.g. {"answer": "B"} in place of
-        #    {"selected": ["B"]}; the verifier gives 0 points for both.
+        # 3. If the answer file must be JSON and the reply has none, ask again,
+        #    at most max_json_followups times. The model often explains the
+        #    answer and leaves out the JSON, or writes JSON with other keys,
+        #    e.g. {"answer": "B"} in place of {"selected": ["B"]}; the verifier
+        #    gives 0 points for both.
         target = answer_target(instruction, self.options.answer_path)
         shape = find_json_shape(instruction)
         keys = shape_keys(shape)
         responses = [response]
-        step_messages = history
-        if self.options.json_followup and lacks_json(response.content, target, keys):
-            followup_prompt = json_followup_prompt(shape)
+        step_messages = list(history)
+        followup_prompt = json_followup_prompt(shape)
+        answer = response.content
+        for number in range(1, self.options.max_json_followups + 1):
+            if not lacks_json(answer, target, keys):
+                break
+            # Every follow-up resends the same request: the first reply and the
+            # follow-up message. The failed follow-up replies are left out, so
+            # a broken reply does not become context for the next one.
             followup = await llm.call(
                 prompt=followup_prompt,
                 message_history=[*wire_history, wire_prompt, reply],
-                logging_path=log.followup_llm_call_path,
+                logging_path=log.followup_llm_call_path(number),
             )
             responses.append(followup)
-            step_messages = [
-                *history,
+            step_messages += [
                 {"role": "user", "content": followup_prompt},
                 {"role": "assistant", "content": followup.content or EMPTY_REPLY},
             ]
-            log.write_followup_response(followup.content)
+            log.write_followup_response(number, followup.content)
+            answer = followup.content
 
         # 4. Record the step in the log folder.
         log.write_trajectory(build_trajectory(step_messages, responses, log, self._atif_agent()))
         log.write_step_files(instruction, response.content, response.reasoning_content)
 
-        # 5. Write the answer file to the sandbox: the follow-up reply if it
-        #    has JSON with the keys of the shape, else the first reply (the
-        #    verifier then gives 0 points).
-        answer = responses[-1].content
+        # 5. Write the answer file to the sandbox: the last reply if it has
+        #    JSON with the keys of the shape (the loop stops at the first such
+        #    reply), else the first reply (the verifier then gives 0 points).
         if lacks_json(answer, target, keys):
             answer = response.content
         local_answer = log.write_answer(clean_reply(answer, target), target.suffix)
@@ -249,4 +256,5 @@ class MultistepLLMAgent(BaseAgent):
             "has_reasoning": bool(response.reasoning_content),
             "n_images": len(image_parts(content)),
             "json_followup": len(responses) > 1,
+            "n_json_followups": len(responses) - 1,
         }

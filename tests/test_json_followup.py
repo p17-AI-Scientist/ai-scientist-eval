@@ -2,7 +2,7 @@
 
 When the answer file is `.json` and the first reply has no JSON, or JSON without
 the top-level keys of the shape that the instruction shows, the agent asks the
-model once more for JSON. The test IDs in the comments (FU-1 .. FU-8) refer
+model again for JSON, at most max_json_followups times (default 3). The test IDs in the comments (FU-1 .. FU-8) refer
 to the numbered items of the spec.
 
 Run: .venv/bin/python -m unittest tests.test_json_followup
@@ -159,7 +159,7 @@ class JsonFollowupTest(unittest.TestCase):
     # FU-1, FU-8: no trigger. New behavior.
 
     def test_makes_one_call_when_option_is_off(self):  # FU-1
-        self.run_step([reply(LABEL)], json_followup=False)
+        self.run_step([reply(LABEL)], max_json_followups=0)
         self.assertEqual(len(self.llm.calls), 1)
         self.assertEqual(self.env.uploads[JSON_PATH], "A\n")
         self.assertIs(self.context.metadata["json_followup"], False)
@@ -208,7 +208,7 @@ class JsonFollowupTest(unittest.TestCase):
 
     def test_keeps_first_reply_and_stops_when_second_reply_has_no_json(self):  # FU-2, FU-4
         # Three replies are scripted: a third call would take "C".
-        self.run_step([reply(LABEL), reply("B"), reply("C")])
+        self.run_step([reply(LABEL), reply("B"), reply("C")], max_json_followups=1)
         self.assertEqual(len(self.llm.calls), 2)
         self.assertEqual(self.env.uploads[JSON_PATH], "A\n")
         self.assertIs(self.context.metadata["json_followup"], True)
@@ -345,6 +345,7 @@ class JsonFollowupTest(unittest.TestCase):
         self.run_step(
             [reply(WRONG_KEY_JSON), reply('{"answer": "C"}'), reply(VALID_JSON)],
             instruction=STEP_SHAPE,
+            max_json_followups=1,
         )
         self.assertEqual(len(self.llm.calls), 2)
         self.assertEqual(self.env.uploads[JSON_PATH], WRONG_KEY_JSON + "\n")
@@ -353,6 +354,89 @@ class JsonFollowupTest(unittest.TestCase):
         self.run_step([reply(WRONG_KEY_JSON)], instruction=STEP_1)
         self.assertEqual(len(self.llm.calls), 1)
         self.assertEqual(self.env.uploads[JSON_PATH], WRONG_KEY_JSON + "\n")
+
+
+    # RT-1 .. RT-6: up to max_json_followups follow-ups (default 3).
+
+    def test_stops_after_three_followups_without_json(self):  # RT-1
+        # Five replies are scripted: a fifth call would take VALID_JSON.
+        self.run_step([reply(LABEL), reply("B"), reply("C"), reply("D"), reply(VALID_JSON)])
+        self.assertEqual(len(self.llm.calls), 4)
+        self.assertEqual(self.env.uploads[JSON_PATH], "A\n")
+        self.assertIs(self.context.metadata["json_followup"], True)
+        self.assertEqual(self.context.metadata["n_json_followups"], 3)
+
+    def test_stops_at_first_followup_with_json(self):  # RT-2
+        self.run_step([reply(LABEL), reply("B"), reply(VALID_JSON), reply('{"selected": ["B"]}')])
+        self.assertEqual(len(self.llm.calls), 3)
+        self.assertEqual(self.env.uploads[JSON_PATH], VALID_JSON + "\n")
+        self.assertEqual(self.context.metadata["n_json_followups"], 2)
+
+    def test_retries_wrong_keys_until_shape_matches(self):  # RT-2
+        replies = [reply(WRONG_KEY_JSON), reply('{"answer": "C"}'), reply("x"), reply(VALID_JSON)]
+        self.run_step(replies, instruction=STEP_SHAPE)
+        self.assertEqual(len(self.llm.calls), 4)
+        self.assertEqual(self.env.uploads[JSON_PATH], VALID_JSON + "\n")
+
+    def test_option_limits_number_of_followups(self):  # RT-1
+        for limit in (0, 1, 2, 5):
+            with self.subTest(limit):
+                self.context = SimpleNamespace()
+                replies = [reply(LABEL)] + [reply("B")] * limit + [reply(VALID_JSON)]
+                self.run_step(replies, max_json_followups=limit)
+                self.assertEqual(len(self.llm.calls), 1 + limit)
+                self.assertEqual(self.context.metadata["n_json_followups"], limit)
+
+    def test_negative_option_is_rejected(self):  # RT-1
+        with self.assertRaises(ValueError):
+            self.make_agent([], max_json_followups=-1)
+
+    def test_each_followup_resends_first_reply_only(self):  # RT-3
+        self.run_step([reply(LABEL), reply("B"), reply("C"), reply(VALID_JSON)])
+        first, *followups = self.llm.calls
+        expected = [
+            *first.message_history,
+            {"role": "user", "content": first.prompt},
+            {"role": "assistant", "content": LABEL},
+        ]
+        for call in followups:
+            self.assertEqual(call.message_history, expected)
+            self.assertEqual(call.prompt, JSON_FOLLOWUP)
+
+    def test_each_followup_logs_to_its_own_files(self):  # RT-4
+        self.run_step([reply(LABEL), reply("B"), reply("C"), reply(VALID_JSON)])
+        paths = [call.logging_path.name for call in self.llm.calls]
+        self.assertEqual(
+            paths,
+            ["llm_call.json", "llm_call_followup.json", "llm_call_followup_2.json", "llm_call_followup_3.json"],
+        )
+        for name, text in [
+            ("followup_response.md", "B"),
+            ("followup_response_2.md", "C"),
+            ("followup_response_3.md", VALID_JSON),
+        ]:
+            self.assertEqual((self.logs_dir / name).read_text().strip(), text)
+
+    def test_next_step_deletes_all_followup_files(self):  # RT-4
+        agent = self.run_step([reply(LABEL), reply("B"), reply("C"), reply(VALID_JSON), reply(VALID_JSON)])
+        asyncio.run(agent.resume(STEP_2, self.env, self.context))
+        left = sorted(p.name for p in self.logs_dir.iterdir() if "followup" in p.name)
+        self.assertEqual(left, [])
+
+    def test_trajectory_and_context_hold_all_calls(self):  # RT-5, RT-6
+        uses = [usage(10, 1), usage(20, 2), usage(30, 3), usage(40, 4, 1, 0.5)]
+        texts = [LABEL, "B", "C", VALID_JSON]
+        self.run_step([reply(t, u) for t, u in zip(texts, uses)])
+        steps = self.step_messages(STEP_1)
+        self.assertEqual(
+            [(s["source"], s["message"]) for s in steps],
+            [("user", STEP_1), ("agent", LABEL)]
+            + [m for t in texts[1:] for m in (("user", JSON_FOLLOWUP), ("agent", t))],
+        )
+        totals = self.read_json("trajectory.json")["final_metrics"]
+        self.assertEqual((totals["total_prompt_tokens"], totals["total_completion_tokens"]), (100, 10))
+        self.assertEqual((self.context.n_input_tokens, self.context.n_output_tokens), (100, 10))
+        self.assertEqual(len(self.read_json("messages.json")), 3)
 
 
 class ShapeKeysTest(unittest.TestCase):

@@ -13,7 +13,8 @@ from harbor.models.trajectories.trajectory import Trajectory
 HISTORY_FILE = "messages.json"
 TRAJECTORY_FILE = "trajectory.json"
 LLM_CALL_FILE = "llm_call.json"
-# The log of the JSON follow-up call and its reply (see agent.py).
+# The log of the JSON follow-up calls and their replies (see agent.py). The
+# first follow-up has these names; follow-up n >= 2 adds "_n" before the suffix.
 FOLLOWUP_LLM_CALL_FILE = "llm_call_followup.json"
 FOLLOWUP_RESPONSE_FILE = "followup_response.md"
 # The folder for the copies of the sandbox images.
@@ -25,9 +26,17 @@ STEP_FILES = (
     "reasoning.md",
     LLM_CALL_FILE,
     TRAJECTORY_FILE,
-    FOLLOWUP_LLM_CALL_FILE,
-    FOLLOWUP_RESPONSE_FILE,
 )
+# The follow-up files of one step, with any number.
+FOLLOWUP_FILE_GLOBS = ("llm_call_followup*.json", "followup_response*.md")
+
+
+def _numbered(name: str, number: int) -> str:
+    """`name` for follow-up `number` >= 1: unchanged for 1, "x_2.md" for 2."""
+    if number == 1:
+        return name
+    stem, suffix = name.rsplit(".", 1)
+    return f"{stem}_{number}.{suffix}"
 
 
 class StepLog:
@@ -38,16 +47,17 @@ class StepLog:
     def llm_call_path(self) -> Path:
         return self.dir / LLM_CALL_FILE
 
-    @property
-    def followup_llm_call_path(self) -> Path:
-        return self.dir / FOLLOWUP_LLM_CALL_FILE
+    def followup_llm_call_path(self, number: int) -> Path:
+        """The LiteLLM log of follow-up call `number` (1, 2, ...) of the step."""
+        return self.dir / _numbered(FOLLOWUP_LLM_CALL_FILE, number)
 
     def clear_step_files(self) -> None:
         """Delete the step files of the step before.
 
         Do this before the call, so a failed step does not show them as its own.
         """
-        for stale in [*(self.dir / name for name in STEP_FILES), *self.dir.glob("answer.*")]:
+        followups = [p for pattern in FOLLOWUP_FILE_GLOBS for p in self.dir.glob(pattern)]
+        for stale in [*(self.dir / name for name in STEP_FILES), *followups, *self.dir.glob("answer.*")]:
             stale.unlink(missing_ok=True)
 
     def load_history(self) -> list[dict]:
@@ -74,8 +84,9 @@ class StepLog:
         if reasoning:
             (self.dir / "reasoning.md").write_text(reasoning)
 
-    def write_followup_response(self, response: str) -> None:
-        (self.dir / FOLLOWUP_RESPONSE_FILE).write_text(response)
+    def write_followup_response(self, number: int, response: str) -> None:
+        """Write the reply of follow-up call `number` (1, 2, ...) of the step."""
+        (self.dir / _numbered(FOLLOWUP_RESPONSE_FILE, number)).write_text(response)
 
     def write_answer(self, text: str, suffix: str) -> Path:
         """Write the answer file here first. sandbox.upload_answer() copies it."""
