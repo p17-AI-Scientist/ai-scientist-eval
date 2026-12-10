@@ -28,10 +28,10 @@ def read_system_prompt(path: str | Path) -> str:
     return text
 
 
-# The follow-up message when the reply for a `.json` answer file has no JSON
-# (see MultistepLLMOptions.json_followup).
+# The follow-up message when the reply for a `.json` answer file has no JSON,
+# or JSON without the keys of the shape (see MultistepLLMOptions.json_followup).
 JSON_FOLLOWUP = """\
-Your reply has no valid JSON. Reply only with the JSON object that the \
+Your reply has no valid JSON in the required shape. Reply only with the JSON object that the \
 instructions ask for, with no other text."""
 
 

@@ -1,7 +1,8 @@
 """Check the JSON follow-up request of multistep-llm (spec: JSON follow-up, items 1-8).
 
-When the answer file is `.json` and the first reply has no JSON, the agent asks
-the model once more for JSON. The test IDs in the comments (FU-1 .. FU-8) refer
+When the answer file is `.json` and the first reply has no JSON, or JSON without
+the top-level keys of the shape that the instruction shows, the agent asks the
+model once more for JSON. The test IDs in the comments (FU-1 .. FU-8) refer
 to the numbered items of the spec.
 
 Run: .venv/bin/python -m unittest tests.test_json_followup
@@ -33,12 +34,24 @@ def json_followup_prompt(shape):
     """Calls the function under test. A missing function fails only the shape tests."""
     return prompts.json_followup_prompt(shape)
 
+
+def shape_keys(shape):
+    """Calls the function under test. A missing function fails only the key tests."""
+    return multistep_messages.shape_keys(shape)
+
+
+def lacks_json(content, target, keys=frozenset()):
+    """Calls the function under test with the required top-level `keys`."""
+    return multistep_messages.lacks_json(content, PurePosixPath(target), keys)
+
 JSON_PATH = "/app/answers/1.json"
 STEP_1 = f"Which kernel is smooth? Options A, B.\n\nWrite your answer to `{JSON_PATH}`."
 STEP_1_MD = "Explain the RBF kernel.\n\nWrite your answer to `/app/answers/1.md`."
 STEP_2 = "Which kernel is linear?\n\nWrite your answer to `/app/answers/2.json`."
 
 VALID_JSON = '{"selected": ["A"]}'
+# Valid JSON, but not the key of SHAPE (gemma-4-31B-it reply, setup-a-mutlistep-train).
+WRONG_KEY_JSON = '{"answer": "B"}'
 PROSE_FENCE = 'The answer is A.\n```json\n{"selected": ["A"]}\n```'
 LABEL = "A"
 EMPTY = ""
@@ -313,6 +326,80 @@ class JsonFollowupTest(unittest.TestCase):
         self.assertEqual([s["source"] for s in steps], ["user", "agent", "user", "agent"])
         self.assertEqual(steps[2]["message"], prompt)
         self.assertNotIn(prompt, json.dumps(self.read_json("messages.json")))
+
+
+    # KEY-3: a reply with JSON but without the keys of the shape triggers the follow-up.
+
+    def test_followup_when_reply_json_lacks_shape_keys(self):  # KEY-3
+        self.run_step([reply(WRONG_KEY_JSON), reply(VALID_JSON)], instruction=STEP_SHAPE)
+        self.assertEqual(len(self.llm.calls), 2)
+        self.assertEqual(self.env.uploads[JSON_PATH], VALID_JSON + "\n")
+        self.assertIs(self.context.metadata["json_followup"], True)
+
+    def test_one_call_when_reply_json_has_shape_keys(self):  # KEY-3
+        self.run_step([reply(PROSE_FENCE)], instruction=STEP_SHAPE)
+        self.assertEqual(len(self.llm.calls), 1)
+        self.assertEqual(self.env.uploads[JSON_PATH], VALID_JSON + "\n")
+
+    def test_keeps_first_reply_when_both_replies_lack_shape_keys(self):  # KEY-3
+        self.run_step(
+            [reply(WRONG_KEY_JSON), reply('{"answer": "C"}'), reply(VALID_JSON)],
+            instruction=STEP_SHAPE,
+        )
+        self.assertEqual(len(self.llm.calls), 2)
+        self.assertEqual(self.env.uploads[JSON_PATH], WRONG_KEY_JSON + "\n")
+
+    def test_any_json_object_passes_when_instruction_has_no_shape(self):  # KEY-3
+        self.run_step([reply(WRONG_KEY_JSON)], instruction=STEP_1)
+        self.assertEqual(len(self.llm.calls), 1)
+        self.assertEqual(self.env.uploads[JSON_PATH], WRONG_KEY_JSON + "\n")
+
+
+class ShapeKeysTest(unittest.TestCase):
+    """Spec items KEY-1 (shape_keys) and KEY-2 (lacks_json with keys)."""
+
+    def test_returns_top_level_keys_of_dataset_shapes(self):  # KEY-1
+        cases = {
+            '{"selected": ["<label>"]}': {"selected"},
+            '{"selected": "<label>"}': {"selected"},
+            '{"answers": {"<label>": "<choice>"}}': {"answers"},
+            '{\n    "value": <number>,\n    "unit": "<unit>"\n  }': {"value", "unit"},
+        }
+        for shape, keys in cases.items():
+            with self.subTest(shape):
+                self.assertEqual(shape_keys(shape), frozenset(keys))
+
+    def test_returns_no_keys_without_object_shape(self):  # KEY-1
+        for shape in [None, "", "[\"<label>\"]", '"<label>"', "{}"]:
+            with self.subTest(shape):
+                self.assertEqual(shape_keys(shape), frozenset())
+
+    def test_ignores_colon_inside_string_values(self):  # KEY-1
+        self.assertEqual(shape_keys('{"note": "a \\"b\\": c", "x": 1}'), frozenset({"note", "x"}))
+
+    def test_lacks_json_checks_keys_of_json_target(self):  # KEY-2
+        keys = frozenset({"selected"})
+        cases = {
+            VALID_JSON: False,
+            PROSE_FENCE: False,
+            '{"selected": ["A"], "why": "smooth"}': False,
+            WRONG_KEY_JSON: True,
+            '["A"]': True,
+            '"A"': True,
+            LABEL: True,
+            EMPTY: True,
+        }
+        for content, expected in cases.items():
+            with self.subTest(content):
+                self.assertIs(lacks_json(content, JSON_PATH, keys), expected)
+
+    def test_lacks_json_without_keys_accepts_any_json(self):  # KEY-2
+        self.assertIs(lacks_json(WRONG_KEY_JSON, JSON_PATH), False)
+        self.assertIs(lacks_json('["A"]', JSON_PATH), False)
+        self.assertIs(lacks_json(LABEL, JSON_PATH), True)
+
+    def test_lacks_json_is_false_for_other_targets(self):  # KEY-2
+        self.assertIs(lacks_json(LABEL, "/app/answers/1.md", frozenset({"selected"})), False)
 
 
 class JsonShapeTest(unittest.TestCase):

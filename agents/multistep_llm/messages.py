@@ -159,9 +159,70 @@ def clean_reply(content: str, target: PurePosixPath) -> str:
     return text + "\n"
 
 
-def lacks_json(content: str, target: PurePosixPath) -> bool:
-    """True if `target` is a `.json` file and the reply `content` has no JSON."""
-    return target.suffix == ".json" and find_json(content.strip()) is None
+def shape_keys(shape: str | None) -> frozenset[str]:
+    """The top-level keys of a JSON shape, e.g. {"selected"} for `{"selected": ["<label>"]}`.
+
+    `shape` is the result of find_json_shape: it can have placeholders such as
+    `<number>`, so it need not parse. Keys of nested objects are not included.
+    Returns an empty set if `shape` is None or is not an object with keys.
+    Takes O(n) time for n characters of `shape`.
+    """
+    if not shape or not shape.lstrip().startswith("{"):
+        return frozenset()
+    keys = set()
+    depth = 0
+    i = 0
+    while i < len(shape):
+        char = shape[i]
+        if char in "{[":
+            depth += 1
+        elif char in "}]":
+            depth -= 1
+        elif char == '"':
+            end = _string_end(shape, i)
+            # A string at depth 1 that a ":" follows is a key of the outer object;
+            # a string after a ":" is a value.
+            if depth == 1 and shape[end + 1 :].lstrip().startswith(":"):
+                keys.add(json.loads(shape[i : end + 1]))
+            i = end
+        i += 1
+    return frozenset(keys)
+
+
+def _string_end(text: str, start: int) -> int:
+    """The index of the quote that closes the string opened at `text[start]`.
+
+    Returns the last index of `text` if the string is not closed.
+    """
+    i = start + 1
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] == '"':
+            return i
+        i += 1
+    return len(text) - 1
+
+
+def lacks_json(content: str, target: PurePosixPath, keys: frozenset[str] = frozenset()) -> bool:
+    """True if `target` is a `.json` file and the reply `content` has no usable JSON.
+
+    The JSON is the one that clean_reply writes (see find_json). With `keys`
+    (see shape_keys), the JSON must also be an object that has all of `keys`:
+    a reply such as `{"answer": "B"}` for the shape `{"selected": [...]}` gets
+    0 points from the verifier. Extra keys are allowed. With no `keys`, any
+    JSON value is usable. Always False for other targets.
+    """
+    if target.suffix != ".json":
+        return False
+    found = find_json(content.strip())
+    if found is None:
+        return True
+    if not keys:
+        return False
+    value = json.loads(found)
+    return not (isinstance(value, dict) and keys <= value.keys())
 
 
 def find_json(text: str) -> str | None:

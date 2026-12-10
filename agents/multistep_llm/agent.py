@@ -25,6 +25,7 @@ from .messages import (
     image_parts,
     image_paths_in,
     lacks_json,
+    shape_keys,
     to_wire,
     user_content,
 )
@@ -64,7 +65,8 @@ class MultistepLLMOptions(AgentOptions):
     json_followup: bool = Field(
         default=True,
         description=(
-            "If the reply for a `.json` answer file has no JSON, ask the model "
+            "If the reply for a `.json` answer file has no JSON, or JSON without "
+            "the top-level keys of the shape in the instruction, ask the model "
             "once more for the JSON only. False: always one call per step."
         ),
     )
@@ -93,7 +95,7 @@ class MultistepLLMAgent(BaseAgent):
 
     @override
     def version(self) -> str:
-        return "0.4.0"
+        return "0.5.0"
 
     @classmethod
     @override
@@ -159,12 +161,16 @@ class MultistepLLMAgent(BaseAgent):
         log.save_history(history)
 
         # 3. If the answer file must be JSON and the reply has none, ask once
-        #    more. The model often explains the answer and leaves out the JSON.
+        #    more. The model often explains the answer and leaves out the JSON,
+        #    or writes JSON with other keys, e.g. {"answer": "B"} in place of
+        #    {"selected": ["B"]}; the verifier gives 0 points for both.
         target = answer_target(instruction, self.options.answer_path)
+        shape = find_json_shape(instruction)
+        keys = shape_keys(shape)
         responses = [response]
         step_messages = history
-        if self.options.json_followup and lacks_json(response.content, target):
-            followup_prompt = json_followup_prompt(find_json_shape(instruction))
+        if self.options.json_followup and lacks_json(response.content, target, keys):
+            followup_prompt = json_followup_prompt(shape)
             followup = await llm.call(
                 prompt=followup_prompt,
                 message_history=[*wire_history, wire_prompt, reply],
@@ -183,9 +189,10 @@ class MultistepLLMAgent(BaseAgent):
         log.write_step_files(instruction, response.content, response.reasoning_content)
 
         # 5. Write the answer file to the sandbox: the follow-up reply if it
-        #    has JSON, else the first reply (the verifier then gives 0 points).
+        #    has JSON with the keys of the shape, else the first reply (the
+        #    verifier then gives 0 points).
         answer = responses[-1].content
-        if lacks_json(answer, target):
+        if lacks_json(answer, target, keys):
             answer = response.content
         local_answer = log.write_answer(clean_reply(answer, target), target.suffix)
         await sandbox.upload_answer(environment, local_answer, target)
