@@ -1,4 +1,4 @@
-"""Check that bare-llm sends the figures of an instruction to the model as images.
+"""Check that multistep-llm sends the figures of an instruction to the model as images.
 
 Run: uv run python -m unittest discover tests
 """
@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from agents.bare_llm import BareLLMAgent, find_image_paths
+from agents.multistep_llm import MultistepLLMAgent, find_image_paths
 
 PNG = b"\x89PNG\r\n\x1a\nfake image data"
 STEP_1 = (
@@ -57,11 +57,11 @@ class FakeLLM:
         )
 
 
-class BareLLMImageTest(unittest.TestCase):
+class MultistepLLMImageTest(unittest.TestCase):
     def setUp(self):
         self.logs_dir = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.logs_dir)
-        self.agent = BareLLMAgent(logs_dir=self.logs_dir, model_name="openai/test-model")
+        self.agent = MultistepLLMAgent(logs_dir=self.logs_dir, model_name="openai/test-model")
         self.llm = FakeLLM()
         self.agent._build_llm = lambda: self.llm
         self.env = FakeEnvironment({"/app/images/step-1-1.png": PNG})

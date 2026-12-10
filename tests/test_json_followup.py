@@ -1,4 +1,4 @@
-"""Check the JSON follow-up request of bare-llm (spec: JSON follow-up, items 1-8).
+"""Check the JSON follow-up request of multistep-llm (spec: JSON follow-up, items 1-8).
 
 When the answer file is `.json` and the first reply has no JSON, the agent asks
 the model once more for JSON. The test IDs in the comments (FU-1 .. FU-8) refer
@@ -15,10 +15,10 @@ import unittest
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 
-from agents.bare_llm import BareLLMAgent, prompts
-from agents.bare_llm import messages as bare_messages
-from agents.bare_llm.messages import clean_reply, find_json
-from tests.test_bare_llm import FakeEnvironment
+from agents.multistep_llm import MultistepLLMAgent, prompts
+from agents.multistep_llm import messages as multistep_messages
+from agents.multistep_llm.messages import clean_reply, find_json
+from tests.test_multistep_llm import FakeEnvironment
 
 # getattr: a missing constant fails only the follow-up tests, not the module.
 JSON_FOLLOWUP = getattr(prompts, "JSON_FOLLOWUP", None)
@@ -26,7 +26,7 @@ JSON_FOLLOWUP = getattr(prompts, "JSON_FOLLOWUP", None)
 
 def find_json_shape(instruction):
     """Calls the function under test. A missing function fails only the shape tests."""
-    return bare_messages.find_json_shape(instruction)
+    return multistep_messages.find_json_shape(instruction)
 
 
 def json_followup_prompt(shape):
@@ -89,7 +89,7 @@ class JsonFollowupTest(unittest.TestCase):
         self.context = SimpleNamespace()
 
     def make_agent(self, replies, **options):
-        agent = BareLLMAgent(logs_dir=self.logs_dir, model_name="openai/test-model", **options)
+        agent = MultistepLLMAgent(logs_dir=self.logs_dir, model_name="openai/test-model", **options)
         self.llm = ScriptedLLM(replies)
         agent._build_llm = lambda: self.llm
         return agent

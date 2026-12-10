@@ -1,4 +1,4 @@
-"""Check that bare-llm reads its system prompt from the file that the config names.
+"""Check that multistep-llm reads its system prompt from the file that the config names.
 
 Run: uv run python -m unittest discover tests
 """
@@ -10,9 +10,9 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from agents.bare_llm import BareLLMAgent
-from agents.bare_llm.prompts import DEFAULT_SYSTEM_PROMPT_PATH, read_system_prompt
-from tests.test_bare_llm import STEP_2, FakeEnvironment, FakeLLM
+from agents.multistep_llm import MultistepLLMAgent
+from agents.multistep_llm.prompts import DEFAULT_SYSTEM_PROMPT_PATH, read_system_prompt
+from tests.test_multistep_llm import STEP_2, FakeEnvironment, FakeLLM
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +24,7 @@ class SystemPromptTest(unittest.TestCase):
 
     def system_message(self, **options) -> str:
         """The system message of the first model call of one step."""
-        agent = BareLLMAgent(logs_dir=self.dir, model_name="openai/test-model", **options)
+        agent = MultistepLLMAgent(logs_dir=self.dir, model_name="openai/test-model", **options)
         llm = FakeLLM()
         agent._build_llm = lambda: llm
         asyncio.run(agent.run(STEP_2, FakeEnvironment({}), SimpleNamespace()))

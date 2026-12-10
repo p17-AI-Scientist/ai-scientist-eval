@@ -1,0 +1,27 @@
+job_name: setup-a-mutlistep-train
+n_samples: 1
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 2
+agents:
+  - name: multistep-llm
+    import_path: agents.multistep_llm:MultistepLLMAgent
+    resume_trajectory: true
+    model_name: swissai/CSCS-Inference/google/gemma-4-31B-it
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_v1.md
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.0.0
+    path: tasks/dev
+verifier:
+  env:
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    # The tasks' judge.toml sets reasoning_effort = "none". With "none", GLM-5.3
+    # puts its reasoning into the reply, and RewardKit cannot read the score.
+    # RewardKit uses this value in place of the judge.toml value.
+    REWARDKIT_REASONING_EFFORT: low

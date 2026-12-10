@@ -55,7 +55,7 @@ The folders follow the flow of the project:
 ```
 calibration/        1. Pick the LLM judge.
 configs/            2. Run the setups: A_train.yaml ... D_test.yaml, and the prompts of Setup C.
-agents/                Setup A agent (bare_llm/ package).
+agents/                Setup A agents (bare_llm/ and multistep_llm/ packages).
 skills/                Setup D skills.
 optimization/       3. Tune the Setup C prompt and the Setup D skills on the dev split.
   gepa_search/         GEPA search: prompt.py and skill.py commands, core/ shared code.
@@ -103,7 +103,7 @@ uv run python -m analysis.report jobs/setup-b-train
 
 ## Setup A: bare model
 
-`agents/bare_llm/` sends the instruction of each step to the model in one call, with no tools. The agent writes the reply to the answer file that the instruction names, for example `/app/answers/A.json`. For a `.json` answer file, the agent writes the JSON in the reply (a reply often explains the answer first). If the reply has no JSON, the agent asks the model once more for the JSON only, in the shape that the instruction shows (option `json_followup`, on by default). Later steps do not see this follow-up. For later steps of a task, the agent also sends the earlier instructions and replies, so the model sees the whole problem.
+`agents/multistep_llm/` sends the instruction of each step to the model in one call, with no tools. The agent writes the reply to the answer file that the instruction names, for example `/app/answers/A.json`. For a `.json` answer file, the agent writes the JSON in the reply (a reply often explains the answer first). If the reply has no JSON, the agent asks the model once more for the JSON only, in the shape that the instruction shows (option `json_followup`, on by default). Later steps do not see this follow-up. For later steps of a task, the agent also sends the earlier instructions and replies, so the model sees the whole problem.
 
 ```shell
 uv run harbor run -y --env-file .env -c configs/A_train.yaml

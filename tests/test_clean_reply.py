@@ -9,7 +9,7 @@ Run: .venv/bin/python -m unittest tests.test_clean_reply
 import unittest
 from pathlib import PurePosixPath
 
-from agents.bare_llm.messages import clean_reply
+from agents.multistep_llm.messages import clean_reply
 
 MD = PurePosixPath("/app/answers/20.md")
 JSON = PurePosixPath("/app/answers/20.json")
