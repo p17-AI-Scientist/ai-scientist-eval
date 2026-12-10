@@ -1,23 +1,15 @@
-"""What a candidate text changes in the agent config: the prompt template or one skill.
+"""The SKILL.md text of one skill as a candidate (Setup D).
 
-The runner writes each candidate to a file, checks it, and puts the file into
-the agent config of the job:
-
-- PromptTarget: the candidate is a Harbor prompt template (Setup C).
-  It goes to agents[0].kwargs.prompt_template_path.
-- SkillTarget: the candidate is the SKILL.md text of one skill (Setup D).
-  The runner copies the skill folder (scripts and other files stay the same),
-  replaces SKILL.md, and appends the folder to agents[0].skills. Harbor keeps
-  the last skill of each name, so the candidate replaces the skill of the same
-  name in the config, and the other skills stay.
+SkillTarget copies the skill folder (scripts and other files stay the same),
+replaces SKILL.md, and appends the folder to agents[0].skills. Harbor keeps
+the last skill of each name, so the candidate replaces the skill of the same
+name in the config, and the other skills stay.
 """
 
 import re
 import shutil
 from pathlib import Path
-from typing import Any, Protocol
-
-from optimization.harbor_io.templates import check_template
+from typing import Any
 
 SKILL_FILE = "SKILL.md"
 _FRONT_MATTER = re.compile(r"\A---\n(?P<body>.*?)\n---\n", re.S)
@@ -33,41 +25,6 @@ SKILL_RULES = (
     "same commands.\n"
     "- Keep the skill short."
 )
-
-
-class Target(Protocol):
-    kind: str  # "prompt" or "skill"
-
-    def write(self, out_dir: Path, cid: str, text: str) -> Path:
-        """Write the candidate under out_dir. Return the path to give to apply()."""
-        ...
-
-    def check(self, text: str, path: Path) -> str | None:
-        """Return an error text if the candidate is not valid, else None."""
-        ...
-
-    def apply(self, agent: dict[str, Any], path: Path) -> None:
-        """Change the agent config in place, so that the agent uses the candidate."""
-        ...
-
-
-class PromptTarget:
-    kind = "prompt"
-
-    def __init__(self, max_chars: int):
-        self.max_chars = max_chars
-
-    def write(self, out_dir: Path, cid: str, text: str) -> Path:
-        path = out_dir / "templates" / f"{cid}.md.j2"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
-        return path
-
-    def check(self, text: str, path: Path) -> str | None:
-        return check_template(text, path, self.max_chars)
-
-    def apply(self, agent: dict[str, Any], path: Path) -> None:
-        agent["kwargs"] = {**(agent.get("kwargs") or {}), "prompt_template_path": str(path.resolve())}
 
 
 class SkillTarget:

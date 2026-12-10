@@ -1,0 +1,264 @@
+"""The search flow that the prompt search and the skill search share.
+
+A SearchSpec says what the search changes (prompt.py or skill.py builds it).
+SearchOptions holds the command-line options. run_search() does the search:
+
+1. Load the Harbor config and split the tasks into train and validation.
+2. Run gepa.optimize_anything. Each candidate runs as one Harbor job with the
+   same YAML configs as `harbor run` (see optimization.harbor_io), so the agent,
+   the judge, the timeouts and the concurrency are the same as in a usual run.
+   One evaluation is one trial: one task with all its steps. The score is the
+   exam points of the trial divided by the maximum points of the task.
+3. Write the outputs to jobs/gepa/<run name>/, which git ignores.
+
+Data protection (BLUE_DOC section 8): the reflection model gets the step
+scores, the step errors and the agent's own messages. It never gets the
+verifier output, because the judge text can quote the reference solution. The
+reflection model uses the agent's endpoint, so the exam content goes to no
+other service.
+
+Adapted from harbor-cookbook/harbor_cookbook/gepa (GEPA on MedAgentBench).
+"""
+
+import asyncio
+import json
+import logging
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from optimization.gepa_search.core.evaluator import HarborEvaluator
+from optimization.gepa_search.core.options import Feedback
+from optimization.harbor_io.config import agent_of, load_job_config, resolve_task_names, split_tasks
+from optimization.harbor_io.runner import HarborRunner, RunnerOptions
+from optimization.candidates.base import Target, candidate_id
+
+if TYPE_CHECKING:
+    # gepa is in the optional `optimize` dependency group.
+    from gepa.optimize_anything import GEPAConfig
+
+log = logging.getLogger("gepa_search")
+
+OUTPUT_ROOT = Path("jobs") / "gepa"
+
+# The eval configs of `harbor run`. The search uses optimization/configs/
+# instead, so that an edit of an eval config cannot change a search.
+EVAL_CONFIG_DIR = Path(__file__).resolve().parents[3] / "configs"
+
+
+@dataclass(frozen=True)
+class SearchSpec:
+    """What the search changes, and how the reflection model sees it.
+
+    Attributes:
+        target: Where a candidate goes in the agent config.
+        seed_path: The file with the start candidate.
+        objective: The goal of the search, for the reflection model.
+        background: The task context and the rules for a candidate, for the
+            reflection model.
+        best_file: The file name of the best candidate in the output folder.
+        skill_dir: The skill folder of a skill search. None for a prompt search.
+    """
+
+    target: Target
+    seed_path: Path
+    objective: str
+    background: str
+    best_file: str
+    skill_dir: Path | None = None
+
+
+@dataclass(frozen=True)
+class SearchOptions:
+    """The command-line options that both searches share. See options.py."""
+
+    configs: list[str]
+    run_name: str | None
+    val_tasks: list[str] | None
+    max_evals: int
+    minibatch: int
+    reflection_model: str
+    feedback: Feedback
+    feedback_chars: int
+    max_prompt_chars: int
+    dry_run: bool
+
+
+def run_search(spec: SearchSpec, options: SearchOptions) -> None:
+    """Run the search, or with options.dry_run only print the settings.
+
+    Prints the settings as JSON. Without dry_run, writes settings.json,
+    history.json, summary.json, spec.best_file, the Harbor jobs and the GEPA
+    state to jobs/gepa/<run name>/.
+
+    Raises:
+        SystemExit: A config is in EVAL_CONFIG_DIR, or the config, the seed, the task split or the API key is not
+            valid, or the output folder exists.
+        InfraError: Trials failed for infrastructure reasons after all retries.
+    """
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s", datefmt="%H:%M:%S"
+    )
+    reject_eval_configs(options.configs, EVAL_CONFIG_DIR)
+    base_config = load_job_config(options.configs)
+    agent = agent_of(base_config)
+    seed = read_seed(spec.target, spec.seed_path)
+    names = asyncio.run(resolve_task_names(base_config))
+    train, val = split_tasks(names, options.val_tasks)
+    settings = build_settings(spec, options, agent, train, val)
+    print(json.dumps(settings, indent=1))
+    if options.dry_run:
+        return
+    if not train or not val:
+        raise SystemExit("Train and validation must each have at least 1 task.")
+    api_key = require_api_key(agent, os.environ)
+
+    out_dir = OUTPUT_ROOT / (options.run_name or default_run_name(datetime.now()))
+    out_dir.mkdir(parents=True, exist_ok=False)
+    (out_dir / "settings.json").write_text(json.dumps(settings, indent=1))
+    runner = HarborRunner(base_config, out_dir, _runner_options(options), spec.target)
+
+    from gepa.optimize_anything import optimize_anything
+
+    result = optimize_anything(
+        seed_candidate=seed,
+        batch_evaluator=HarborEvaluator(runner),
+        dataset=train,
+        valset=val,
+        objective=spec.objective,
+        background=spec.background,
+        config=make_gepa_config(options, agent, api_key, out_dir),
+    )
+    best_path = write_outputs(out_dir, result, spec.best_file)
+    log.info("Best validation score: %.3f", result.val_aggregate_scores[result.best_idx])
+    log.info("Best candidate: %s", best_path)
+
+
+def reject_eval_configs(paths: list[str], eval_dir: Path) -> None:
+    """Stop if a config path is in eval_dir or in a folder below it.
+
+    Raises:
+        SystemExit: The message names the first such path.
+    """
+    eval_dir = eval_dir.resolve()
+    for path in paths:
+        if Path(path).resolve().is_relative_to(eval_dir):
+            raise SystemExit(
+                f"{path} is an eval config of `harbor run`. "
+                "Give a search config from optimization/configs/."
+            )
+
+
+def read_seed(target: Target, path: Path) -> str:
+    """Return the text of the start candidate.
+
+    Raises:
+        SystemExit: The text fails target.check. The message names the path.
+    """
+    text = path.read_text()
+    if error := target.check(text, path):
+        raise SystemExit(f"Seed {path}: {error}")
+    return text
+
+
+def parse_val_tasks(value: str | None) -> list[str] | None:
+    """Task names from a comma-separated list. None or no names gives None."""
+    if not value:
+        return None
+    names = [name.strip() for name in value.split(",") if name.strip()]
+    return names or None
+
+
+def default_run_name(now: datetime) -> str:
+    return f"gepa-{now:%Y-%m-%d__%H-%M-%S}"
+
+
+def require_api_key(agent: dict[str, Any], environ: Mapping[str, str]) -> str:
+    """The value of the environment variable that agent["model_api_key_name"] names.
+
+    Raises:
+        SystemExit: The variable is not set or is empty.
+    """
+    name = agent["model_api_key_name"]
+    if not environ.get(name):
+        raise SystemExit(f"Set {name} in the environment.")
+    return environ[name]
+
+
+def build_settings(
+    spec: SearchSpec,
+    options: SearchOptions,
+    agent: dict[str, Any],
+    train: list[str],
+    val: list[str],
+) -> dict[str, Any]:
+    """The run settings for settings.json. The result is JSON-serializable."""
+    return {
+        "optimizer": "gepa.optimize_anything",
+        "configs": options.configs,
+        "target": spec.target.kind,
+        "skill": str(spec.skill_dir) if spec.skill_dir else None,
+        "skills": agent.get("skills") or [],
+        "prompt_template": (agent.get("kwargs") or {}).get("prompt_template_path"),
+        "seed": str(spec.seed_path),
+        "agent": agent.get("name") or agent.get("import_path"),
+        "model": agent.get("model_name"),
+        "reflection_model": options.reflection_model,
+        "train": train,
+        "val": val,
+        "max_evals": options.max_evals,
+        "minibatch": options.minibatch,
+        "feedback": options.feedback.value,
+    }
+
+
+def make_gepa_config(
+    options: SearchOptions, agent: dict[str, Any], api_key: str, out_dir: Path
+) -> "GEPAConfig":
+    """The GEPA settings. The reflection model uses the agent's endpoint and key."""
+    from gepa.optimize_anything import EngineConfig, GEPAConfig, ReflectionConfig
+
+    return GEPAConfig(
+        engine=EngineConfig(
+            run_dir=str(out_dir / "gepa"),
+            max_metric_calls=options.max_evals,
+            parallel=False,  # Harbor limits the concurrency inside each job.
+            raise_on_exception=True,  # stop on InfraError instead of scoring 0
+        ),
+        reflection=ReflectionConfig(
+            reflection_lm=f"openai/{options.reflection_model}",
+            reflection_lm_kwargs={"api_base": agent["base_url"], "api_key": api_key},
+            reflection_minibatch_size=options.minibatch,
+        ),
+    )
+
+
+def write_outputs(out_dir: Path, result: Any, best_file: str) -> Path:
+    """Write summary.json and the best candidate. Return the path of the best candidate.
+
+    `result` is a gepa GEPAResult: each of result.candidates is a dict with
+    one value, the candidate text.
+    """
+    texts = [next(iter(candidate.values())) for candidate in result.candidates]
+    summary = {
+        "best": candidate_id(result.best_candidate),
+        "candidates": [
+            {"id": candidate_id(text), "val_score": score}
+            for text, score in zip(texts, result.val_aggregate_scores)
+        ],
+    }
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=1))
+    best_path = out_dir / best_file
+    best_path.write_text(result.best_candidate)
+    return best_path
+
+
+def _runner_options(options: SearchOptions) -> RunnerOptions:
+    return RunnerOptions(
+        with_messages=options.feedback is Feedback.TRAJECTORY,
+        message_chars=options.feedback_chars,
+        max_prompt_chars=options.max_prompt_chars,
+    )

@@ -5,7 +5,7 @@ from typing import Any
 import dspy
 
 from optimization.harbor_io.runner import HarborRunner
-from optimization.harbor_io.templates import wrap_preamble
+from optimization.candidates.prompt import wrap_preamble
 
 
 class ExamAttempt(dspy.Signature):

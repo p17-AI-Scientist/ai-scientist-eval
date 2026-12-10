@@ -1,0 +1,55 @@
+"""Command-line options that the prompt search and the skill search share.
+
+Each option is an `Annotated` type with its help text. A command function uses
+the type and gives the default from the DEFAULT_* constants, so that the two
+commands have the same options with the same defaults.
+"""
+
+from enum import Enum
+from typing import Annotated
+
+import typer
+
+DEFAULT_MAX_EVALS = 30
+DEFAULT_MINIBATCH = 3
+DEFAULT_FEEDBACK_CHARS = 2000
+DEFAULT_MAX_PROMPT_CHARS = 4000
+# Model ID on the agent's OpenAI-compatible endpoint.
+DEFAULT_REFLECTION_MODEL = "RCP-AIaaS/Qwen/Qwen3.5-397B-A17B"
+
+
+class Feedback(str, Enum):
+    """What the reflection model gets for each step."""
+
+    TRAJECTORY = "trajectory"  # the step scores and the agent's messages
+    SCORES = "scores"  # the step scores only
+
+
+ConfigOption = Annotated[
+    list[str],
+    typer.Option(
+        "--config",
+        "-c",
+        help="Search config from optimization/configs/, for example "
+        "optimization/configs/gepa_prompt_qwen.yaml. Repeat to merge more configs.",
+    ),
+]
+RunNameOption = Annotated[
+    str | None, typer.Option(help="Output folder name under jobs/gepa/. Default: gepa-<time>.")
+]
+ValTasksOption = Annotated[
+    str | None,
+    typer.Option(help="Comma-separated validation tasks. Default: the last third of each subject."),
+]
+MaxEvalsOption = Annotated[int, typer.Option(help="Budget in trials.")]
+MinibatchOption = Annotated[int, typer.Option(help="Train tasks for each reflection step.")]
+ReflectionModelOption = Annotated[str, typer.Option(help="Model ID on the agent's endpoint.")]
+FeedbackOption = Annotated[
+    Feedback,
+    typer.Option(help="trajectory: the scores and the agent's messages. scores: the scores only."),
+]
+FeedbackCharsOption = Annotated[
+    int, typer.Option(help="Maximum characters of agent messages for each step.")
+]
+MaxPromptCharsOption = Annotated[int, typer.Option(help="Longer candidates get 0 without a run.")]
+DryRunOption = Annotated[bool, typer.Option(help="Show the settings and the task split, then stop.")]

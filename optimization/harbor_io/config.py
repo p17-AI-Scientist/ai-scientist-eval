@@ -35,8 +35,8 @@ def load_job_config(sources: list[str], model: str | None = None) -> dict[str, A
     if len(agents) != 1:
         found = ", ".join(f"{a.get('name')} {a.get('model_name')}" for a in agents) or "none"
         raise SystemExit(
-            f"The configs give {len(agents)} agents ({found}). Use a C or D config, and give "
-            "--model with a part of the model name that matches exactly 1 agent."
+            f"The configs give {len(agents)} agents ({found}). Give configs with exactly 1 "
+            "agent, or a model filter that matches exactly 1 agent."
         )
     if len(config.get("datasets") or []) != 1:
         raise SystemExit("Give configs with exactly 1 dataset.")

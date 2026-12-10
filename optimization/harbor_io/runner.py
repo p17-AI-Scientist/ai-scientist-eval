@@ -11,9 +11,9 @@ from typing import Any
 from harbor.job import Job
 from harbor.models.job.config import JobConfig
 
+from optimization.candidates.base import Target, candidate_id
+from optimization.candidates.prompt import PromptTarget
 from optimization.harbor_io.results import Outcome, infra_failure, read_trial
-from optimization.harbor_io.targets import PromptTarget, Target
-from optimization.harbor_io.templates import candidate_id
 
 log = logging.getLogger(__name__)
 

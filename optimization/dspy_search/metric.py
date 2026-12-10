@@ -7,7 +7,8 @@ task context or the rules. Thus the feedback carries them.
 
 import dspy
 
-from optimization.harbor_io.templates import PROMPT_RULES, TASK_CONTEXT
+from optimization.candidates.base import TASK_CONTEXT
+from optimization.candidates.prompt import PROMPT_RULES
 
 FEEDBACK_CONTEXT = (
     "The instructions are a prompt for a coding agent that takes written university "

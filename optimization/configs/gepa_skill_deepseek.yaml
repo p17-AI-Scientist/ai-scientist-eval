@@ -1,0 +1,35 @@
+# GEPA skill search (Setup D), DeepSeek. Owned by optimization/gepa_search.
+# The eval configs in configs/ are for `harbor run`; the search never reads them.
+# tests/test_optimizer_configs.py checks that the agent, the dataset, the judge
+# and the frozen prompt here are the same as in configs/D_train.yaml. Update both
+# together. The candidate replaces the skill of the same name in `skills`.
+# The runner sets job_name, jobs_dir, n_samples and task_names.
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 2
+agents:
+  - name: opencode-v2
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      version: 2.4.5
+      disable_web_search: true
+      prompt_template_path: optimization/configs/prompts/exam_v0.md.j2
+    skills:
+      - skills/exam-answering
+      - skills/calculator
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.0.0
+    path: tasks/dev
+verifier:
+  env:
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    # The tasks' judge.toml sets reasoning_effort = "none". With "none", GLM-5.3
+    # puts its reasoning into the reply, and RewardKit cannot read the score.
+    # RewardKit uses this value in place of the judge.toml value.
+    REWARDKIT_REASONING_EFFORT: low

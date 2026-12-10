@@ -1,25 +1,17 @@
-"""Harbor prompt templates: checks, IDs, and the rules for the optimizers.
+"""A Harbor prompt template as a candidate (Setup C).
 
 A Harbor prompt template is a Jinja2 file that holds `{{ instruction }}`.
-Harbor puts the instruction of each step into it.
+Harbor puts the instruction of each step into it. PromptTarget puts the
+candidate into agents[0].kwargs.prompt_template_path.
 """
 
-import hashlib
 from pathlib import Path
+from typing import Any
 
 from harbor.utils.templating import render_prompt_template
 from jinja2 import TemplateError
 
 INSTRUCTION_VAR = "{{ instruction }}"
-
-TASK_CONTEXT = (
-    "The agent works in a Linux sandbox with python3 (standard library only) and "
-    "a shell. Each task is one exam problem with 1 to 10 parts. Each part is one "
-    "step: the agent gets the instruction of that part only, keeps its session "
-    "from the earlier parts, and writes its answer to the file that the "
-    "instruction names, as JSON or Markdown. An LLM judge grades open-ended "
-    "parts; code checks grade multiple-choice parts."
-)
 
 PROMPT_RULES = (
     "- Give general methods only: how to read the question, plan, calculate "
@@ -31,9 +23,23 @@ PROMPT_RULES = (
 )
 
 
-def candidate_id(template: str) -> str:
-    """A short ID of the text, for file and job names. The same text gets the same ID."""
-    return hashlib.sha256(template.encode()).hexdigest()[:10]
+class PromptTarget:
+    kind = "prompt"
+
+    def __init__(self, max_chars: int):
+        self.max_chars = max_chars
+
+    def write(self, out_dir: Path, cid: str, text: str) -> Path:
+        path = out_dir / "templates" / f"{cid}.md.j2"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return path
+
+    def check(self, text: str, path: Path) -> str | None:
+        return check_template(text, path, self.max_chars)
+
+    def apply(self, agent: dict[str, Any], path: Path) -> None:
+        agent["kwargs"] = {**(agent.get("kwargs") or {}), "prompt_template_path": str(path.resolve())}
 
 
 def check_template(template: str, path: Path, max_chars: int) -> str | None:

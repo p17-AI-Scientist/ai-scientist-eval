@@ -23,12 +23,8 @@ from optimization.harbor_io.config import (
     split_tasks,
 )
 from optimization.harbor_io.runner import HarborRunner, RunnerOptions
-from optimization.harbor_io.templates import (
-    candidate_id,
-    check_template,
-    split_preamble,
-    wrap_preamble,
-)
+from optimization.candidates.base import candidate_id
+from optimization.candidates.prompt import check_template, split_preamble, wrap_preamble
 
 log = logging.getLogger("dspy_search")
 
