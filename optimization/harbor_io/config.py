@@ -1,6 +1,6 @@
 """Merge the Harbor YAML configs, and list and split the tasks of the config."""
 
-from collections import defaultdict
+import re
 from pathlib import Path
 from typing import Any
 
@@ -59,24 +59,30 @@ async def resolve_task_names(config: dict[str, Any]) -> list[str]:
     return names
 
 
-def split_tasks(names: list[str], val_names: list[str] | None) -> tuple[list[str], list[str]]:
-    """Train and validation tasks.
+def exam_of(task: str) -> str:
+    """The exam of a task: its name without the part number. network_security-hs14-p10 -> network_security-hs14"""
+    return re.sub(r"-p\d+(-.*)?$", "", task)
 
-    By default, the validation tasks are the last third of each subject, in
-    name order. The subject is the part of the task name before the first "-".
-    A subject with 1 task goes to train only.
+
+def split_tasks(names: list[str], val_names: list[str] | None) -> tuple[list[str], list[str]]:
+    """Train and validation tasks, in the order of `names`.
+
+    By default, the validation tasks are all tasks of every third exam: the
+    3rd, 6th, ... exam in name order (see exam_of). So no exam has tasks in
+    both sets, and the validation score measures how a candidate works on
+    exams that the reflection model never saw. With fewer than 3 exams, the
+    validation set is empty.
+
+    Not chosen: the last task of each exam as validation. It covers every
+    subject, but each validation task shares its exam with training tasks.
     """
     if val_names:
         unknown = sorted(set(val_names) - set(names))
         if unknown:
             raise SystemExit(f"Unknown validation tasks: {unknown}")
         return [n for n in names if n not in val_names], list(val_names)
-    by_subject: dict[str, list[str]] = defaultdict(list)
-    for name in names:
-        by_subject[name.split("-")[0]].append(name)
-    train, val = [], []
-    for subject_tasks in by_subject.values():
-        n_val = max(1, len(subject_tasks) // 3) if len(subject_tasks) > 1 else 0
-        train += subject_tasks[: len(subject_tasks) - n_val]
-        val += subject_tasks[len(subject_tasks) - n_val :]
-    return train, val
+    val_exams = sorted({exam_of(name) for name in names})[2::3]
+    return (
+        [n for n in names if exam_of(n) not in val_exams],
+        [n for n in names if exam_of(n) in val_exams],
+    )

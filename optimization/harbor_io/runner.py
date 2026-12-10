@@ -37,9 +37,13 @@ class HarborRunner:
     task. Harbor limits the concurrency inside the job (n_concurrent_trials).
     The score of each trial goes to `<out_dir>/history.json`.
 
-    A trial that fails before the verifier grades any step (for example, the
-    agent install fails) runs again in a new job, `<job>-retry<n>`. If it still
-    fails, run() raises InfraError, and all later calls raise it too.
+    A trial with a step that the verifier did not grade (for example, the
+    agent install fails, or Docker dies at step 2; see infra_failure) runs
+    again in a new job, `<job>-retry<n>`. If it still fails, run() raises
+    InfraError, and all later calls raise it too.
+
+    If out_dir already holds jobs and history.json (a resumed search), the
+    runner keeps the history and numbers its jobs after the existing ones.
     """
 
     def __init__(
@@ -54,9 +58,13 @@ class HarborRunner:
         self.target = target or PromptTarget(options.max_prompt_chars)
         self.out_dir = out_dir
         self.options = options
-        self.history: list[dict[str, Any]] = []
+        history_path = out_dir / "history.json"
+        self.history: list[dict[str, Any]] = json.loads(history_path.read_text()) if history_path.is_file() else []
         self._lock = threading.Lock()
-        self._n_jobs = 0
+        # Job names start with a 3-digit counter. Continue after the jobs of an
+        # earlier part of the run: Harbor resumes a job folder of the same name.
+        jobs_dir = out_dir / "jobs"
+        self._n_jobs = max((int(d.name[:3]) for d in jobs_dir.iterdir() if d.name[:3].isdigit()), default=0) if jobs_dir.is_dir() else 0
         # The first InfraError. Later runs raise it again at once, so that a
         # search that catches exceptions (dspy.GEPA) ends without new trials.
         self.infra_error: InfraError | None = None
@@ -116,6 +124,7 @@ class HarborRunner:
         config["job_name"] = job_name
         config["jobs_dir"] = str(self.out_dir / "jobs")
         config["n_samples"] = 1
+        config["quiet"] = True  # live progress bars would fill the GEPA run log
         agent = config["agents"][0]
         self.target.apply(agent, candidate_path)
         config["datasets"][0]["task_names"] = tasks

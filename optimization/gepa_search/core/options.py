@@ -10,8 +10,15 @@ from typing import Annotated
 
 import typer
 
-DEFAULT_MAX_EVALS = 30
-DEFAULT_MINIBATCH = 3
+# Budget in trials. GEPA spends len(val) trials on the seed, then per proposal
+# 2 x minibatch trials (parent and child on the minibatch) and len(val) more
+# if the child is better. With 8 validation tasks, 150 trials give 7 to 14
+# proposals (see search.proposal_range).
+DEFAULT_MAX_EVALS = 150
+# Each task runs once (n_samples = 1), and GEPA keeps a child whose minibatch
+# sum is higher than the parent's. 5 tasks make a chance difference less
+# likely to decide than 3.
+DEFAULT_MINIBATCH = 5
 DEFAULT_FEEDBACK_CHARS = 2000
 DEFAULT_MAX_PROMPT_CHARS = 4000
 # Model ID on the agent's OpenAI-compatible endpoint.
@@ -39,7 +46,7 @@ RunNameOption = Annotated[
 ]
 ValTasksOption = Annotated[
     str | None,
-    typer.Option(help="Comma-separated validation tasks. Default: the last third of each subject."),
+    typer.Option(help="Comma-separated validation tasks. Default: all tasks of every third exam."),
 ]
 MaxEvalsOption = Annotated[int, typer.Option(help="Budget in trials.")]
 MinibatchOption = Annotated[int, typer.Option(help="Train tasks for each reflection step.")]
@@ -53,3 +60,7 @@ FeedbackCharsOption = Annotated[
 ]
 MaxPromptCharsOption = Annotated[int, typer.Option(help="Longer candidates get 0 without a run.")]
 DryRunOption = Annotated[bool, typer.Option(help="Show the settings and the task split, then stop.")]
+ResumeOption = Annotated[
+    bool,
+    typer.Option(help="Continue the stopped run --run-name. The settings must be the same as in its settings.json."),
+]

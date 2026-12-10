@@ -1,0 +1,168 @@
+"""Tests for optimization/harbor_io: trial scores, infrastructure failures, the task split, and the runner state.
+
+Run: uv run --group optimize python -m pytest tests/test_harbor_io.py
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from optimization.harbor_io import results
+from optimization.harbor_io.config import exam_of, split_tasks
+from optimization.harbor_io.runner import HarborRunner, RunnerOptions
+
+# max_points of the steps of the fake task: 3 steps, 10 points in all
+MAX_POINTS = {"A": 4.0, "B": 3.0, "C": 3.0}
+
+
+def write_trial(trial_dir: Path, steps: dict, exception_type: str | None = None) -> Path:
+    """result.json with the given verifier "points" (None: no verifier result) for each step."""
+    step_results = []
+    for name, points in steps.items():
+        verifier = None if points is None else {"rewards": {"reward": 0.6667, "points": points}}
+        step_results.append({"step_name": name, "verifier_result": verifier})
+    result = {
+        "config": {"task": {"path": "tasks/dev/exam-hs20-p1"}},
+        "step_results": step_results,
+        "exception_info": {"exception_type": exception_type} if exception_type else None,
+    }
+    trial_dir.mkdir(parents=True, exist_ok=True)
+    (trial_dir / "result.json").write_text(json.dumps(result))
+    return trial_dir
+
+
+@pytest.fixture
+def fake_task(monkeypatch):
+    monkeypatch.setattr(results, "step_max_points", lambda task: dict(MAX_POINTS))
+
+
+# ---------- read_trial ----------
+
+
+def test_read_trial_divides_points_by_step_count(tmp_path, fake_task):
+    # The verifier writes exam points x 3 steps: A 4 of 4, B 2 of 3, C 0 of 3.
+    trial = write_trial(tmp_path / "t", {"A": 12.0, "B": 6.0, "C": 0.0})
+    score, info = results.read_trial(trial, with_messages=False, max_chars=100)
+    assert score == pytest.approx(6 / 10)
+    assert [s["points"] for s in info["steps"]] == pytest.approx([4.0, 2.0, 0.0])
+    assert info["score"] == score
+
+
+def test_read_trial_missing_step_counts_0_and_uses_task_step_count(tmp_path, fake_task):
+    # Only A ran; its points are still scaled by the 3 steps of the task.
+    trial = write_trial(tmp_path / "t", {"A": 12.0})
+    score, _ = results.read_trial(trial, with_messages=False, max_chars=100)
+    assert score == pytest.approx(4 / 10)
+
+
+def test_read_trial_full_points_give_1(tmp_path, fake_task):
+    trial = write_trial(tmp_path / "t", {"A": 12.0, "B": 9.0, "C": 9.0})
+    assert results.read_trial(trial, with_messages=False, max_chars=100)[0] == pytest.approx(1.0)
+
+
+# ---------- infra_failure ----------
+
+
+def test_infra_failure_none_when_every_step_is_graded(tmp_path, fake_task):
+    trial = write_trial(tmp_path / "t", {"A": 0.0, "B": 0.0, "C": 0.0})
+    assert results.infra_failure(trial) is None
+
+
+def test_infra_failure_for_trial_cut_after_some_steps(tmp_path, fake_task):
+    trial = write_trial(tmp_path / "t", {"A": 12.0, "B": 6.0, "C": None}, exception_type="CancelledError")
+    assert results.infra_failure(trial) == "CancelledError"
+
+
+def test_infra_failure_for_missing_step_without_exception(tmp_path, fake_task):
+    trial = write_trial(tmp_path / "t", {"A": 12.0, "B": 6.0})
+    assert results.infra_failure(trial) == "MissingSteps"
+
+
+def test_infra_failure_uses_step_exception(tmp_path, fake_task):
+    trial = write_trial(tmp_path / "t", {"A": 12.0, "B": 6.0, "C": None})
+    result = json.loads((trial / "result.json").read_text())
+    result["step_results"][2]["exception_info"] = {"exception_type": "RewardFileNotFoundError"}
+    (trial / "result.json").write_text(json.dumps(result))
+    assert results.infra_failure(trial) == "RewardFileNotFoundError"
+
+
+def test_infra_failure_without_result(tmp_path):
+    assert results.infra_failure(tmp_path) == "NoTrialResult"
+
+
+# ---------- step_max_points ----------
+
+
+def local_task(tmp_path: Path, toml: str):
+    from harbor.models.trial.config import TaskConfig
+
+    task_dir = tmp_path / "exam-hs20-p1"
+    task_dir.mkdir()
+    (task_dir / "task.toml").write_text(toml)
+    return TaskConfig(path=task_dir)
+
+
+def test_step_max_points_in_task_toml_order(tmp_path):
+    task = local_task(tmp_path, '[[metadata.steps]]\nname = "B"\nmax_points = 3\n[[metadata.steps]]\nname = "A"\nmax_points = 4.5\n')
+    assert list(results.step_max_points(task).items()) == [("B", 3.0), ("A", 4.5)]
+
+
+def test_step_max_points_names_step_without_max_points(tmp_path):
+    task = local_task(tmp_path, '[[metadata.steps]]\nname = "A"\nmax_points = 4\n[[metadata.steps]]\nname = "B"\n')
+    with pytest.raises(ValueError, match=r"\['B'\]"):
+        results.step_max_points(task)
+
+
+def test_step_max_points_without_steps(tmp_path):
+    with pytest.raises(ValueError, match="no \\[\\[metadata.steps"):
+        results.step_max_points(local_task(tmp_path, "[metadata]\nmax_points = 4\n"))
+
+
+# ---------- split_tasks ----------
+
+
+def test_exam_of():
+    assert exam_of("network_security-hs14-p10") == "network_security-hs14"
+    assert exam_of("applied_cryptography-fs20-p4") == "applied_cryptography-fs20"
+
+
+def test_split_puts_every_third_exam_into_validation():
+    names = [f"{exam}-p{i}" for exam in ("a-fs20", "b-hs21", "c-fs20", "d-hs20", "e-fs12", "f-hs22") for i in (1, 2, 10)]
+    train, val = split_tasks(names, None)
+    assert {exam_of(n) for n in val} == {"c-fs20", "f-hs22"}
+    assert not {exam_of(n) for n in train} & {exam_of(n) for n in val}
+    assert sorted(train + val) == sorted(names)
+
+
+def test_split_with_fewer_than_3_exams_has_no_validation():
+    assert split_tasks(["a-fs20-p1", "b-fs20-p1", "b-fs20-p2"], None) == (["a-fs20-p1", "b-fs20-p1", "b-fs20-p2"], [])
+
+
+def test_split_with_given_validation_tasks():
+    assert split_tasks(["a-p1", "a-p2", "b-p1"], ["a-p2"]) == (["a-p1", "b-p1"], ["a-p2"])
+
+
+# ---------- HarborRunner state ----------
+
+
+def test_runner_starts_empty(tmp_path):
+    runner = HarborRunner({}, tmp_path, RunnerOptions())
+    assert (runner.history, runner._n_jobs) == ([], 0)
+
+
+def test_runner_continues_history_and_job_numbers(tmp_path):
+    (tmp_path / "history.json").write_text(json.dumps([{"candidate": "c", "job": "002-c", "task": "t", "score": 0.5}]))
+    for name in ("001-aaaa", "002-bbbb", "002-bbbb-retry1"):
+        (tmp_path / "jobs" / name).mkdir(parents=True)
+    runner = HarborRunner({}, tmp_path, RunnerOptions())
+    assert len(runner.history) == 1
+    assert runner._n_jobs == 2
+
+
+def test_job_config_is_quiet(tmp_path):
+    base = {"agents": [{"name": "a", "model_name": "m"}], "datasets": [{"path": "tasks"}]}
+    runner = HarborRunner(base, tmp_path, RunnerOptions())
+    seed = tmp_path / "seed.md.j2"
+    seed.write_text("x {{ instruction }}")
+    assert runner._job_config("001-x", seed, ["t1"]).quiet is True

@@ -86,7 +86,7 @@ def make_options(**changes) -> SearchOptions:
 
 def test_options_constants_and_feedback_values_match_spec():
     """OPT_01: default constants and Feedback string values."""
-    assert (options.DEFAULT_MAX_EVALS, options.DEFAULT_MINIBATCH) == (30, 3)
+    assert (options.DEFAULT_MAX_EVALS, options.DEFAULT_MINIBATCH) == (150, 5)
     assert (options.DEFAULT_FEEDBACK_CHARS, options.DEFAULT_MAX_PROMPT_CHARS) == (2000, 4000)
     assert options.DEFAULT_REFLECTION_MODEL == "RCP-AIaaS/Qwen/Qwen3.5-397B-A17B"
     assert Feedback("trajectory") is Feedback.TRAJECTORY
@@ -185,7 +185,8 @@ def test_require_api_key_exits_naming_variable_when_missing_or_empty(environ):
 
 SETTINGS_KEYS = {
     "optimizer", "configs", "target", "skill", "skills", "prompt_template", "seed",
-    "agent", "model", "reflection_model", "train", "val", "max_evals", "minibatch", "feedback",
+    "agent", "model", "reflection_model", "train", "val", "max_evals", "minibatch", "proposals", "feedback",
+    "score_version",
 }
 
 
@@ -209,7 +210,7 @@ def test_build_settings_for_skill_spec_with_full_agent(skill_dir: Path):
         "prompt_template": "/p.j2", "seed": str(skill_dir / "SKILL.md"),
         "agent": "terminus-2", "model": "m1", "reflection_model": "r-model",
         "train": ["t1", "t2"], "val": ["v1"], "max_evals": 7, "minibatch": 2,
-        "feedback": "scores",
+        "proposals": [1, 1], "feedback": "scores", "score_version": search.SCORE_VERSION,
     }
     assert json.loads(json.dumps(settings)) == settings
 
@@ -449,3 +450,76 @@ def test_skill_cli_maps_skill_and_defaults(skill_dir: Path, captured):
     assert spec.skill_dir == skill_dir
     assert spec.seed_path == skill_dir / "SKILL.md"
     assert opts == make_options(configs=["a.yaml"])
+
+
+# ---------- budget and resume ----------
+
+
+@pytest.mark.parametrize(
+    "max_evals, minibatch, n_val, expected",
+    [
+        (150, 5, 8, (7, 14)),  # the defaults with 8 validation tasks
+        (30, 3, 8, (1, 3)),  # the old defaults
+        (8, 3, 8, (0, 0)),  # the seed takes the whole budget
+        (5, 3, 8, (0, 0)),
+        (14, 3, 8, (0, 1)),  # one proposal only if the child is not better
+    ],
+)
+def test_proposal_range(max_evals, minibatch, n_val, expected):
+    assert search.proposal_range(max_evals, minibatch, n_val) == expected
+
+
+SETTINGS = {"max_evals": 150, "score_version": search.SCORE_VERSION}
+NOW = datetime(2026, 12, 10, 9, 5, 7)
+
+
+def test_prepare_out_dir_new_run_writes_settings(tmp_path, monkeypatch):
+    monkeypatch.setattr(search, "OUTPUT_ROOT", tmp_path)
+    out_dir = search.prepare_out_dir(make_options(run_name="r1"), SETTINGS, NOW)
+    assert out_dir == tmp_path / "r1"
+    assert json.loads((out_dir / "settings.json").read_text()) == SETTINGS
+
+
+def test_prepare_out_dir_new_run_default_name(tmp_path, monkeypatch):
+    monkeypatch.setattr(search, "OUTPUT_ROOT", tmp_path)
+    assert search.prepare_out_dir(make_options(), SETTINGS, NOW) == tmp_path / "gepa-2026-12-10__09-05-07"
+
+
+def test_prepare_out_dir_existing_folder_without_resume_exits(tmp_path, monkeypatch):
+    monkeypatch.setattr(search, "OUTPUT_ROOT", tmp_path)
+    (tmp_path / "r1").mkdir()
+    with pytest.raises(SystemExit, match="--resume"):
+        search.prepare_out_dir(make_options(run_name="r1"), SETTINGS, NOW)
+
+
+def test_prepare_out_dir_resume_with_same_settings_keeps_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(search, "OUTPUT_ROOT", tmp_path)
+    search.prepare_out_dir(make_options(run_name="r1"), SETTINGS, NOW)
+    (tmp_path / "r1" / "history.json").write_text("[]")
+    assert search.prepare_out_dir(make_options(run_name="r1", resume=True), SETTINGS, NOW) == tmp_path / "r1"
+    assert (tmp_path / "r1" / "history.json").read_text() == "[]"
+
+
+def test_prepare_out_dir_resume_refuses_other_settings(tmp_path, monkeypatch):
+    monkeypatch.setattr(search, "OUTPUT_ROOT", tmp_path)
+    (tmp_path / "old").mkdir()
+    # a run from before the score fix has no score_version
+    (tmp_path / "old" / "settings.json").write_text(json.dumps({"max_evals": 150}))
+    with pytest.raises(SystemExit, match="score_version"):
+        search.prepare_out_dir(make_options(run_name="old", resume=True), SETTINGS, NOW)
+
+
+@pytest.mark.parametrize("run_name, message", [(None, "--run-name"), ("missing", "Nothing to resume")])
+def test_prepare_out_dir_resume_exits_without_run(tmp_path, monkeypatch, run_name, message):
+    monkeypatch.setattr(search, "OUTPUT_ROOT", tmp_path)
+    with pytest.raises(SystemExit, match=message):
+        search.prepare_out_dir(make_options(run_name=run_name, resume=True), SETTINGS, NOW)
+
+
+def test_cli_maps_resume(seed_file: Path, captured):
+    result = CliRunner().invoke(
+        _app(prompt.main), ["--seed", str(seed_file), "-c", "a.yaml", "--run-name", "r1", "--resume"]
+    )
+    assert result.exit_code == 0, result.output
+    [(_, opts)] = captured
+    assert opts == make_options(configs=["a.yaml"], run_name="r1", resume=True)

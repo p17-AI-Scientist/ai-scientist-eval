@@ -29,6 +29,7 @@ from optimization.gepa_search.core.options import (
     MaxPromptCharsOption,
     MinibatchOption,
     ReflectionModelOption,
+    ResumeOption,
     RunNameOption,
     ValTasksOption,
 )
@@ -73,6 +74,7 @@ def main(
     feedback_chars: FeedbackCharsOption = DEFAULT_FEEDBACK_CHARS,
     max_prompt_chars: MaxPromptCharsOption = DEFAULT_MAX_PROMPT_CHARS,
     dry_run: DryRunOption = False,
+    resume: ResumeOption = False,
 ) -> None:
     """Search the Setup C prompt template with GEPA."""
     options = SearchOptions(
@@ -86,6 +88,7 @@ def main(
         feedback_chars=feedback_chars,
         max_prompt_chars=max_prompt_chars,
         dry_run=dry_run,
+        resume=resume,
     )
     run_search(build_spec(seed, max_prompt_chars), options)
 

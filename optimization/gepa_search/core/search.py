@@ -11,6 +11,10 @@ SearchOptions holds the command-line options. run_search() does the search:
    exam points of the trial divided by the maximum points of the task.
 3. Write the outputs to jobs/gepa/<run name>/, which git ignores.
 
+A stopped run (InfraError, Ctrl-C) continues with --resume --run-name <name>:
+GEPA loads its state from <run>/gepa/, Harbor resumes a job folder of the same
+name, and evaluated (candidate, task) pairs come from the GEPA cache.
+
 Data protection (BLUE_DOC section 8): the reflection model gets the step
 scores, the step errors and the agent's own messages. It never gets the
 verifier output, because the judge text can quote the reference solution. The
@@ -43,6 +47,11 @@ if TYPE_CHECKING:
 log = logging.getLogger("gepa_search")
 
 OUTPUT_ROOT = Path("jobs") / "gepa"
+
+# Version of the score in history.json and the GEPA state. Version 1 (before
+# 2026-12-10) multiplied the score by the number of steps of the task. A run
+# resumes only with the same version, so that one state never mixes versions.
+SCORE_VERSION = 2
 
 # The eval configs of `harbor run`. The search uses optimization/configs/
 # instead, so that an edit of an eval config cannot change a search.
@@ -85,6 +94,7 @@ class SearchOptions:
     feedback_chars: int
     max_prompt_chars: int
     dry_run: bool
+    resume: bool = False
 
 
 def run_search(spec: SearchSpec, options: SearchOptions) -> None:
@@ -95,8 +105,8 @@ def run_search(spec: SearchSpec, options: SearchOptions) -> None:
     state to jobs/gepa/<run name>/.
 
     Raises:
-        SystemExit: A config is in EVAL_CONFIG_DIR, or the config, the seed, the task split or the API key is not
-            valid, or the output folder exists.
+        SystemExit: A config is in EVAL_CONFIG_DIR, or the config, the seed, the task split, the budget or the
+            API key is not valid, or the output folder exists without --resume, or --resume does not match it.
         InfraError: Trials failed for infrastructure reasons after all retries.
     """
     logging.basicConfig(
@@ -113,12 +123,14 @@ def run_search(spec: SearchSpec, options: SearchOptions) -> None:
     if options.dry_run:
         return
     if not train or not val:
-        raise SystemExit("Train and validation must each have at least 1 task.")
+        raise SystemExit(
+            "Train and validation must each have at least 1 task. Give tasks of at least 3 exams, or --val-tasks."
+        )
+    if settings["proposals"][1] < 1:
+        raise SystemExit(f"--max-evals {options.max_evals} leaves no trials for a proposal. See settings 'proposals'.")
     api_key = require_api_key(agent, os.environ)
 
-    out_dir = OUTPUT_ROOT / (options.run_name or default_run_name(datetime.now()))
-    out_dir.mkdir(parents=True, exist_ok=False)
-    (out_dir / "settings.json").write_text(json.dumps(settings, indent=1))
+    out_dir = prepare_out_dir(options, settings, datetime.now())
     runner = HarborRunner(base_config, out_dir, _runner_options(options), spec.target)
 
     from gepa.optimize_anything import optimize_anything
@@ -172,6 +184,49 @@ def parse_val_tasks(value: str | None) -> list[str] | None:
     return names or None
 
 
+def prepare_out_dir(options: SearchOptions, settings: dict[str, Any], now: datetime) -> Path:
+    """The output folder. A new run creates it and writes settings.json.
+
+    With options.resume, the folder jobs/gepa/<options.run_name> must exist and
+    its settings.json must equal `settings`; nothing is written.
+
+    Raises:
+        SystemExit: A new run's folder exists; or for --resume: no --run-name,
+            no settings.json, or settings that differ (the message names the keys).
+    """
+    if not options.resume:
+        out_dir = OUTPUT_ROOT / (options.run_name or default_run_name(now))
+        if out_dir.exists():
+            raise SystemExit(f"{out_dir} exists. Give another --run-name, or add --resume to continue it.")
+        out_dir.mkdir(parents=True)
+        (out_dir / "settings.json").write_text(json.dumps(settings, indent=1))
+        return out_dir
+    if not options.run_name:
+        raise SystemExit("--resume needs --run-name.")
+    out_dir = OUTPUT_ROOT / options.run_name
+    settings_path = out_dir / "settings.json"
+    if not settings_path.is_file():
+        raise SystemExit(f"{settings_path} does not exist. Nothing to resume.")
+    old = json.loads(settings_path.read_text())
+    changed = sorted(k for k in old.keys() | settings.keys() if old.get(k) != settings.get(k))
+    if changed:
+        raise SystemExit(f"Cannot resume {out_dir}: settings {changed} differ from its settings.json.")
+    return out_dir
+
+
+def proposal_range(max_evals: int, minibatch: int, n_val: int) -> tuple[int, int]:
+    """(fewest, most) candidate proposals that max_evals trials pay for.
+
+    The seed costs n_val trials. Each proposal costs 2 x minibatch trials, and
+    n_val more if the child is better than its parent (fewest: every child is
+    better; most: none is). Cached (candidate, task) pairs can give more.
+    """
+    left = max_evals - n_val
+    if left <= 0:
+        return 0, 0
+    return left // (2 * minibatch + n_val), left // (2 * minibatch)
+
+
 def default_run_name(now: datetime) -> str:
     return f"gepa-{now:%Y-%m-%d__%H-%M-%S}"
 
@@ -211,7 +266,9 @@ def build_settings(
         "val": val,
         "max_evals": options.max_evals,
         "minibatch": options.minibatch,
+        "proposals": list(proposal_range(options.max_evals, options.minibatch, len(val))),
         "feedback": options.feedback.value,
+        "score_version": SCORE_VERSION,
     }
 
 
@@ -227,6 +284,9 @@ def make_gepa_config(
             max_metric_calls=options.max_evals,
             parallel=False,  # Harbor limits the concurrency inside each job.
             raise_on_exception=True,  # stop on InfraError instead of scoring 0
+            # Reuse the score of a (candidate, task) pair that already ran, for
+            # example the parent on a minibatch, or the pairs before a --resume.
+            cache_evaluation=True,
         ),
         reflection=ReflectionConfig(
             reflection_lm=f"openai/{options.reflection_model}",
