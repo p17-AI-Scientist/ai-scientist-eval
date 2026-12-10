@@ -11,7 +11,7 @@ This repo runs agents on the [CS exam dataset](https://github.com/p17-AI-Scienti
 
 All four setups share the following settings:
 
-- **Dataset:** `p17-AI-Scientist/ai-scientist-dataset@v0.3.1`.
+- **Dataset:** `p17-AI-Scientist/ai-scientist-dataset@v1.0.0`.
 - **Models:** `Qwen3.6-35B-A3B` and `DeepSeek-V4.1-Flash`, both on the SwissAI endpoint. Each setup runs each of its harnesses with both models in one job.
 - **Judge:** `GLM-5.3` grades the open-ended steps.
 - Harbor runs each task 3 times for each harness and model.
@@ -58,9 +58,11 @@ configs/            2. Run the setups: A_train.yaml ... D_test.yaml, and the pro
 agents/                Setup A agent (bare_llm/ package).
 skills/                Setup D skills.
 optimization/       3. Tune the Setup C prompt and the Setup D skills on the dev split.
-  gepa_search/         GEPA search for a prompt or a skill.
+  gepa_search/         GEPA search: prompt.py and skill.py commands, core/ shared code.
   dspy_search/         dspy.GEPA search for a prompt, for a comparison.
   harbor_io/           Runs each candidate as a Harbor job, for both searches.
+  candidates/          What a candidate is (prompt template or SKILL.md), its checks and rules.
+  configs/             Harbor configs of the GEPA search (not the eval configs).
 analysis/           4. Analyze and report the results.
   report.py            Exam points, std, tokens, per-exam scores, and setup deltas.
   trace_*              Inputs to `harbor analyze`.
@@ -200,26 +202,35 @@ The search uses one model, but the frozen text goes to both models. Step 5 shows
 
 ## Search for a prompt or a skill
 
-`optimization/gepa_search/` uses [GEPA](https://github.com/gepa-ai/gepa) to search for a better text. The script searches one of the following texts:
+`optimization/gepa_search/` uses [GEPA](https://github.com/gepa-ai/gepa) to search for a better text. It has one command for each kind of text:
 
-- **A prompt template (Setup C):** give `--seed` with the start template.
-- **The `SKILL.md` text of one skill (Setup D):** give `--skill` with the skill folder. The scripts of the skill, the other skills, and the Setup C prompt stay the same.
+- **A prompt template (Setup C):** `optimization.gepa_search.prompt`. Give `--seed` with the start template.
+- **The `SKILL.md` text of one skill (Setup D):** `optimization.gepa_search.skill`. Give `--skill` with the skill folder. The scripts of the skill, the other skills, and the Setup C prompt stay the same.
 
-The script is adapted from the [harbor-cookbook GEPA recipe](https://github.com/harbor-framework/harbor-cookbook/tree/main/harbor_cookbook/gepa). It runs one Harbor job for each candidate, with the same config as `harbor run`. Thus the agent, the judge, and the concurrency do not change. Search with the config of the setup that you tune: `C_train.yaml` for a prompt and `D_train.yaml` for a skill. These configs have one agent for each model, so give `--model` with a part of the model name, for example `Qwen3.6` or `DeepSeek`. In a prompt search, each candidate replaces the prompt of the config. The search runs each task once for each candidate, not 3 times. The score of a trial is its exam points divided by the maximum points of the task.
+The script is adapted from the [harbor-cookbook GEPA recipe](https://github.com/harbor-framework/harbor-cookbook/tree/main/harbor_cookbook/gepa). It runs one Harbor job for each candidate. The search reads its own Harbor configs in `optimization/configs/`, never the eval configs in `configs/`, so an edit of an eval config cannot change a search. Each search config has 1 agent:
+
+| Search | Qwen3.6 | DeepSeek |
+|---|---|---|
+| Prompt (Setup C) | `gepa_prompt_qwen.yaml` | `gepa_prompt_deepseek.yaml` |
+| Skill (Setup D) | `gepa_skill_qwen.yaml` | `gepa_skill_deepseek.yaml` |
+
+The skill configs use `optimization/configs/prompts/exam_v0.md.j2`, a copy of the frozen Setup C prompt. `tests/test_optimizer_configs.py` checks that the agent, the dataset, the judge, the skills and the frozen prompt of each search config are the same as in `configs/C_train.yaml` or `configs/D_train.yaml`. If you change one of these in an eval config, change the search configs too, or the test fails.
+
+In a prompt search, each candidate replaces the prompt of the config. The search runs each task once for each candidate, not 3 times. The score of a trial is its exam points divided by the maximum points of the task.
 
 Search for a prompt:
 
 ```shell
-uv run --group optimize --env-file .env python -m optimization.gepa_search \
-  -c configs/C_train.yaml --model Qwen3.6 \
+uv run --group optimize --env-file .env python -m optimization.gepa_search.prompt \
+  -c optimization/configs/gepa_prompt_qwen.yaml \
   --seed configs/prompts/exam_v0.md.j2 --max-evals 30
 ```
 
 Search for the text of one skill:
 
 ```shell
-uv run --group optimize --env-file .env python -m optimization.gepa_search \
-  -c configs/D_train.yaml --model Qwen3.6 \
+uv run --group optimize --env-file .env python -m optimization.gepa_search.skill \
+  -c optimization/configs/gepa_skill_qwen.yaml \
   --skill skills/exam-answering --max-evals 30
 ```
 
