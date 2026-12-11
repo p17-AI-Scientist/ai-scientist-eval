@@ -32,7 +32,9 @@ SKILL_FILES = [f for f in CASES if f.startswith("gepa_skill_")]
 
 AGENT_KEYS = ["name", "model_name", "base_url", "model_api_key_name", "model_api_format",
               "resume_trajectory"]
-JOB_KEYS = ["datasets", "verifier", "agent_timeout_multiplier", "agent_setup_timeout_multiplier"]
+# "environment" holds the agent base image overlay, which sets the tools in the task container.
+JOB_KEYS = ["datasets", "verifier", "environment", "agent_timeout_multiplier",
+            "agent_setup_timeout_multiplier"]
 
 
 def load_optimizer(file: str) -> dict:

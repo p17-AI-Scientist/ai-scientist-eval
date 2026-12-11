@@ -92,6 +92,35 @@ class SetupLadderTest(unittest.TestCase):
                 if agent["name"] != "bare-llm":
                     self.assertTrue((agent.get("kwargs") or {}).get("version"), f"{agent['name']} has no version")
 
+    def test_agents_come_from_the_base_image(self):
+        """The image of docker/agents/ has the agent versions of the configs, and B, C, D use it.
+
+        Without the image, Harbor installs each agent in the trial, and the
+        installation of opencode-v2 adds more tools than the one of pi and qwen-coder.
+        """
+        build = (ROOT / "docker/agents/build.sh").read_text()
+        image_versions = {
+            "opencode-v2": re.search(r"^readonly OPENCODE_VERSION=(\S+)", build, re.M)[1],
+            "pi": re.search(r"^readonly PI_VERSION=(\S+)", build, re.M)[1],
+            "qwen-coder": re.search(r"^readonly QWEN_CODE_VERSION=(\S+)", build, re.M)[1],
+        }
+        tag = "ai-scientist-eval/agents:opencode-{opencode-v2}-pi-{pi}-qwen-{qwen-coder}"
+        for name, version in image_versions.items():
+            tag = tag.replace("{" + name + "}", version)
+        self.assertIn(f"docker-image://{tag}", (ROOT / "docker/agents/compose.yaml").read_text())
+        for setup in "BCD":
+            for split in SPLITS:
+                config = load(setup, split)
+                where = f"{setup}_{split}"
+                self.assertEqual(
+                    config["environment"]["extra_docker_compose"], ["docker/agents/compose.yaml"], where
+                )
+                for agent in config["agents"]:
+                    kwargs = agent["kwargs"]
+                    self.assertEqual(kwargs["version"], image_versions[agent["name"]], where)
+                    # opencode-v2 finds its pinned version in the image; pi and qwen-coder do not.
+                    self.assertEqual(kwargs.get("skip_install", False), agent["name"] != "opencode-v2", where)
+
     def test_c_is_opencode_v2_of_b_with_its_own_prompt(self):
         b = load("B")
         b["agents"] = [a for a in b["agents"] if a["name"] == "opencode-v2"]

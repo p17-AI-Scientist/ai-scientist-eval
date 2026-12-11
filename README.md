@@ -48,6 +48,12 @@ Take the following steps once:
    export PATH="$HOME/.docker/bin:$PATH"
    ```
 
+5. Build the agent base image. The configs of Setups B, C and D need it. See [Agent base image](#agent-base-image).
+
+   ```shell
+   ./docker/agents/build.sh
+   ```
+
 ## Project structure
 
 The folders follow the flow of the project:
@@ -55,6 +61,7 @@ The folders follow the flow of the project:
 ```
 calibration/        1. Pick the LLM judge.
 configs/            2. Run the setups: A_train.yaml ... D_test.yaml, and the prompts of Setup C.
+docker/agents/         Base image of the task containers, with all agents installed (Setups B, C, D).
 agents/                Setup A agents (bare_llm/ and multistep_llm/ packages).
 skills/                Setup D skills.
 optimization/       3. Tune the Setup C prompt and the Setup D skills on the dev split.
@@ -100,6 +107,19 @@ Open the results, and print the scores for each harness and model, with the foll
 uv run harbor view jobs
 uv run python -m analysis.report jobs/setup-b-train
 ```
+
+### Agent base image
+
+The configs of Setups B, C and D do not install the agents in each trial. The image of `docker/agents/` contains OpenCode, `pi` and `qwen-code`, with Node.js 22, `curl`, `git` and the C compiler tools. The `environment.extra_docker_compose` key of the configs adds `docker/agents/compose.yaml`. With this file, Docker uses the image in place of `ubuntu:24.04`, the base of the task Dockerfiles. The rest of each task Dockerfile is unchanged, for example the copy of the task pictures.
+
+The image has two effects:
+
+- The installation step of a trial takes less than 1 second, in place of about 21 to 57 seconds.
+- All agents have the same tools in the container. Before, only the OpenCode installation added `git` and the compiler tools.
+
+Results of runs without the image are thus not comparable with new results. For this reason, the Setup B configs have new job names: `setup-b-train-v2` and `setup-b-test-v2`.
+
+To change an agent version, change it in `docker/agents/build.sh` and in `configs/`. Then change the image tag in `docker/agents/compose.yaml`, and build the image again. `tests/test_setups.py` checks that the three files have the same versions. `pi` and `qwen-coder` have `skip_install: true`, because Harbor does not find their copy in the image without it.
 
 ## Setup A: bare model
 
