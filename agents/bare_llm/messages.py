@@ -28,6 +28,16 @@ ANY_FENCE_RE = re.compile(r"```[\w-]*\r?\n(.*?)\r?\n```", re.DOTALL)
 JSON_SHAPE_RE = re.compile(r"```json[ \t]*\r?\n(.*?)\r?\n```", re.DOTALL)
 # The answer file when the options and the instruction give none.
 DEFAULT_ANSWER_PATH = "/app/answer.md"
+# The heading of the submission section of an instruction, e.g. "## How to submit".
+SUBMIT_HEADING_RE = re.compile(r"^#+ How to submit[ \t]*$", re.MULTILINE)
+
+# The labels of the two sections of a single-turn prompt (see single_turn_content).
+EARLIER_HEADING = (
+    "# Earlier parts of this problem\n\n"
+    "These parts come before the one you answer now, and they hold the problem "
+    "context. They are here so that you can read them. Do not answer them again."
+)
+CURRENT_HEADING = "# The part to answer now"
 
 
 # --- Instruction -------------------------------------------------------------
@@ -55,6 +65,27 @@ def find_json_shape(instruction: str) -> str | None:
     return (blocks[-1].strip() or None) if blocks else None
 
 
+def question_only(instruction: str) -> str:
+    """The instruction without its submission section: the text before "## How to submit".
+
+    An earlier part of a problem goes into the prompt for its context, not to be
+    answered again, so its submission section would name the wrong answer file.
+    Returns the whole instruction, stripped, when it has no such heading.
+    """
+    match = SUBMIT_HEADING_RE.search(instruction)
+    if match:
+        return instruction[: match.start()].strip()
+    # No heading: drop the trailing paragraphs that name the answer file of the
+    # step, so that an instruction of another shape loses its path as well.
+    path = find_answer_path(instruction)
+    if path is None or IMAGE_PATH_RE.fullmatch(f"`{path}`"):
+        return instruction.strip()
+    paragraphs = instruction.split("\n\n")
+    while paragraphs and path in paragraphs[-1]:
+        paragraphs.pop()
+    return "\n\n".join(paragraphs).strip()
+
+
 def answer_target(instruction: str, override: str | None) -> PurePosixPath:
     """The sandbox path of the answer file: the option, the instruction, or the default."""
     return PurePosixPath(override or find_answer_path(instruction) or DEFAULT_ANSWER_PATH)
@@ -75,6 +106,46 @@ def user_content(instruction: str, image_paths: list[str]) -> Content:
         {"type": "text", "text": instruction},
         *({"type": "image_url", "image_url": {"url": path}} for path in image_paths),
     ]
+
+
+def single_turn_content(history: list[dict], instruction: str, image_paths: list[str]) -> Content:
+    """One user content that holds the earlier parts of the problem and the current one.
+
+    The bare model gets one turn: no chat history, so the earlier parts travel
+    inside this single message. Each earlier part is its user message without
+    the submission section (see question_only), followed by its images; the
+    current `instruction` comes last, in full, with its images.
+
+    The replies of the model are left out on purpose. They are state that the
+    agent would have to carry for the model, which is what a harness does.
+
+    The result is a plain string when no part has an image, and a list of
+    content parts otherwise. Consecutive text parts are joined, because some
+    APIs expect few parts.
+    """
+    pieces: list[dict] = []
+
+    def add_text(text: str) -> None:
+        if not text:
+            return
+        if pieces and pieces[-1]["type"] == "text":
+            pieces[-1] = {"type": "text", "text": pieces[-1]["text"] + "\n\n" + text}
+        else:
+            pieces.append({"type": "text", "text": text})
+
+    earlier = [message for message in history if message["role"] == "user"]
+    if earlier:
+        add_text(EARLIER_HEADING)
+        for message in earlier:
+            add_text(question_only(content_text(message["content"])))
+            pieces.extend(image_parts(message["content"]))
+        add_text(CURRENT_HEADING)
+    add_text(instruction)
+    pieces.extend({"type": "image_url", "image_url": {"url": path}} for path in image_paths)
+
+    if all(piece["type"] == "text" for piece in pieces):
+        return "\n\n".join(piece["text"] for piece in pieces)
+    return pieces
 
 
 def image_parts(content: Content) -> list[dict]:

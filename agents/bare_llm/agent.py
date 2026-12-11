@@ -1,7 +1,7 @@
 """BareLLMAgent: the Harbor agent. It wires the steps of one answer together."""
 
 from pathlib import PurePosixPath
-from typing import override
+from typing import Literal, override
 
 from harbor.agents.agent_auth_resolution import require_api_key_for_default_endpoint
 from harbor.agents.base import BaseAgent
@@ -25,6 +25,7 @@ from .messages import (
     image_parts,
     image_paths_in,
     lacks_json,
+    single_turn_content,
     to_wire,
     user_content,
 )
@@ -61,6 +62,16 @@ class BareLLMOptions(AgentOptions):
     llm_kwargs: dict | None = Field(
         default=None, description="Extra LiteLLM constructor kwargs."
     )
+    context_mode: Literal["single_turn", "chat"] = Field(
+        default="single_turn",
+        description=(
+            "How the earlier parts of the same problem reach the model. "
+            "single_turn: one user message that holds their questions, so the "
+            "call has no chat history and the model gets no reply of its own "
+            "back. chat: one user and one assistant message for each earlier "
+            "part, as a conversation."
+        ),
+    )
     json_followup: bool = Field(
         default=True,
         description=(
@@ -93,7 +104,7 @@ class BareLLMAgent(BaseAgent):
 
     @override
     def version(self) -> str:
-        return "0.4.0"
+        return "0.5.0"
 
     @classmethod
     @override
@@ -138,10 +149,12 @@ class BareLLMAgent(BaseAgent):
 
         # 1. Build the prompt. Earlier steps can refer to images too: copy all of
         #    them, in case the log folder of this step does not have them.
-        prompt = {"role": "user", "content": user_content(instruction, find_image_paths(instruction))}
+        image_paths = find_image_paths(instruction)
+        n_earlier_parts = sum(1 for message in history if message["role"] == "user")
+        prompt = {"role": "user", "content": user_content(instruction, image_paths)}
         await sandbox.fetch_images(environment, image_paths_in([*history, prompt]), log)
         *wire_history, wire_prompt = to_wire(
-            [*history, prompt],
+            self._payload(history, prompt, instruction, image_paths),
             read_image=log.read_image,
             responses_api=uses_responses_api(self.model_connection),
         )
@@ -191,7 +204,24 @@ class BareLLMAgent(BaseAgent):
         await sandbox.upload_answer(environment, local_answer, target)
         await self._sync_logs(environment)
 
-        self._report(context, responses, target, prompt["content"])
+        self._report(context, responses, target, prompt["content"], n_earlier_parts)
+
+    def _payload(
+        self, history: list[dict], prompt: dict, instruction: str, image_paths: list[str]
+    ) -> list[dict]:
+        """The messages of the call: the system message, then the user messages.
+
+        chat mode sends the whole history, so the earlier parts arrive as turns
+        of a conversation. single_turn mode sends two messages, the system one
+        and one user message with the earlier parts inside it.
+        """
+        if self.options.context_mode == "chat":
+            return [*history, prompt]
+        system = [message for message in history if message["role"] == "system"]
+        return [
+            *system,
+            {"role": "user", "content": single_turn_content(history, instruction, image_paths)},
+        ]
 
     async def _sync_logs(self, environment: BaseEnvironment) -> None:
         await sandbox.sync_logs(environment, self.logs_dir, self.environment_logs_dir)
@@ -214,7 +244,12 @@ class BareLLMAgent(BaseAgent):
         )
 
     def _report(
-        self, context: AgentContext, responses: list, target: PurePosixPath, content: Content
+        self,
+        context: AgentContext,
+        responses: list,
+        target: PurePosixPath,
+        content: Content,
+        n_earlier_parts: int,
     ) -> None:
         """Put the token usage of all calls and the answer facts in the Harbor context.
 
@@ -242,4 +277,6 @@ class BareLLMAgent(BaseAgent):
             "has_reasoning": bool(response.reasoning_content),
             "n_images": len(image_parts(content)),
             "json_followup": len(responses) > 1,
+            "context_mode": self.options.context_mode,
+            "n_earlier_parts": n_earlier_parts,
         }
