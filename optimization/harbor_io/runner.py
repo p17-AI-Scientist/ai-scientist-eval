@@ -40,7 +40,7 @@ class HarborRunner:
     A trial with a step that the verifier did not grade (for example, the
     agent install fails, or Docker dies at step 2; see infra_failure) runs
     again in a new job, `<job>-retry<n>`. If it still fails, run() raises
-    InfraError, and all later calls raise it too.
+    InfraError.
 
     If out_dir already holds jobs and history.json (a resumed search), the
     runner keeps the history and numbers its jobs after the existing ones.
@@ -65,13 +65,6 @@ class HarborRunner:
         # earlier part of the run: Harbor resumes a job folder of the same name.
         jobs_dir = out_dir / "jobs"
         self._n_jobs = max((int(d.name[:3]) for d in jobs_dir.iterdir() if d.name[:3].isdigit()), default=0) if jobs_dir.is_dir() else 0
-        # The first InfraError. Later runs raise it again at once, so that a
-        # search that catches exceptions (dspy.GEPA) ends without new trials.
-        self.infra_error: InfraError | None = None
-
-    def __deepcopy__(self, memo: dict) -> "HarborRunner":
-        # DSPy copies the program for each candidate. All copies share one runner.
-        return self
 
     def run(self, template: str, tasks: list[str]) -> dict[str, Outcome]:
         """Run the candidate text (a prompt template or a SKILL.md) on the tasks.
@@ -80,8 +73,6 @@ class HarborRunner:
         check gets 0 on each task, and no job runs. Raises InfraError (see the
         class docstring).
         """
-        if self.infra_error is not None:
-            raise self.infra_error
         cid = candidate_id(template)
         path = self.target.write(self.out_dir, cid, template)
         if error := self.target.check(template, path):
@@ -105,13 +96,10 @@ class HarborRunner:
                 break
             log.warning("Job %s: infrastructure failure on %s", name, {t: failed[t] for t in pending})
         if pending:
-            error = InfraError(
+            raise InfraError(
                 f"Candidate {cid}: {len(pending)} trials failed for infrastructure reasons "
                 f"after {self.options.infra_retries} retries: {pending}. See {self.out_dir / 'jobs'}."
             )
-            with self._lock:
-                self.infra_error = self.infra_error or error
-            raise error
 
         outcomes: dict[str, Outcome] = {}
         for task in tasks:

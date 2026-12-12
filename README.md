@@ -66,8 +66,7 @@ agents/                Setup A agents (bare_llm/ and multistep_llm/ packages).
 skills/                Setup D skills.
 optimization/       3. Tune the Setup C prompt and the Setup D skills on the dev split.
   gepa_search/         GEPA search: prompt.py and skill.py commands, core/ shared code.
-  dspy_search/         dspy.GEPA search for a prompt, for a comparison.
-  harbor_io/           Runs each candidate as a Harbor job, for both searches.
+  harbor_io/           Runs each candidate as a Harbor job.
   candidates/          What a candidate is (prompt template or SKILL.md), its checks and rules.
   configs/             Harbor configs of the GEPA search (not the eval configs).
 scoring/               Score rule: exam points of a step, maximum points of a task (for optimization/ and analysis/).
@@ -275,14 +274,6 @@ The best score comes from 1 sample for each validation task. Before you use the 
 1. Read the text. It must not contain facts about a question or an answer.
 2. Save it as a new file, as described in [Setup C](#setup-c-custom-prompt).
 3. Run the train config of the setup, and compare it with the setup before it. See [Train on the dev split](#train-on-the-dev-split).
-
-`optimization/dspy_search/` does the same prompt search with `dspy.GEPA`, for a comparison. It uses the same Harbor layer, the same configs, and the same score. It writes to `jobs/gepa-dspy/<run name>/`. It can search a prompt only, not a skill.
-
-```shell
-uv run --group optimize-dspy --env-file .env python -m optimization.dspy_search \
-  -c configs/C_train.yaml --model Qwen3.6 \
-  --seed configs/prompts/exam_v0.md.j2 --max-evals 30
-```
 
 ## Analyze failed trials
 

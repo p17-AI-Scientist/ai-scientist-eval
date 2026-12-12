@@ -11,6 +11,5 @@ Modules:
 - core/: the internal code that both commands share (search flow, evaluator,
   command-line options).
 
-optimization.dspy_search does the same prompt search with dspy.GEPA. Both use
-optimization.harbor_io to run the candidates as Harbor jobs.
+Both commands use optimization.harbor_io to run the candidates as Harbor jobs.
 """
