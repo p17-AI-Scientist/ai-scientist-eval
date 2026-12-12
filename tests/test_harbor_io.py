@@ -146,8 +146,23 @@ def test_split_with_given_validation_tasks():
 # ---------- HarborRunner state ----------
 
 
+class StubTarget:
+    """A runner.Target that puts the candidate path into the agent kwargs."""
+
+    kind = "stub"
+
+    def write(self, out_dir, cid, text):
+        return out_dir / cid
+
+    def check(self, text, path):
+        return None
+
+    def apply(self, agent, path):
+        agent["kwargs"] = {"candidate": str(path)}
+
+
 def test_runner_starts_empty(tmp_path):
-    runner = HarborRunner({}, tmp_path, RunnerOptions())
+    runner = HarborRunner({}, tmp_path, RunnerOptions(), StubTarget())
     assert (runner.history, runner._n_jobs) == ([], 0)
 
 
@@ -155,14 +170,14 @@ def test_runner_continues_history_and_job_numbers(tmp_path):
     (tmp_path / "history.json").write_text(json.dumps([{"candidate": "c", "job": "002-c", "task": "t", "score": 0.5}]))
     for name in ("001-aaaa", "002-bbbb", "002-bbbb-retry1"):
         (tmp_path / "jobs" / name).mkdir(parents=True)
-    runner = HarborRunner({}, tmp_path, RunnerOptions())
+    runner = HarborRunner({}, tmp_path, RunnerOptions(), StubTarget())
     assert len(runner.history) == 1
     assert runner._n_jobs == 2
 
 
 def test_job_config_is_quiet(tmp_path):
     base = {"agents": [{"name": "a", "model_name": "m"}], "datasets": [{"path": "tasks"}]}
-    runner = HarborRunner(base, tmp_path, RunnerOptions())
+    runner = HarborRunner(base, tmp_path, RunnerOptions(), StubTarget())
     seed = tmp_path / "seed.md.j2"
     seed.write_text("x {{ instruction }}")
     assert runner._job_config("001-x", seed, ["t1"]).quiet is True

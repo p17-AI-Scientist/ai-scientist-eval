@@ -1,7 +1,8 @@
 """Harbor input and output for the prompt and skill searches.
 
 The GEPA search (`optimization.gepa_search`) uses this package. It imports
-optimization.candidates (what a candidate is) and nothing from the search.
+nothing from the search: the search gives each candidate kind as a Target
+(runner.Target).
 
 - config: merge the YAML configs as `harbor run` does, list and split the tasks.
 - runner: run one candidate on some tasks as one Harbor job.

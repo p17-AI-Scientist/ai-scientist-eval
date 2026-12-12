@@ -1,18 +1,17 @@
 """Run one candidate (a prompt template or a SKILL.md text) on some tasks as one Harbor job."""
 
 import asyncio
+import hashlib
 import json
 import logging
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from harbor.job import Job
 from harbor.models.job.config import JobConfig
 
-from optimization.candidates.base import Target, candidate_id
-from optimization.candidates.prompt import PromptTarget
 from optimization.harbor_io.results import Outcome, infra_failure, read_trial
 
 log = logging.getLogger(__name__)
@@ -22,8 +21,34 @@ log = logging.getLogger(__name__)
 class RunnerOptions:
     with_messages: bool = True  # put the agent's messages into the side information
     message_chars: int = 2000  # maximum characters of agent messages for each step
-    max_prompt_chars: int = 4000  # longer candidates get 0 without a run
-    infra_retries: int = 2  # new jobs for trials that fail before any step is graded
+    infra_retries: int = 2  # new jobs for trials with a step that the verifier did not grade
+
+
+class Target(Protocol):
+    """Where a candidate text goes in the agent config.
+
+    The runner writes each candidate to a file, checks it, and puts the file
+    into the agent config of the job.
+    """
+
+    kind: str  # name of the candidate kind; written to settings.json "target"
+
+    def write(self, out_dir: Path, cid: str, text: str) -> Path:
+        """Write the candidate under out_dir. Return the path to give to apply()."""
+        ...
+
+    def check(self, text: str, path: Path) -> str | None:
+        """Return an error text if the candidate is not valid, else None."""
+        ...
+
+    def apply(self, agent: dict[str, Any], path: Path) -> None:
+        """Change the agent config in place, so that the agent uses the candidate."""
+        ...
+
+
+def candidate_id(text: str) -> str:
+    """A short ID of the text, for file and job names. The same text gets the same ID."""
+    return hashlib.sha256(text.encode()).hexdigest()[:10]
 
 
 class InfraError(RuntimeError):
@@ -51,11 +76,10 @@ class HarborRunner:
         base_config: dict[str, Any],
         out_dir: Path,
         options: RunnerOptions,
-        target: Target | None = None,
+        target: Target,
     ):
         self.base_config = base_config
-        # What a candidate changes. Default: the prompt template (Setup C).
-        self.target = target or PromptTarget(options.max_prompt_chars)
+        self.target = target
         self.out_dir = out_dir
         self.options = options
         history_path = out_dir / "history.json"

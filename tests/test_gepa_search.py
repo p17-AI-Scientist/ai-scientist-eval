@@ -25,9 +25,9 @@ from optimization.gepa_search.core import options, search
 from optimization.gepa_search.core.evaluator import HarborEvaluator
 from optimization.gepa_search.core.options import Feedback
 from optimization.gepa_search.core.search import SearchOptions, SearchSpec
-from optimization.candidates.base import candidate_id
-from optimization.candidates.prompt import PromptTarget
-from optimization.candidates.skill import SkillTarget
+from optimization.gepa_search.prompt import PromptTarget
+from optimization.gepa_search.skill import SkillTarget
+from optimization.harbor_io.runner import candidate_id
 
 VALID_PROMPT = "Answer with care.\n\n{{ instruction }}\n"
 
@@ -74,7 +74,6 @@ def make_options(**changes) -> SearchOptions:
         reflection_model=options.DEFAULT_REFLECTION_MODEL,
         feedback=Feedback.TRAJECTORY,
         feedback_chars=options.DEFAULT_FEEDBACK_CHARS,
-        max_prompt_chars=options.DEFAULT_MAX_PROMPT_CHARS,
         dry_run=False,
     )
     values.update(changes)
@@ -437,7 +436,7 @@ def test_prompt_cli_maps_explicit_options(seed_file: Path, captured):
     assert opts == make_options(
         configs=["a.yaml", "b.yaml"], run_name="r1", val_tasks=["x", "y"],
         max_evals=1, minibatch=1, reflection_model="rm", feedback=Feedback.SCORES,
-        feedback_chars=0, max_prompt_chars=100, dry_run=True,
+        feedback_chars=0, dry_run=True,
     )
     assert spec.target.max_chars == 100
 
@@ -523,3 +522,4 @@ def test_cli_maps_resume(seed_file: Path, captured):
     assert result.exit_code == 0, result.output
     [(_, opts)] = captured
     assert opts == make_options(configs=["a.yaml"], run_name="r1", resume=True)
+

@@ -1,8 +1,8 @@
 """GEPA search for the prompt template of Setup C.
 
-Each candidate is the full text of a Harbor prompt template. It replaces the
-prompt_template_path of the agent in the config. The template must hold
-`{{ instruction }}`, and Harbor applies it to each step of a task.
+Each candidate is the full text of a Harbor prompt template: a Jinja2 file
+that holds `{{ instruction }}`. Harbor puts the instruction of each step into
+it. PromptTarget puts the candidate into agents[0].kwargs.prompt_template_path.
 
     uv run --group optimize --env-file .env python -m optimization.gepa_search.prompt \\
         -c optimization/configs/gepa_prompt_qwen.yaml \\
@@ -10,9 +10,11 @@ prompt_template_path of the agent in the config. The template must hold
 """
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
+from harbor.utils.templating import render_prompt_template
+from jinja2 import TemplateError
 
 from optimization.gepa_search.core.options import (
     DEFAULT_FEEDBACK_CHARS,
@@ -33,9 +35,56 @@ from optimization.gepa_search.core.options import (
     RunNameOption,
     ValTasksOption,
 )
-from optimization.gepa_search.core.search import SearchOptions, SearchSpec, parse_val_tasks, run_search
-from optimization.candidates.base import TASK_CONTEXT
-from optimization.candidates.prompt import INSTRUCTION_VAR, PROMPT_RULES, PromptTarget
+from optimization.gepa_search.core.search import TASK_CONTEXT, SearchOptions, SearchSpec, parse_val_tasks, run_search
+
+INSTRUCTION_VAR = "{{ instruction }}"
+
+PROMPT_RULES = (
+    "- Give general methods only: how to read the question, plan, calculate "
+    "with python3, check the answer, and follow the answer format. Do not put "
+    "facts about a subject, a question, or an answer into the prompt. The "
+    "prompt must work on exams of other subjects.\n"
+    "- The prompt is applied to every part of a task, not only the first part.\n"
+    "- Keep the prompt short."
+)
+
+
+class PromptTarget:
+    """A runner.Target for a prompt template of at most max_chars (> 0) characters.
+
+    The candidate goes to templates/<id>.md.j2 and into agents[0].kwargs.prompt_template_path.
+    """
+
+    kind = "prompt"
+
+    def __init__(self, max_chars: int):
+        self.max_chars = max_chars
+
+    def write(self, out_dir: Path, cid: str, text: str) -> Path:
+        path = out_dir / "templates" / f"{cid}.md.j2"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        return path
+
+    def check(self, text: str, path: Path) -> str | None:
+        return check_template(text, path, self.max_chars)
+
+    def apply(self, agent: dict[str, Any], path: Path) -> None:
+        agent["kwargs"] = {**(agent.get("kwargs") or {}), "prompt_template_path": str(path.resolve())}
+
+
+def check_template(template: str, path: Path, max_chars: int) -> str | None:
+    """Return an error text if Harbor cannot use the template at `path`."""
+    if template.count(INSTRUCTION_VAR) != 1:
+        return f"The template must hold {INSTRUCTION_VAR} exactly once."
+    if len(template) > max_chars:
+        return f"The template has {len(template)} characters. The limit is {max_chars}."
+    try:
+        render_prompt_template(path, "test")
+    except (TemplateError, ValueError) as exc:  # syntax errors, missing variables
+        return f"Harbor cannot render the template: {exc}"
+    return None
+
 
 OBJECTIVE = (
     "Improve a prompt template for a coding agent that takes written university "
@@ -86,7 +135,6 @@ def main(
         reflection_model=reflection_model,
         feedback=feedback,
         feedback_chars=feedback_chars,
-        max_prompt_chars=max_prompt_chars,
         dry_run=dry_run,
         resume=resume,
     )

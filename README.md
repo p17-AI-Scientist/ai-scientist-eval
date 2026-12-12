@@ -65,9 +65,8 @@ docker/agents/         Base image of the task containers, with all agents instal
 agents/                Setup A agents (bare_llm/ and multistep_llm/ packages).
 skills/                Setup D skills.
 optimization/       3. Tune the Setup C prompt and the Setup D skills on the dev split.
-  gepa_search/         GEPA search: prompt.py and skill.py commands, core/ shared code.
+  gepa_search/         GEPA search: prompt.py and skill.py (command and candidate kind), core/ shared code.
   harbor_io/           Runs each candidate as a Harbor job.
-  candidates/          What a candidate is (prompt template or SKILL.md), its checks and rules.
   configs/             Harbor configs of the GEPA search (not the eval configs).
 scoring/               Score rule: exam points of a step, maximum points of a task (for optimization/ and analysis/).
 analysis/           4. Analyze and report the results.

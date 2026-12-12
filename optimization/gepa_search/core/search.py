@@ -37,8 +37,7 @@ from typing import TYPE_CHECKING, Any
 from optimization.gepa_search.core.evaluator import HarborEvaluator
 from optimization.gepa_search.core.options import Feedback
 from optimization.harbor_io.config import agent_of, load_job_config, resolve_task_names, split_tasks
-from optimization.harbor_io.runner import HarborRunner, RunnerOptions
-from optimization.candidates.base import Target, candidate_id
+from optimization.harbor_io.runner import HarborRunner, RunnerOptions, Target, candidate_id
 
 if TYPE_CHECKING:
     # gepa is in the optional `optimize` dependency group.
@@ -52,6 +51,17 @@ OUTPUT_ROOT = Path("jobs") / "gepa"
 # 2026-12-10) multiplied the score by the number of steps of the task. A run
 # resumes only with the same version, so that one state never mixes versions.
 SCORE_VERSION = 2
+
+# The exam setting, for the reflection model. prompt.py and skill.py put it
+# first in SearchSpec.background, before the rules of their candidate kind.
+TASK_CONTEXT = (
+    "The agent works in a Linux sandbox with python3 (standard library only) and "
+    "a shell. Each task is one exam problem with 1 to 10 parts. Each part is one "
+    "step: the agent gets the instruction of that part only, keeps its session "
+    "from the earlier parts, and writes its answer to the file that the "
+    "instruction names, as JSON or Markdown. An LLM judge grades open-ended "
+    "parts; code checks grade multiple-choice parts."
+)
 
 # The eval configs of `harbor run`. The search uses optimization/configs/
 # instead, so that an edit of an eval config cannot change a search.
@@ -82,7 +92,12 @@ class SearchSpec:
 
 @dataclass(frozen=True)
 class SearchOptions:
-    """The command-line options that both searches share. See options.py."""
+    """The command-line options that both searches share. See options.py.
+
+    --max-prompt-chars is not a field: prompt.py and skill.py give it to their
+    Target (PromptTarget, SkillTarget), whose check() rejects a longer
+    candidate. The search flow itself does not use the limit.
+    """
 
     configs: list[str]
     run_name: str | None
@@ -92,7 +107,6 @@ class SearchOptions:
     reflection_model: str
     feedback: Feedback
     feedback_chars: int
-    max_prompt_chars: int
     dry_run: bool
     resume: bool = False
 
@@ -273,7 +287,10 @@ def build_settings(
 
 
 def make_gepa_config(
-    options: SearchOptions, agent: dict[str, Any], api_key: str, out_dir: Path
+    options: SearchOptions,
+    agent: dict[str, Any],
+    api_key: str,
+    out_dir: Path,
 ) -> "GEPAConfig":
     """The GEPA settings. The reflection model uses the agent's endpoint and key."""
     from gepa.optimize_anything import EngineConfig, GEPAConfig, ReflectionConfig
@@ -320,5 +337,4 @@ def _runner_options(options: SearchOptions) -> RunnerOptions:
     return RunnerOptions(
         with_messages=options.feedback is Feedback.TRAJECTORY,
         message_chars=options.feedback_chars,
-        max_prompt_chars=options.max_prompt_chars,
     )

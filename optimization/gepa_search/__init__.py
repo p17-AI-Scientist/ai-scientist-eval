@@ -6,8 +6,9 @@ Commands (add --help for the options):
     uv run --group optimize --env-file .env python -m optimization.gepa_search.skill ...
 
 Modules:
-- prompt.py, skill.py: the command of each search, and the text that tells the
-  reflection model what the candidate is and which rules it must keep.
+- prompt.py, skill.py: one file for each candidate kind: the command, the
+  Target (where the candidate goes in the agent config, and its check), and
+  the text that tells the reflection model the rules of the candidate.
 - core/: the internal code that both commands share (search flow, evaluator,
   command-line options).
 
