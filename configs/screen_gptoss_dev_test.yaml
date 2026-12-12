@@ -1,0 +1,55 @@
+# gpt-oss-120b at Setup A over the whole v1.0.0 dev split (29 tasks) and the
+# whole test split (66 tasks). Purpose: give gpt-oss-120b an A-rung baseline on
+# the same tasks as Qwen3.6 and DeepSeek, which it did not have -- before this
+# run it had 28 curated items and only 12 of core-dev.
+#
+# Agent block is copied verbatim from A_train.yaml / A_test.yaml, with the model
+# swapped, so the numbers are comparable to the existing setup-A runs.
+#
+# n_samples: 1, not 3. Measured on these exact tasks in jobs/setup-a-train-v1:
+# within-item SD is 0.017 (DeepSeek) and 0.049 (Qwen3.6), so the SE of the
+# split mean grows by 0-2% at n=1 while the run takes a third as long. This
+# does mean no pass@k / max@k for gpt-oss, and Harbor cannot resume this job
+# with a different n_samples -- it would need a new job name.
+job_name: screen-gptoss-dev-test-v1
+n_samples: 1
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 2
+# The judge (GLM-5.3) rate-limits: in slice-difficulty-v1, 12 of 61 trials (20%)
+# died with RewardFileNotFoundError at 4 concurrent with no retry. Same backoff
+# as the A configs; exclude_exceptions empty on purpose: retry every error type.
+retry:
+  max_retries: 2
+  wait_multiplier: 2.0
+  min_wait_sec: 60.0
+  max_wait_sec: 360.0
+  exclude_exceptions: []
+agents:
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/openai/gpt-oss-120b
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_v1.md
+      # The bare model gets one turn: the earlier parts of the problem travel
+      # inside the single user message, and no second call is ever made.
+      context_mode: single_turn
+      json_followup: false
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.0.0
+    path: tasks/dev
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.0.0
+    path: tasks/test
+verifier:
+  env:
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    # The tasks' judge.toml sets reasoning_effort = "none". With "none", GLM-5.3
+    # puts its reasoning into the reply, and RewardKit cannot read the score.
+    # RewardKit uses this value in place of the judge.toml value.
+    REWARDKIT_REASONING_EFFORT: low

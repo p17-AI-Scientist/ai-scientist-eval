@@ -1,0 +1,51 @@
+# Headroom probe: are there non-core exams where models still have room?
+#
+# Two arms, one job, identical grading:
+#   probe   47 non-core items from 6 courses (open_ended, image-free, English,
+#           solution present, biased to high max_points on purpose)
+#   control 12 core-dev-hard items
+# Both are generated WITHOUT the generated grading guides, so the arms share
+# one grading regime (derived rubric only, criterion median ~1.4-2.3k chars
+# against core v1.0.0's guided ~6k). A probe scored under a guided control
+# would show low numbers that mean "no guide", not "hard".
+#
+# Tasks: built by ai-scientist-dataset-item-choice/task_generator from rows
+# selected by scratchpad/pilot/select.py (seed 20261210). Arm membership is in
+# scratchpad/pilot/arms.json, keyed by row id.
+job_name: pilot-hard-probe
+n_samples: 3
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 4
+
+# Setup A, the bare model. No Gemma: another person is testing it.
+agents:
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_v1.md
+      context_mode: single_turn
+      json_followup: false
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/deepseek-ai/DeepSeek-V4.1-Flash-1017
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_v1.md
+      context_mode: single_turn
+      json_followup: false
+
+verifier:
+  env:
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    REWARDKIT_REASONING_EFFORT: low

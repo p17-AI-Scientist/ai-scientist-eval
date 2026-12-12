@@ -1,0 +1,67 @@
+# gpt-oss-120b and Mistral-Small-24B at Setup A over the whole v1.0.0 test
+# split (66 tasks, 138 questions). Purpose: give both models a test-split
+# A-rung baseline on the same tasks as Qwen3.6-35B-A3B and DeepSeek-V4.1-Flash,
+# which already ran this split at n=1 in jobs/setup-a-test-v1.
+#
+# Dev is deliberately not included: it is being fixed separately (v1.0.0's dev
+# split is missing 62 of core-dev's 168 questions -- all 18 Digital Design and
+# Computer Architecture FS23, and 44 of Introduction to Machine Learning FS20).
+# gpt-oss's partial dev numbers are already in jobs/screen-gptoss-dev-test-v1
+# (28 of 29 tasks, mean 85.6%).
+#
+# Agent blocks are copied verbatim from A_test.yaml with the models swapped, so
+# the numbers are comparable to the existing setup-A test runs.
+#
+# n_samples: 1 matches setup-a-test-v1, which also ran n=1 on this split.
+job_name: screen-test-gptoss-mistral-v1
+n_samples: 1
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+# Two concurrent, not four: the judge (GLM-5.3) returned 429s at 4 concurrent
+# in slice-difficulty-v1 and 12 of 61 trials (20%) died with
+# RewardFileNotFoundError. exclude_exceptions is empty on purpose: retry
+# every error type, timeouts and container races included.
+n_concurrent_trials: 2
+retry:
+  max_retries: 2
+  wait_multiplier: 2.0
+  min_wait_sec: 60.0
+  max_wait_sec: 360.0
+  exclude_exceptions: []
+agents:
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/openai/gpt-oss-120b
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_v1.md
+      # The bare model gets one turn: the earlier parts of the problem travel
+      # inside the single user message, and no second call is ever made.
+      context_mode: single_turn
+      json_followup: false
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/mistralai/Mistral-Small-3.2-24B-Instruct-2506
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_v1.md
+      context_mode: single_turn
+      json_followup: false
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.0.0
+    path: tasks/test
+verifier:
+  env:
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    # The tasks' judge.toml sets reasoning_effort = "none". With "none", GLM-5.3
+    # puts its reasoning into the reply, and RewardKit cannot read the score.
+    # RewardKit uses this value in place of the judge.toml value.
+    REWARDKIT_REASONING_EFFORT: low

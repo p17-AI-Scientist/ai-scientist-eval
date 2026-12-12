@@ -1,0 +1,52 @@
+# Re-grade the setup A answers on the hard dev problems with the OLD judge.
+#
+# Why: every harness baseline in jobs/ was graded by Qwen3.8-27B, and every
+# bare-llm job by GLM-5.3, so "bare beats harness" could be the judge alone.
+# A regrade re-runs only the verifier against the answers already recorded in
+# jobs/setup-a-train-v1 -- the agent makes no new call, so the answers are
+# byte-identical and the judge is the only thing that changes.
+#
+# Scope: the 14 dev problems that hold the 27 hard steps. Harbor regrades a
+# whole problem, so their 37 rest steps come along; they are the control --
+# if the judge swap moves rest as much as hard, the difficulty split is not
+# what separates the two runs.
+job_name: setup-a-train-regrade-qwenjudge
+n_concurrent_trials: 4
+
+source_jobs:
+  - action: regrade
+    type: local
+    path: jobs/setup-a-train-v1-hard
+
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.0.0
+    path: tasks/dev
+    task_names:
+      - applied_cryptography-fs20-p1
+      - applied_cryptography-fs20-p2
+      - applied_cryptography-fs20-p3
+      - applied_cryptography-fs20-p4
+      - computer_vision-hs21-p2
+      - computer_vision-hs21-p6
+      - introduction_to_machine_learning-fs20-p6
+      - introduction_to_machine_learning-fs20-p9
+      - numerical_methods_for_cs_e-fs12-p3
+      - numerical_methods_for_cs_e-fs12-p4
+      - numerical_methods_for_cs_e-fs12-p6
+      - numerical_methods_for_cs_e-fs12-p7
+      - wahrscheinlichkeit_und_statistik-hs20-p1
+      - wahrscheinlichkeit_und_statistik-hs20-p4
+
+# The old judge, exactly as the harness baselines in jobs/h1-* ran it.
+# REWARDKIT_REASONING_EFFORT is deliberately absent: those runs never set it,
+# so the judge.toml value ("none") applies, and JUDGE_THINKING=false matches.
+verifier:
+  env:
+    JUDGE_MODEL: openai/SwissAI-Research/Qwen/Qwen3.8-27B
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    JUDGE_BASE_URL: https://api.swissai.svc.cscs.ch/v1
+    JUDGE_THINKING: "false"
+    JUDGE_MAX_TOKENS: "2048"
+    JUDGE_SAMPLES: "3"
+    JUDGE_TEMPERATURE: "0.2"

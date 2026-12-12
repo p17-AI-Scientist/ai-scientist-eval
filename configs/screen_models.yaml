@@ -1,0 +1,68 @@
+# Third-model screen: which models have headroom AND can drive a harness?
+#
+# Items: the 28 tasks of the pilot that actually discriminate --
+#   probe   16 items, network_security (8) + computer_architecture (8); the two
+#           courses that scored below every core-dev-hard course in the pilot
+#           (0.642 and 0.672 vs 0.779 for the hardest control course)
+#   control 12 core-dev-hard items
+# The task dirs are byte-identical to the pilot's (verified against the
+# recorded Harbor task_checksum of every one of the 28), so these numbers are
+# directly comparable to the pilot's anchors and Qwen/DeepSeek need no re-run:
+#   DeepSeek-V4.1-Flash-1017  probe 0.909  control 0.921   (74% of items perfect)
+#   Qwen3.6-35B-A3B           probe 0.733  control 0.705   (36% / 17% perfect)
+#
+# All three models here passed an agentic gate before being configured: a
+# two-round tool loop (read_file -> consume result -> write_file -> stop), so
+# each can in principle drive the OpenCode harness in setups B/C/D. That gate
+# is why no 8B model is in this list.
+#
+# Tasks live in tasks-local/screen/tasks/dev (gitignored), rebuilt by
+# tasks-local/screen/rebuild.py. Pass them with -p; there is no datasets block.
+# No Gemma: another person is testing it.
+job_name: screen-models-v1
+n_samples: 3
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 4
+
+agents:
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/mistralai/Mistral-Small-3.2-24B-Instruct-2506
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_v1.md
+      context_mode: single_turn
+      json_followup: false
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/Qwen/Qwen4-35B-A3B
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_v1.md
+      context_mode: single_turn
+      json_followup: false
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/openai/gpt-oss-120b
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_v1.md
+      context_mode: single_turn
+      json_followup: false
+
+verifier:
+  env:
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    REWARDKIT_REASONING_EFFORT: low

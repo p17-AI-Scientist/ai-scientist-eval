@@ -1,0 +1,66 @@
+# Difficulty screen, dry-run slice: 250 of 2,192 eligible non-core items.
+#
+# Purpose: measure the YIELD RATE -- what fraction of the pool lands in the
+# 0.2-0.8 partial-credit band, which is the only band where a 0.03-0.08 harness
+# effect is measurable. Items at 1.0 cannot show improvement; items at 0.0 are
+# either beyond reach or have a wrong answer key.
+#
+# Why this is worth running: item-level difficulty transfers across models
+# out-of-sample. Selecting the hardest items on the pilot models and scoring a
+# model that took no part in the selection moves it by -0.17 to -0.31
+# (Mistral 0.424 -> 0.150 on the pilot-hardest 8; gpt-oss 0.682 -> 0.378;
+# Qwen4 0.849 -> 0.573). Selecting whole COURSES does not work -- the pilot's
+# arm result was +0.012 -- because courses average out. Items do not.
+#
+# Design: seeded random sample (seed 20261211), NOT stratified, so the yield
+# rate it measures generalises to the whole pool. One model, one sample: this
+# ranks items, it does not estimate per-item scores precisely.
+#
+# Mistral-Small-24B is the screening model because it is the most
+# discriminating one available (0.418 on the 28-item set vs Qwen3.6 0.72 and
+# DeepSeek 0.91) and it passed the two-round tool-loop gate.
+#
+# Caveat to carry forward: 103 of the 250 items are `needs_review` and only 2
+# are `human_verified`. Difficulty and bad answer keys are confounded here --
+# in the 28-item set, Mistral's hardest 10 were 50% unverified against 29%
+# overall. Items this screen flags as hard need their keys checked before the
+# difficulty is believed.
+#
+# Tasks: tasks-local/slice/tasks/dev (gitignored), built by
+# tasks-local/slice/build.py. Pass with -p; there is no datasets block.
+job_name: slice-difficulty-v2
+n_samples: 1
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 2
+# The judge (GLM-5.3) rate-limits: at 4 concurrent with no retry, 12 of the
+# first 61 trials (20%) died with RewardFileNotFoundError after the judge
+# returned 429s until retries ran out. Halved concurrency and added the same
+# backoff the A configs use, so a rate-limited verifier waits instead of
+# failing. exclude_exceptions is empty on purpose: retry every error type.
+retry:
+  max_retries: 2
+  wait_multiplier: 2.0
+  min_wait_sec: 60.0
+  max_wait_sec: 360.0
+  exclude_exceptions: []
+
+agents:
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/mistralai/Mistral-Small-3.2-24B-Instruct-2506
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_v1.md
+      context_mode: single_turn
+      json_followup: false
+
+verifier:
+  env:
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    REWARDKIT_REASONING_EFFORT: low
