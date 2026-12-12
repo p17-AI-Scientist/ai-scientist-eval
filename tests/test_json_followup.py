@@ -224,21 +224,15 @@ class JsonFollowupTest(unittest.TestCase):
         self.assertNotIn(JSON_FOLLOWUP, json.dumps(messages))
         self.assertNotIn("selected", json.dumps(messages))
 
-    def test_later_step_prompt_excludes_followup(self):  # FU-5
-        """The follow-up question and its reply never reach a later step.
-
-        In single-turn mode the later step sends the system message and one
-        user message, so the check is on that message, not on a history.
-        """
+    def test_later_step_history_excludes_followup(self):  # FU-5
+        """A later step gets the first reply as the assistant turn, not the follow-up."""
         agent = self.run_step([reply(LABEL), reply(VALID_JSON), reply(VALID_JSON)])
         asyncio.run(agent.resume(STEP_2, self.env, self.context))
         self.assertEqual(len(self.llm.calls), 3)
         third = self.llm.calls[2]
-        self.assertEqual([m["role"] for m in third.message_history], ["system"])
-        sent = json.dumps([*third.message_history, {"role": "user", "content": third.prompt}])
-        self.assertNotIn(JSON_FOLLOWUP, sent)
-        self.assertNotIn("selected", sent)  # the model's own replies stay out
-        self.assertIn("Which kernel is smooth?", sent)  # the earlier question is in
+        self.assertEqual(third.message_history[-1], {"role": "assistant", "content": LABEL})
+        self.assertEqual(len(third.message_history), 3)
+        self.assertNotIn(JSON_FOLLOWUP, json.dumps(third.message_history))
 
     # FU-6: trajectory.json.
 

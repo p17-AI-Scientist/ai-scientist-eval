@@ -1,4 +1,6 @@
-"""Check that multistep-llm sends the figures of an instruction to the model as images.
+"""Check that multistep-llm sends the figures of an instruction as images, and earlier parts as chat turns.
+
+The single-turn mode of bare-llm is checked in tests/test_bare_llm.py.
 
 Run: uv run python -m unittest discover tests
 """
@@ -84,39 +86,26 @@ class MultistepLLMImageTest(unittest.TestCase):
         self.assertEqual(self.env.uploads["/app/answers/1.json"], '{"selected": ["A"]}\n')
 
     def test_later_step_sends_earlier_image_again(self):
-        """The image of part 1 is sent again with part 2, inside the one user message."""
+        """The image of part 1 is sent again with part 2, inside the earlier user turn."""
         self.run_steps()
-        parts = self.llm.calls[1][-1]["content"]
-        images = [p for p in parts if p.get("type") == "image_url"]
-        self.assertEqual(len(images), 1)
-        self.assertEqual(images[0]["image_url"]["url"][:22], "data:image/png;base64,")
-        self.assertIn(STEP_2, parts[-1]["text"])
+        second = self.llm.calls[1]
+        self.assertEqual(second[1]["content"][1]["image_url"]["url"][:22], "data:image/png;base64,")
+        self.assertEqual(second[-1]["content"], STEP_2)
 
-    def test_later_step_sends_one_user_message(self):
-        """single_turn mode: the call is the system message and one user message."""
+    def test_later_step_sends_the_conversation(self):
+        """A later part gets the earlier parts as chat turns: system, user, assistant, user."""
         self.run_steps()
-        self.assertEqual([m["role"] for m in self.llm.calls[1]], ["system", "user"])
+        self.assertEqual([m["role"] for m in self.llm.calls[1]], ["system", "user", "assistant", "user"])
 
-    def test_later_step_keeps_earlier_question_and_drops_its_submit_line(self):
+    def test_later_step_keeps_earlier_question_and_its_submit_line(self):
+        """The earlier user turn is the earlier instruction unchanged, submit line included."""
         self.run_steps()
-        text = "\n".join(
-            p["text"] for p in self.llm.calls[1][-1]["content"] if p.get("type") == "text"
-        )
-        self.assertIn("Which plot shows the RBF kernel?", text)  # the earlier question
-        self.assertNotIn("/app/answers/1.json", text)  # but not its answer file
-        self.assertIn("/app/answers/2.json", text)  # only the current one
+        self.assertEqual(self.llm.calls[1][1]["content"][0], {"type": "text", "text": STEP_1})
 
-    def test_later_step_omits_the_models_own_reply(self):
-        """The reply of part 1 is state a harness would carry, so setup A leaves it out."""
+    def test_later_step_includes_the_models_own_reply(self):
+        """The reply of part 1 is sent back as the assistant turn."""
         self.run_steps()
-        self.assertNotIn('{"selected": ["A"]}', json.dumps(self.llm.calls[1]))
-
-    def test_chat_mode_still_sends_the_conversation(self):
-        self.agent.options.context_mode = "chat"
-        self.run_steps()
-        self.assertEqual(
-            [m["role"] for m in self.llm.calls[1]], ["system", "user", "assistant", "user"]
-        )
+        self.assertEqual(self.llm.calls[1][2], {"role": "assistant", "content": '{"selected": ["A"]}'})
 
     def test_history_keeps_path_not_data(self):
         self.run_steps()
