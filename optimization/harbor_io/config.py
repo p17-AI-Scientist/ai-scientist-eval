@@ -46,6 +46,43 @@ def load_job_config(sources: list[str], model: str | None = None) -> dict[str, A
     return config
 
 
+# Top-level section of a search config that Harbor does not know. It holds the
+# search settings that belong to the config's dataset.
+SEARCH_SECTION = "gepa"
+
+
+def pop_search_section(config: dict[str, Any]) -> list[str] | None:
+    """Remove the `gepa` section from `config` in place, and return its val_tasks.
+
+    The section is optional. Its only key is `val_tasks`: the validation task
+    names, in the given order. The command-line option --val-tasks overrides it.
+    Harbor never sees the section: run_search calls this before the config
+    reaches Harbor.
+
+    Returns:
+        A new list of the val_tasks names. None if the config has no section,
+        or the section or its val_tasks is empty or null.
+
+    Raises:
+        SystemExit: The section is not a mapping, has a key other than
+            val_tasks, or val_tasks is not a non-empty list of non-empty strings.
+    """
+    section = config.pop(SEARCH_SECTION, None)
+    if section is None:
+        return None
+    if not isinstance(section, dict):
+        raise SystemExit(f"The config section {SEARCH_SECTION} must be a mapping, found {type(section).__name__}.")
+    unknown = sorted(set(section) - {"val_tasks"})
+    if unknown:
+        raise SystemExit(f"The config section {SEARCH_SECTION} has unknown keys {unknown}. The only key is val_tasks.")
+    val_tasks = section.get("val_tasks")
+    if val_tasks is None:
+        return None
+    if not isinstance(val_tasks, list) or not val_tasks or not all(isinstance(n, str) and n for n in val_tasks):
+        raise SystemExit(f"{SEARCH_SECTION}.val_tasks must be a non-empty list of task names, found {val_tasks!r}.")
+    return list(val_tasks)
+
+
 def agent_of(config: dict[str, Any]) -> dict[str, Any]:
     return config["agents"][0]
 

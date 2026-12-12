@@ -46,7 +46,10 @@ RunNameOption = Annotated[
 ]
 ValTasksOption = Annotated[
     str | None,
-    typer.Option(help="Comma-separated validation tasks. Default: all tasks of every third exam."),
+    typer.Option(
+        help="Comma-separated validation tasks. Default: gepa.val_tasks of the config, "
+        "else all tasks of every third exam."
+    ),
 ]
 MaxEvalsOption = Annotated[int, typer.Option(help="Budget in trials.")]
 MinibatchOption = Annotated[int, typer.Option(help="Train tasks for each reflection step.")]

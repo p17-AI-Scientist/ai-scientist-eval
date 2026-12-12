@@ -21,7 +21,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 SETUPS = "ABCD"
 SPLITS = {"train": "tasks/dev", "test": "tasks/test"}
-MODELS = {"Qwen3.6-35B-A3B", "DeepSeek-V4.1-Flash-1017"}
+MODELS = {"Qwen3.6-35B-A3B", "gpt-oss-120b"}
 HARNESSES = {
     "A": ["bare-llm"],
     "B": ["opencode-v2", "pi", "qwen-coder"],

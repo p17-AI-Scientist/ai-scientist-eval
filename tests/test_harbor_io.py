@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from optimization.harbor_io import results
-from optimization.harbor_io.config import exam_of, split_tasks
+from optimization.harbor_io.config import exam_of, pop_search_section, split_tasks
 from optimization.harbor_io.runner import HarborRunner, RunnerOptions
 
 # max_points of the steps of the fake task: 3 steps, 10 points in all
@@ -141,6 +141,49 @@ def test_split_with_fewer_than_3_exams_has_no_validation():
 
 def test_split_with_given_validation_tasks():
     assert split_tasks(["a-p1", "a-p2", "b-p1"], ["a-p2"]) == (["a-p1", "b-p1"], ["a-p2"])
+
+
+# ---------- pop_search_section ----------
+
+
+def test_pop_search_section_returns_val_tasks_and_removes_section():
+    tasks = ["b-fs20-p2", "a-fs20-p1"]
+    config = {"jobs_dir": "jobs", "gepa": {"val_tasks": tasks}}
+    result = pop_search_section(config)
+    assert result == ["b-fs20-p2", "a-fs20-p1"]
+    assert result is not tasks
+    assert config == {"jobs_dir": "jobs"}
+
+
+def test_pop_search_section_without_section_returns_none():
+    config = {"jobs_dir": "jobs"}
+    assert pop_search_section(config) is None
+    assert config == {"jobs_dir": "jobs"}
+
+
+@pytest.mark.parametrize("section", [None, {}])
+def test_pop_search_section_with_empty_section_returns_none(section):
+    config = {"jobs_dir": "jobs", "gepa": section}
+    assert pop_search_section(config) is None
+    assert config == {"jobs_dir": "jobs"}
+
+
+@pytest.mark.parametrize("section", [["a-p1"], "a-p1"])
+def test_pop_search_section_rejects_section_that_is_not_a_mapping(section):
+    with pytest.raises(SystemExit, match="gepa"):
+        pop_search_section({"gepa": section})
+
+
+def test_pop_search_section_rejects_unknown_key():
+    with pytest.raises(SystemExit, match="gepa") as error:
+        pop_search_section({"gepa": {"val_tasks": ["a-p1"], "seed": 1}})
+    assert "seed" in str(error.value)
+
+
+@pytest.mark.parametrize("val_tasks", ["a-p1,b-p1", ["a-p1", 3], [], [""]])
+def test_pop_search_section_rejects_val_tasks_that_are_not_non_empty_strings(val_tasks):
+    with pytest.raises(SystemExit, match="gepa"):
+        pop_search_section({"gepa": {"val_tasks": val_tasks}})
 
 
 # ---------- HarborRunner state ----------

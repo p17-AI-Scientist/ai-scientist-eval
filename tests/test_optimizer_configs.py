@@ -23,9 +23,9 @@ OPT_DIR = ROOT / "optimization" / "configs"
 # optimizer file -> (eval file, substring of the eval agent model_name)
 CASES = {
     "gepa_prompt_qwen.yaml": ("configs/C_train.yaml", "Qwen3.6"),
-    "gepa_prompt_deepseek.yaml": ("configs/C_train.yaml", "DeepSeek"),
+    "gepa_prompt_gpt_oss.yaml": ("configs/C_train.yaml", "gpt-oss-120b"),
     "gepa_skill_qwen.yaml": ("configs/D_train.yaml", "Qwen3.6"),
-    "gepa_skill_deepseek.yaml": ("configs/D_train.yaml", "DeepSeek"),
+    "gepa_skill_gpt_oss.yaml": ("configs/D_train.yaml", "gpt-oss-120b"),
 }
 PROMPT_FILES = [f for f in CASES if f.startswith("gepa_prompt_")]
 SKILL_FILES = [f for f in CASES if f.startswith("gepa_skill_")]

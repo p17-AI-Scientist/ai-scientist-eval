@@ -38,7 +38,7 @@ from typing import TYPE_CHECKING, Any
 
 from optimization.gepa_search.core.evaluator import HarborEvaluator
 from optimization.gepa_search.core.options import Feedback
-from optimization.harbor_io.config import agent_of, load_job_config, resolve_task_names, split_tasks
+from optimization.harbor_io.config import agent_of, load_job_config, pop_search_section, resolve_task_names, split_tasks
 from optimization.harbor_io.runner import HarborRunner, RunnerOptions, Target, candidate_id
 
 if TYPE_CHECKING:
@@ -130,17 +130,19 @@ def run_search(spec: SearchSpec, options: SearchOptions) -> None:
     )
     reject_eval_configs(options.configs, EVAL_CONFIG_DIR)
     base_config = load_job_config(options.configs)
+    config_val_tasks = pop_search_section(base_config)
     agent = agent_of(base_config)
     seed = read_seed(spec.target, spec.seed_path)
     names = asyncio.run(resolve_task_names(base_config))
-    train, val = split_tasks(names, options.val_tasks)
+    train, val = split_tasks(names, options.val_tasks or config_val_tasks)
     settings = build_settings(spec, options, agent, train, val)
     print(json.dumps(settings, indent=1))
     if options.dry_run:
         return
     if not train or not val:
         raise SystemExit(
-            "Train and validation must each have at least 1 task. Give tasks of at least 3 exams, or --val-tasks."
+            "Train and validation must each have at least 1 task. Give tasks of at least 3 exams, "
+            "gepa.val_tasks in the config, or --val-tasks."
         )
     if settings["proposals"][1] < 1:
         raise SystemExit(f"--max-evals {options.max_evals} leaves no trials for a proposal. See settings 'proposals'.")
