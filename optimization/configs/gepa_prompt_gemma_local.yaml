@@ -1,0 +1,53 @@
+# GEPA prompt search (Setup C), Gemma 4 31B on the local Ollama server. Owned by
+# optimization/gepa_search. The eval configs in configs/ are for `harbor run`; the
+# search never reads them.
+# Why local: the swissai endpoint corrupts Gemma 4 output (stray tokens, garbled
+# text in long agent sessions; 2026-12-11). This is the same model as
+# gepa_prompt_gemma.yaml, so a searched prompt needs no transfer to another model.
+# Why not gemma4:26b-mlx (2026-12-11): after a long reasoning phase the 26B model
+# often puts its answer in the chat reply instead of calling a tool, so no answer
+# file is written. In Harbor 3 of 29 steps had a tool call; the 31B model called
+# a tool in 2 of 2 runs of a step where the 26B model failed 8 of 8 runs.
+# Needs: `ollama serve` on the host with gemma4:31b-mlx pulled. The task
+# containers reach the host as host.docker.internal. Ollama ignores the API key;
+# model_api_key_name only has to name a set variable.
+# tests/test_optimizer_configs.py does not check this file: no eval config runs
+# this model.
+# Each candidate replaces the prompt template, so this agent has no
+# prompt_template_path. The runner sets job_name, jobs_dir, n_samples and task_names.
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 2
+retry:
+  max_retries: 2
+  wait_multiplier: 2.0
+  min_wait_sec: 60.0
+  max_wait_sec: 360.0
+  exclude_exceptions: []
+# All agents come from one base image, so Harbor does not install them in each
+# trial. Build the image once: ./docker/agents/build.sh
+environment:
+  extra_docker_compose:
+    - docker/agents/compose.yaml
+agents:
+  - name: opencode-v2
+    resume_trajectory: true
+    model_name: ollama/gemma4:31b-mlx
+    base_url: http://host.docker.internal:11434/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      version: 2.4.5
+      disable_web_search: true
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.0.0
+    path: tasks/dev
+verifier:
+  env:
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    # The tasks' judge.toml sets reasoning_effort = "none". With "none", GLM-5.3
+    # puts its reasoning into the reply, and RewardKit cannot read the score.
+    # RewardKit uses this value in place of the judge.toml value.
+    REWARDKIT_REASONING_EFFORT: low
