@@ -12,7 +12,7 @@ This repo runs agents on the [CS exam dataset](https://github.com/p17-AI-Scienti
 All four setups share the following settings:
 
 - **Dataset:** `p17-AI-Scientist/ai-scientist-dataset@v1.0.0`.
-- **Models:** `Qwen3.6-35B-A3B` and `DeepSeek-V4.1-Flash`, both on the SwissAI endpoint. Each setup runs each of its harnesses with both models in one job.
+- **Models:** `gpt-oss-120b` and `Qwen3.6-35B-A3B`, both on the SwissAI endpoint. Each setup runs each of its harnesses with both models in one job.
 - **Judge:** `GLM-5.3` grades the open-ended steps.
 - Harbor runs each task 3 times for each harness and model.
 
@@ -217,7 +217,7 @@ The test split stays out of the tuning. Take the following steps for each compon
 
 Do the components in ladder order: first the prompt (Setup C), then the skills (Setup D). Run the test configs only after you froze all components.
 
-The search uses one model, but the frozen text goes to both models. Step 5 shows whether the text helps the other model too. A search on DeepSeek can give a different text than a search on Qwen. If the two models need different texts, the team must decide this before the test runs.
+The search uses one model, but the frozen text goes to both models. Step 5 shows whether the text helps the other model too. A search on gpt-oss-120b can give a different text than a search on Qwen. If the two models need different texts, the team must decide this before the test runs.
 
 ## Search for a prompt or a skill
 
@@ -228,12 +228,16 @@ The search uses one model, but the frozen text goes to both models. Step 5 shows
 
 The script is adapted from the [harbor-cookbook GEPA recipe](https://github.com/harbor-framework/harbor-cookbook/tree/main/harbor_cookbook/gepa). It runs one Harbor job for each candidate. The search reads its own Harbor configs in `optimization/configs/`, never the eval configs in `configs/`, so an edit of an eval config cannot change a search. Each search config has 1 agent:
 
-| Search | Qwen3.6 | DeepSeek |
+| Search | Qwen3.6 | gpt-oss-120b |
 |---|---|---|
-| Prompt (Setup C) | `gepa_prompt_qwen.yaml` | `gepa_prompt_deepseek.yaml` |
-| Skill (Setup D) | `gepa_skill_qwen.yaml` | `gepa_skill_deepseek.yaml` |
+| Prompt (Setup C) | `gepa_prompt_qwen.yaml` | `gepa_prompt_gpt_oss.yaml` |
+| Skill (Setup D) | `gepa_skill_qwen.yaml` | `gepa_skill_gpt_oss.yaml` |
+
+`gepa_prompt_gpt_oss_dev_hard.yaml` is the same as `gepa_prompt_gpt_oss.yaml`, but its dataset is `dev-hard`: the 18 dev problems of the 3 exams in the difficulty group "hard". Its `gepa.val_tasks` section sets the validation tasks, so the command needs no `--val-tasks`. The drift test does not check it.
 
 The skill configs use `optimization/configs/prompts/exam_v0.md.j2`, a copy of the frozen Setup C prompt. `tests/test_optimizer_configs.py` checks that the agent, the dataset, the judge, the skills and the frozen prompt of each search config are the same as in `configs/C_train.yaml` or `configs/D_train.yaml`. If you change one of these in an eval config, change the search configs too, or the test fails.
+
+A search config can hold a top-level `gepa` section with one key, `val_tasks`: the list of validation tasks. The search removes the section before Harbor reads the config. `--val-tasks` overrides it; without both, the validation set is all tasks of every third exam.
 
 In a prompt search, each candidate replaces the prompt of the config. The search runs each task once for each candidate, not 3 times. The score of a trial is its exam points divided by the maximum points of the task.
 
