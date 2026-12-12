@@ -11,10 +11,10 @@ This repo runs agents on the [CS exam dataset](https://github.com/p17-AI-Scienti
 
 All four setups share the following settings:
 
-- **Dataset:** `p17-AI-Scientist/ai-scientist-dataset@v1.0.0`.
+- **Dataset:** `p17-AI-Scientist/ai-scientist-dataset@v1.1.0`.
 - **Models:** `gpt-oss-120b` and `Qwen3.6-35B-A3B`, both on the SwissAI endpoint. Each setup runs each of its harnesses with both models in one job.
 - **Judge:** `GLM-5.3` grades the open-ended steps.
-- Harbor runs each task 3 times for each harness and model.
+- Harbor runs each task 3 times for each model in Setup A, and once for each harness and model in Setups B, C and D.
 
 A custom harness is not part of this repo.
 
@@ -118,7 +118,7 @@ The image has two effects:
 
 Results of runs without the image are thus not comparable with new results. For this reason, the Setup B configs have new job names: `setup-b-train-v2` and `setup-b-test-v2`.
 
-To change an agent version, change it in `docker/agents/build.sh` and in `configs/`. Then change the image tag in `docker/agents/compose.yaml`, and build the image again. `tests/test_setups.py` checks that the three files have the same versions. `pi` and `qwen-coder` have `skip_install: true`, because Harbor does not find their copy in the image without it.
+To change an agent version, change it in `docker/agents/build.sh` and in `configs/`. Then change the image tag in `docker/agents/compose.yaml`, and build the image again. `tests/test_setups.py` checks that the three files have the same versions. `pi` has `skip_install: true`, because Harbor does not find its copy in the image without it.
 
 ## Setup A: bare model
 
@@ -138,11 +138,10 @@ The `steps/<step>/agent/` folder of each step holds the following files:
 
 ## Setup B: default harness
 
-Setup B runs three of Harbor's built-in harnesses, each with its default prompt:
+Setup B runs two of Harbor's built-in harnesses, each with its default prompt:
 
 - `opencode-v2`: OpenCode v2. Setups C and D use this harness only.
 - `pi`: the pi coding agent.
-- `qwen-coder`: Qwen Code.
 
 The agents must not use the web. The config blocks web access in two ways:
 
@@ -150,11 +149,10 @@ The agents must not use the web. The config blocks web access in two ways:
 |---|---|---|
 | `opencode-v2` | `configs/prompts/no_web_prompt_setup_b.md.j2` | `websearch`, `webfetch` (`kwargs.disable_web_search`). Setups C and D turn them off too. |
 | `pi` | `configs/prompts/no_web_prompt_setup_b.md.j2` | None: pi has no web tools. |
-| `qwen-coder` | `configs/prompts/no_web_prompt_setup_b.md.j2` | `web_fetch`, `web_search` (`kwargs.config.tools.exclude`, Qwen Code settings). |
 
 The bash tool of each harness can still reach the network, because the agents need it to call the model API. Only the prompt forbids web access through bash.
 
-The config pins the version of each harness, because Harbor otherwise installs the latest version. Setup B has 3 harnesses, so it runs 3 times as many trials as the other setups.
+The config pins the version of each harness, because Harbor otherwise installs the latest version. Setup B has 2 harnesses, so it runs 2 times as many trials as Setups C and D.
 
 ```shell
 uv run harbor run -y --env-file .env -c configs/B_train.yaml

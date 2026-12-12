@@ -5,7 +5,8 @@ tunes transfers to the eval only if the optimizer runs the same agent, dataset a
 as the eval. Each failure message names the optimizer file and the field to update.
 
     optimization/configs/gepa_prompt_*.yaml  <->  configs/C_train.yaml (Setup C, no skills)
-    optimization/configs/gepa_skill_*.yaml   <->  configs/D_train.yaml (Setup D, with skills)
+    optimization/configs/gepa_skill_*.yaml   <->  configs/D_train.yaml (Setup D, with skills;
+                                                  prompt: the base Setup C template)
 
 Run: uv run --group optimize --with pytest pytest tests/test_optimizer_configs.py -q
 
@@ -150,15 +151,20 @@ def test_skill_optimizer_agent_skills_equal_eval_skills(file):
         f"{file}: field agents[0].skills is {actual!r}, eval config has {expected!r}")
 
 
+# The skill search runs with the base Setup C prompt. Setup D uses the optimised prompt of
+# each model, which comes from a separate prompt search, so the two searches do not depend
+# on each other.
+SKILL_SEARCH_PROMPT = "configs/prompts/harness_prompt_setup_c.md.j2"
+
+
 @pytest.mark.parametrize("file", SKILL_FILES)
-def test_skill_optimizer_prompt_template_text_equals_eval_template_text(file):
-    """OPTCFG_08: the prompt template file text equals the eval template file text."""
-    expected_path = (eval_agent(file).get("kwargs") or {}).get("prompt_template_path")
+def test_skill_optimizer_prompt_template_text_equals_base_setup_c_template_text(file):
+    """OPTCFG_08: the prompt template file text equals the base Setup C template text."""
     actual_path = (optimizer_agent(file).get("kwargs") or {}).get("prompt_template_path")
     assert actual_path, f"{file}: field agents[0].kwargs.prompt_template_path is missing"
     actual_file = ROOT / actual_path
     assert actual_file.is_file(), (
         f"{file}: field agents[0].kwargs.prompt_template_path {actual_path!r} is not a file")
-    assert actual_file.read_text() == (ROOT / expected_path).read_text(), (
+    assert actual_file.read_text() == (ROOT / SKILL_SEARCH_PROMPT).read_text(), (
         f"{file}: field agents[0].kwargs.prompt_template_path: text of {actual_path} "
-        f"differs from {expected_path}; copy the eval template")
+        f"differs from {SKILL_SEARCH_PROMPT}; copy the base Setup C template")

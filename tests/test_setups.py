@@ -1,8 +1,8 @@
 """Check that the setup configs differ only in the component that each setup adds.
 
     A  configs/A_{train,test}.yaml   bare-llm: the model alone
-    B  configs/B_{train,test}.yaml   + a harness: opencode-v2, pi, qwen-coder, and a no-web-search template
-    C  configs/C_{train,test}.yaml   opencode-v2 of B, with the exam template in place of the B template
+    B  configs/B_{train,test}.yaml   + a harness: opencode-v2, pi, and a no-web-search template
+    C  configs/C_{train,test}.yaml   opencode-v2 of B, with an optimised exam template for each model in place of the B template
     D  configs/D_{train,test}.yaml   + skills
 
 Each file holds the agents (each harness with each model), the tasks, and the
@@ -20,16 +20,17 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SETUPS = "ABCD"
-SPLITS = {"train": "tasks/dev", "test": "tasks/test"}
+SPLITS = {"train": "dev-hard", "test": "test"}
 MODELS = {"Qwen3.6-35B-A3B", "gpt-oss-120b"}
 HARNESSES = {
     "A": ["bare-llm"],
-    "B": ["opencode-v2", "pi", "qwen-coder"],
+    "B": ["opencode-v2", "pi"],
     "C": ["opencode-v2"],
     "D": ["opencode-v2"],
 }
 # The run settings that must be the same in all setups (GREEN_DOC "Benchmark").
-SHARED_JOB_KEYS = ["n_samples", "agent_timeout_multiplier", "agent_setup_timeout_multiplier", "n_concurrent_trials", "verifier"]
+# n_samples is not shared: A runs 3 samples, B, C and D run 1.
+SHARED_JOB_KEYS = ["agent_timeout_multiplier", "agent_setup_timeout_multiplier", "n_concurrent_trials", "verifier"]
 SHARED_AGENT_KEYS = ["base_url", "model_api_key_name", "model_api_format", "resume_trajectory"]
 
 
@@ -125,9 +126,9 @@ class SetupLadderTest(unittest.TestCase):
         b = load("B")
         b["agents"] = [a for a in b["agents"] if a["name"] == "opencode-v2"]
         c = load("C")
-        for setup, config in (("B", load("B")), ("C", c)):
-            prompts = {a["kwargs"]["prompt_template_path"] for a in config["agents"]}
-            self.assertEqual(len(prompts), 1, f"{setup}: every agent gets the same prompt")
+        prompts = {a["kwargs"]["prompt_template_path"] for a in load("B")["agents"]}
+        self.assertEqual(len(prompts), 1, "B: every agent gets the same prompt")
+        # C may give each model its own optimised prompt, so C has no such check.
         # C replaces the B template, so compare the two setups without either template.
         self.assertEqual(
             jobless(without(c, "kwargs", "prompt_template_path")),
@@ -143,11 +144,11 @@ class SetupLadderTest(unittest.TestCase):
     def test_train_and_test_differ_only_in_the_tasks(self):
         for setup in SETUPS:
             train, test = load(setup, "train"), load(setup, "test")
-            self.assertEqual([d["path"] for d in train["datasets"]], [SPLITS["train"]], setup)
-            self.assertEqual([d["path"] for d in test["datasets"]], [SPLITS["test"]], setup)
+            self.assertEqual([d["name"] for d in train["datasets"]], [SPLITS["train"]], setup)
+            self.assertEqual([d["name"] for d in test["datasets"]], [SPLITS["test"]], setup)
             for config in (train, test):
                 for dataset in config["datasets"]:
-                    del dataset["path"]
+                    del dataset["name"]
             self.assertEqual(jobless(train), jobless(test), setup)
 
     def test_files_exist(self):
