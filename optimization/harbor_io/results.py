@@ -3,20 +3,18 @@
 The results never include verifier output: the judge text can quote the
 reference solution (BLUE_DOC section 8).
 
-Step points: the verifier of each step writes "points" = the exam points of
-the step x the number of steps of the task, so that Harbor's trial "points"
-(the mean over the steps) is the sum of the exam points. The exam points of a
-step are therefore its "points" / the number of steps in task.toml. The
-"reward" is not used: it is rounded to 4 decimals, and "points" is exact.
+The exam points of a step come from the `scoring` package, which owns the
+score rule for the search and for analysis/report.py.
 """
 
 import json
-import tomllib
 from pathlib import Path
 from typing import Any
 
 from harbor.models.trajectories.trajectory import Trajectory
 from harbor.models.trial.config import TaskConfig
+
+import scoring
 
 # (score from 0 to 1, side information for the reflection model)
 Outcome = tuple[float, dict[str, Any]]
@@ -34,13 +32,16 @@ def step_max_points(task: TaskConfig) -> dict[str, float]:
             max_points. The message names the task and the step.
     """
     toml_path = task.get_local_path() / "task.toml"
-    steps = tomllib.loads(toml_path.read_text()).get("metadata", {}).get("steps") or []
-    if not steps:
+    task_toml = scoring.load_task_toml(task)
+    # scoring.step_max_points accepts a task without steps (step ""); the
+    # search does not, because every task of the dataset has steps.
+    if not (task_toml.get("metadata") or {}).get("steps"):
         raise ValueError(f"{toml_path}: no [[metadata.steps]]")
-    missing = [s.get("name") for s in steps if s.get("max_points") is None]
+    maxima = scoring.step_max_points(task_toml)
+    missing = [name for name, maximum in maxima.items() if maximum is None]
     if missing:
         raise ValueError(f"{toml_path}: steps {missing} have no max_points")
-    return {s["name"]: float(s["max_points"]) for s in steps}
+    return {name: float(maximum) for name, maximum in maxima.items() if maximum is not None}
 
 
 def _result_steps(result: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -95,20 +96,16 @@ def infra_failure(trial_dir: Path) -> str | None:
 def read_trial(trial_dir: Path, with_messages: bool, max_chars: int) -> Outcome:
     """Score = exam points of the trial / maximum points of the task, in [0, 1].
 
-    The exam points of a step are its verifier "points" / the number of steps
-    in task.toml (see the module docstring). A step without a result counts 0.
+    The exam points of a step follow scoring.step_exam_points. A step without
+    a result counts 0.
     """
     result = json.loads((trial_dir / "result.json").read_text())
     task = TaskConfig.model_validate(result["config"]["task"])
     max_points = step_max_points(task)
-    # The step count comes from task.toml, not from the trial: a trial with a
-    # missing step still has its other step points scaled by every step.
-    n_steps = len(max_points)
     steps, got = [], 0.0
     for step in result.get("step_results") or []:
         name = step["step_name"]
-        rewards = (step.get("verifier_result") or {}).get("rewards") or {}
-        points = float(rewards.get("points", 0.0)) / n_steps
+        points = scoring.step_exam_points(step, len(max_points)) or 0.0
         got += points
         info: dict[str, Any] = {"step": name, "points": points, "max_points": max_points.get(name)}
         if step.get("exception_info"):
