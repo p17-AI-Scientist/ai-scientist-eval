@@ -170,7 +170,7 @@ Setup C adds a prompt template. Harbor wraps the instruction of each step in the
 uv run harbor run -y --env-file .env -c configs/C_train.yaml
 ```
 
-The current template, `configs/prompts/exam_v0.md.j2`, is a copy of the baselines prompt. It is a placeholder until the prompt search gives a better template. See [Search for a prompt or a skill](#search-for-a-prompt-or-a-skill).
+The current template, `configs/prompts/harness_prompt_setup_c.md.j2`, is a copy of the baselines prompt. It is a placeholder until the prompt search gives a better template. See [Search for a prompt or a skill](#search-for-a-prompt-or-a-skill).
 
 Freeze each prompt version. Follow these rules:
 
@@ -233,11 +233,11 @@ The script is adapted from the [harbor-cookbook GEPA recipe](https://github.com/
 | Prompt (Setup C) | `gepa_prompt_qwen.yaml` | `gepa_prompt_gpt_oss.yaml` |
 | Skill (Setup D) | `gepa_skill_qwen.yaml` | `gepa_skill_gpt_oss.yaml` |
 
-`gepa_prompt_gpt_oss_dev_hard.yaml` is the same as `gepa_prompt_gpt_oss.yaml`, but its dataset is `dev-hard`: the 18 dev problems of the 3 exams in the difficulty group "hard". Its `gepa.val_tasks` section sets the validation tasks, so the command needs no `--val-tasks`. The drift test does not check it.
+`gepa_prompt_gpt_oss.yaml` searches on `dev-hard`: the 18 dev problems of the 3 exams in the difficulty group "hard". Its `gepa` section sets the seed, the run name and the validation tasks, so the command needs only `-c`.
 
-The skill configs use `optimization/configs/prompts/exam_v0.md.j2`, a copy of the frozen Setup C prompt. `tests/test_optimizer_configs.py` checks that the agent, the dataset, the judge, the skills and the frozen prompt of each search config are the same as in `configs/C_train.yaml` or `configs/D_train.yaml`. If you change one of these in an eval config, change the search configs too, or the test fails.
+The skill configs use `optimization/configs/prompts/harness_prompt_setup_c.md.j2`, a copy of the frozen Setup C prompt. `tests/test_optimizer_configs.py` checks that the agent, the dataset, the judge, the skills and the frozen prompt of each search config are the same as in `configs/C_train.yaml` or `configs/D_train.yaml`. If you change one of these in an eval config, change the search configs too, or the test fails.
 
-A search config can hold a top-level `gepa` section with one key, `val_tasks`: the list of validation tasks. The search removes the section before Harbor reads the config. `--val-tasks` overrides it; without both, the validation set is all tasks of every third exam.
+A search config can hold a top-level `gepa` section with the keys `seed` (the start candidate), `run_name` (the output folder under `jobs/gepa/`) and `val_tasks` (the list of validation tasks). The search removes the section before Harbor reads the config. The options `--seed`, `--run-name` and `--val-tasks` override these values. With neither, the prompt search stops (no seed), the skill search starts from the skill's `SKILL.md`, the run name is `gepa-<time>`, and the validation set is all tasks of every third exam.
 
 In a prompt search, each candidate replaces the prompt of the config. The search runs each task once for each candidate, not 3 times. The score of a trial is its exam points divided by the maximum points of the task.
 
@@ -246,7 +246,7 @@ Search for a prompt:
 ```shell
 uv run --group optimize --env-file .env python -m optimization.gepa_search.prompt \
   -c optimization/configs/gepa_prompt_qwen.yaml \
-  --seed configs/prompts/exam_v0.md.j2 --max-evals 30
+  --seed configs/prompts/harness_prompt_setup_c.md.j2 --max-evals 30
 ```
 
 Search for the text of one skill:

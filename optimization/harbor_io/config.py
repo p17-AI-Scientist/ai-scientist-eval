@@ -1,6 +1,7 @@
 """Merge the Harbor YAML configs, and list and split the tasks of the config."""
 
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -47,40 +48,68 @@ def load_job_config(sources: list[str], model: str | None = None) -> dict[str, A
 
 
 # Top-level section of a search config that Harbor does not know. It holds the
-# search settings that belong to the config's dataset.
+# search settings that belong to the config, so the command needs fewer options.
 SEARCH_SECTION = "gepa"
 
 
-def pop_search_section(config: dict[str, Any]) -> list[str] | None:
-    """Remove the `gepa` section from `config` in place, and return its val_tasks.
+@dataclass(frozen=True)
+class SearchSection:
+    """The `gepa` section of a search config. None: the config does not set the value.
 
-    The section is optional. Its only key is `val_tasks`: the validation task
-    names, in the given order. The command-line option --val-tasks overrides it.
+    Each command-line option of the same name overrides its value.
+
+    Attributes:
+        val_tasks: The validation task names, in the given order (--val-tasks).
+        seed: The start candidate file, relative to the working folder (--seed).
+        run_name: The output folder name under jobs/gepa/ (--run-name).
+    """
+
+    val_tasks: list[str] | None = None
+    seed: Path | None = None
+    run_name: str | None = None
+
+
+def pop_search_section(config: dict[str, Any]) -> SearchSection:
+    """Remove the `gepa` section from `config` in place, and return its values.
+
     Harbor never sees the section: run_search calls this before the config
     reaches Harbor.
 
     Returns:
-        A new list of the val_tasks names. None if the config has no section,
-        or the section or its val_tasks is empty or null.
+        A new SearchSection. No section, an empty section or a null value
+        gives None for the field. val_tasks is a new list.
 
     Raises:
-        SystemExit: The section is not a mapping, has a key other than
-            val_tasks, or val_tasks is not a non-empty list of non-empty strings.
+        SystemExit: The section is not a mapping or has a key other than
+            val_tasks, seed and run_name; val_tasks is not a non-empty list of
+            non-empty strings; seed is not a non-empty string; run_name is not
+            a non-empty string or holds "/".
     """
     section = config.pop(SEARCH_SECTION, None)
     if section is None:
-        return None
+        return SearchSection()
     if not isinstance(section, dict):
         raise SystemExit(f"The config section {SEARCH_SECTION} must be a mapping, found {type(section).__name__}.")
-    unknown = sorted(set(section) - {"val_tasks"})
+    unknown = sorted(set(section) - {"val_tasks", "seed", "run_name"})
     if unknown:
-        raise SystemExit(f"The config section {SEARCH_SECTION} has unknown keys {unknown}. The only key is val_tasks.")
-    val_tasks = section.get("val_tasks")
-    if val_tasks is None:
-        return None
-    if not isinstance(val_tasks, list) or not val_tasks or not all(isinstance(n, str) and n for n in val_tasks):
+        raise SystemExit(
+            f"The config section {SEARCH_SECTION} has unknown keys {unknown}. "
+            "The keys are val_tasks, seed and run_name."
+        )
+    val_tasks, seed, run_name = section.get("val_tasks"), section.get("seed"), section.get("run_name")
+    if val_tasks is not None and (
+        not isinstance(val_tasks, list) or not val_tasks or not all(isinstance(n, str) and n for n in val_tasks)
+    ):
         raise SystemExit(f"{SEARCH_SECTION}.val_tasks must be a non-empty list of task names, found {val_tasks!r}.")
-    return list(val_tasks)
+    if seed is not None and not (isinstance(seed, str) and seed):
+        raise SystemExit(f"{SEARCH_SECTION}.seed must be a file path, found {seed!r}.")
+    if run_name is not None and not (isinstance(run_name, str) and run_name and "/" not in run_name):
+        raise SystemExit(f"{SEARCH_SECTION}.run_name must be a folder name without '/', found {run_name!r}.")
+    return SearchSection(
+        val_tasks=list(val_tasks) if val_tasks is not None else None,
+        seed=Path(seed) if seed is not None else None,
+        run_name=run_name,
+    )
 
 
 def agent_of(config: dict[str, Any]) -> dict[str, Any]:

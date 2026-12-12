@@ -120,18 +120,21 @@ BEST_FILE = f"best_{SKILL_FILE}"
 
 
 def build_spec(skill: Path, seed: Path | None, max_prompt_chars: int) -> SearchSpec:
-    """The spec for a search on `skill`. Without `seed`, the search starts from the skill's SKILL.md.
+    """The spec for a search on `skill`.
+
+    The start candidate is `seed`, else gepa.seed of the config, else the skill's SKILL.md.
 
     Raises:
         SystemExit: `skill` has no SKILL.md.
     """
     return SearchSpec(
         target=SkillTarget(skill, max_prompt_chars),
-        seed_path=seed or skill / SKILL_FILE,
+        seed_path=seed,
         objective=OBJECTIVE,
         background=BACKGROUND,
         best_file=BEST_FILE,
         skill_dir=skill,
+        default_seed=skill / SKILL_FILE,
     )
 
 
@@ -139,7 +142,7 @@ def main(
     config: ConfigOption,
     skill: Annotated[Path, typer.Option(help="The skill folder whose SKILL.md the search changes.")],
     seed: Annotated[
-        Path | None, typer.Option(help="Start SKILL.md. Default: the SKILL.md of --skill.")
+        Path | None, typer.Option(help="Start SKILL.md. Default: gepa.seed of the config, else the SKILL.md of --skill.")
     ] = None,
     run_name: RunNameOption = None,
     val_tasks: ValTasksOption = None,

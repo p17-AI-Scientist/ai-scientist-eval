@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from optimization.harbor_io import results
-from optimization.harbor_io.config import exam_of, pop_search_section, split_tasks
+from optimization.harbor_io.config import SearchSection, exam_of, pop_search_section, split_tasks
 from optimization.harbor_io.runner import HarborRunner, RunnerOptions
 
 # max_points of the steps of the fake task: 3 steps, 10 points in all
@@ -144,46 +144,78 @@ def test_split_with_given_validation_tasks():
 
 
 # ---------- pop_search_section ----------
+# SECTION_NN: the `gepa` section of a search config (SearchSection, pop_search_section).
 
 
-def test_pop_search_section_returns_val_tasks_and_removes_section():
+def test_pop_search_section_returns_all_fields_and_removes_section():
+    """SECTION_01: val_tasks (new list, given order), seed (Path, relative stays relative), run_name;
+    the `gepa` key is removed and the other keys are unchanged."""
     tasks = ["b-fs20-p2", "a-fs20-p1"]
-    config = {"jobs_dir": "jobs", "gepa": {"val_tasks": tasks}}
+    config = {"jobs_dir": "jobs", "gepa": {"val_tasks": tasks, "seed": "seeds/s.md.j2", "run_name": "r1"}}
     result = pop_search_section(config)
-    assert result == ["b-fs20-p2", "a-fs20-p1"]
-    assert result is not tasks
+    assert result == SearchSection(val_tasks=["b-fs20-p2", "a-fs20-p1"], seed=Path("seeds/s.md.j2"), run_name="r1")
+    assert result.val_tasks is not tasks
+    assert not result.seed.is_absolute()
     assert config == {"jobs_dir": "jobs"}
 
 
-def test_pop_search_section_without_section_returns_none():
+def test_pop_search_section_with_only_val_tasks_gives_none_for_other_fields():
+    """SECTION_02: a section with val_tasks only (the old config shape) -> seed and run_name None."""
+    assert pop_search_section({"gepa": {"val_tasks": ["a-p1"]}}) == SearchSection(val_tasks=["a-p1"])
+
+
+def test_pop_search_section_without_section_returns_empty_section():
+    """SECTION_03: no section -> SearchSection() with all fields None; config unchanged."""
     config = {"jobs_dir": "jobs"}
-    assert pop_search_section(config) is None
+    assert pop_search_section(config) == SearchSection(val_tasks=None, seed=None, run_name=None)
     assert config == {"jobs_dir": "jobs"}
 
 
-@pytest.mark.parametrize("section", [None, {}])
-def test_pop_search_section_with_empty_section_returns_none(section):
+@pytest.mark.parametrize(
+    "section",
+    [None, {}, {"val_tasks": None, "seed": None, "run_name": None}],
+    ids=["null-section", "empty-mapping", "null-values"],
+)
+def test_pop_search_section_with_empty_section_returns_empty_section(section):
+    """SECTION_04: null section, empty mapping, or null values -> SearchSection(); section removed."""
     config = {"jobs_dir": "jobs", "gepa": section}
-    assert pop_search_section(config) is None
+    assert pop_search_section(config) == SearchSection()
     assert config == {"jobs_dir": "jobs"}
 
 
 @pytest.mark.parametrize("section", [["a-p1"], "a-p1"])
 def test_pop_search_section_rejects_section_that_is_not_a_mapping(section):
+    """SECTION_05: section is not a mapping -> SystemExit naming `gepa`."""
     with pytest.raises(SystemExit, match="gepa"):
         pop_search_section({"gepa": section})
 
 
 def test_pop_search_section_rejects_unknown_key():
+    """SECTION_06: a key other than val_tasks, seed, run_name -> SystemExit naming `gepa` and the key."""
     with pytest.raises(SystemExit, match="gepa") as error:
-        pop_search_section({"gepa": {"val_tasks": ["a-p1"], "seed": 1}})
-    assert "seed" in str(error.value)
+        pop_search_section({"gepa": {"val_tasks": ["a-p1"], "model": "m1"}})
+    assert "model" in str(error.value)
 
 
 @pytest.mark.parametrize("val_tasks", ["a-p1,b-p1", ["a-p1", 3], [], [""]])
 def test_pop_search_section_rejects_val_tasks_that_are_not_non_empty_strings(val_tasks):
+    """SECTION_07: val_tasks is not a non-empty list of non-empty strings -> SystemExit naming `gepa`."""
     with pytest.raises(SystemExit, match="gepa"):
         pop_search_section({"gepa": {"val_tasks": val_tasks}})
+
+
+@pytest.mark.parametrize("seed", ["", 3, ["s.md.j2"]], ids=["empty", "number", "list"])
+def test_pop_search_section_rejects_seed_that_is_not_a_non_empty_string(seed):
+    """SECTION_08: seed is not a non-empty string -> SystemExit naming `gepa`."""
+    with pytest.raises(SystemExit, match="gepa"):
+        pop_search_section({"gepa": {"seed": seed}})
+
+
+@pytest.mark.parametrize("run_name", ["", 3, "runs/r1"], ids=["empty", "number", "slash"])
+def test_pop_search_section_rejects_run_name_that_is_not_a_plain_non_empty_string(run_name):
+    """SECTION_09: run_name is not a non-empty string or contains "/" -> SystemExit naming `gepa`."""
+    with pytest.raises(SystemExit, match="gepa"):
+        pop_search_section({"gepa": {"run_name": run_name}})
 
 
 # ---------- HarborRunner state ----------

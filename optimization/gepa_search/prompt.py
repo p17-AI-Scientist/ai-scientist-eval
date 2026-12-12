@@ -6,7 +6,7 @@ it. PromptTarget puts the candidate into agents[0].kwargs.prompt_template_path.
 
     uv run --group optimize --env-file .env python -m optimization.gepa_search.prompt \\
         -c optimization/configs/gepa_prompt_qwen.yaml \\
-        --seed configs/prompts/exam_v0.md.j2 --max-evals 30
+        --seed configs/prompts/harness_prompt_setup_c.md.j2 --max-evals 30
 """
 
 from pathlib import Path
@@ -101,7 +101,8 @@ BACKGROUND = (
 BEST_FILE = "best_prompt.md.j2"
 
 
-def build_spec(seed: Path, max_prompt_chars: int) -> SearchSpec:
+def build_spec(seed: Path | None, max_prompt_chars: int) -> SearchSpec:
+    """The spec for a prompt search. Without `seed`, run_search takes gepa.seed of the config."""
     return SearchSpec(
         target=PromptTarget(max_prompt_chars),
         seed_path=seed,
@@ -113,7 +114,10 @@ def build_spec(seed: Path, max_prompt_chars: int) -> SearchSpec:
 
 def main(
     config: ConfigOption,
-    seed: Annotated[Path, typer.Option(help="Start template. It must hold {{ instruction }} once.")],
+    seed: Annotated[
+        Path | None,
+        typer.Option(help="Start template. It must hold {{ instruction }} once. Default: gepa.seed of the config."),
+    ] = None,
     run_name: RunNameOption = None,
     val_tasks: ValTasksOption = None,
     max_evals: MaxEvalsOption = DEFAULT_MAX_EVALS,

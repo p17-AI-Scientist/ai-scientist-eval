@@ -31,7 +31,7 @@ import json
 import logging
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -76,20 +76,24 @@ class SearchSpec:
 
     Attributes:
         target: Where a candidate goes in the agent config.
-        seed_path: The file with the start candidate.
+        seed_path: The file with the start candidate from the command line
+            (--seed). None: not given.
         objective: The goal of the search, for the reflection model.
         background: The task context and the rules for a candidate, for the
             reflection model.
         best_file: The file name of the best candidate in the output folder.
         skill_dir: The skill folder of a skill search. None for a prompt search.
+        default_seed: The start candidate when neither --seed nor gepa.seed of
+            the config gives one. None: no default.
     """
 
     target: Target
-    seed_path: Path
+    seed_path: Path | None
     objective: str
     background: str
     best_file: str
     skill_dir: Path | None = None
+    default_seed: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -130,11 +134,21 @@ def run_search(spec: SearchSpec, options: SearchOptions) -> None:
     )
     reject_eval_configs(options.configs, EVAL_CONFIG_DIR)
     base_config = load_job_config(options.configs)
-    config_val_tasks = pop_search_section(base_config)
+    # A command-line option overrides the same value in the config's gepa section.
+    section = pop_search_section(base_config)
+    seed_path = spec.seed_path or section.seed or spec.default_seed
+    if seed_path is None:
+        raise SystemExit("Give the start candidate with --seed or with gepa.seed in the config.")
+    spec = replace(spec, seed_path=seed_path)
+    options = replace(
+        options,
+        run_name=options.run_name or section.run_name,
+        val_tasks=options.val_tasks or section.val_tasks,
+    )
     agent = agent_of(base_config)
     seed = read_seed(spec.target, spec.seed_path)
     names = asyncio.run(resolve_task_names(base_config))
-    train, val = split_tasks(names, options.val_tasks or config_val_tasks)
+    train, val = split_tasks(names, options.val_tasks)
     settings = build_settings(spec, options, agent, train, val)
     print(json.dumps(settings, indent=1))
     if options.dry_run:

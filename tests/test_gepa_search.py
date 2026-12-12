@@ -7,11 +7,14 @@ Each test names the specification item it checks:
 - EVAL: evaluator.py (HarborEvaluator)
 - SEARCH: search.py (read_seed, parse_val_tasks, default_run_name,
   require_api_key, build_settings, write_outputs, reject_eval_configs,
-  EVAL_CONFIG_DIR)
+  EVAL_CONFIG_DIR, run_search: the seed, validation tasks and run name come from
+  the command line, else the config section `gepa`, else the default)
 - PROMPT / SKILL: build_spec and the typer command of prompt.py / skill.py
 """
 
+import copy
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -341,23 +344,34 @@ def test_prompt_build_spec_returns_prompt_target_spec(seed_file: Path):
     assert "{{ instruction }}" in spec.background
 
 
+def test_prompt_build_spec_without_seed_has_no_seed_and_no_default():
+    """PROMPT_02: seed None -> seed_path None and default_seed None."""
+    spec = prompt.build_spec(None, 4000)
+    assert spec.seed_path is None
+    assert spec.default_seed is None
+
+
 def test_skill_build_spec_defaults_seed_to_skill_md(skill_dir: Path):
-    """SKILL_01: no seed -> skill/SKILL.md; SkillTarget; best_SKILL.md; skill_dir set."""
+    """SKILL_01: no seed -> seed_path None, default_seed skill/SKILL.md; SkillTarget; best_SKILL.md;
+    skill_dir set."""
     spec = skill.build_spec(skill_dir, None, 1234)
     assert isinstance(spec.target, SkillTarget)
     assert spec.target.kind == "skill"
     assert spec.target.max_chars == 1234
-    assert spec.seed_path == skill_dir / "SKILL.md"
+    assert spec.seed_path is None
+    assert spec.default_seed == skill_dir / "SKILL.md"
     assert spec.best_file == "best_SKILL.md"
     assert spec.skill_dir == skill_dir
     assert spec.objective.strip() and spec.background.strip()
 
 
 def test_skill_build_spec_uses_given_seed(skill_dir: Path, tmp_path: Path):
-    """SKILL_02: explicit seed path is kept."""
+    """SKILL_02: explicit seed path -> seed_path; default_seed stays skill/SKILL.md."""
     seed = tmp_path / "other_SKILL.md"
     seed.write_text((skill_dir / "SKILL.md").read_text())
-    assert skill.build_spec(skill_dir, seed, 4000).seed_path == seed
+    spec = skill.build_spec(skill_dir, seed, 4000)
+    assert spec.seed_path == seed
+    assert spec.default_seed == skill_dir / "SKILL.md"
 
 
 def test_skill_build_spec_exits_for_folder_without_skill_md(tmp_path: Path):
@@ -389,7 +403,6 @@ def captured(monkeypatch) -> list[tuple[SearchSpec, SearchOptions]]:
 @pytest.mark.parametrize(
     ("module", "args"),
     [
-        ("prompt", ["-c", "a.yaml"]),  # missing --seed
         ("prompt", ["--seed", "SEED"]),  # missing --config
         ("skill", ["-c", "a.yaml"]),  # missing --skill
         ("prompt", ["--seed", "SEED", "-c", "a.yaml", "--feedback", "bogus"]),
@@ -398,7 +411,7 @@ def captured(monkeypatch) -> list[tuple[SearchSpec, SearchOptions]]:
         ("prompt", ["--seed", "SEED", "-c", "a.yaml", "--model", "x"]),  # --model removed
         ("skill", ["--skill", "SKILL", "-c", "a.yaml", "--model", "x"]),  # --model removed
     ],
-    ids=["prompt-no-seed", "prompt-no-config", "skill-no-skill", "prompt-bad-feedback",
+    ids=["prompt-no-config", "skill-no-skill", "prompt-bad-feedback",
          "skill-bad-feedback", "prompt-rejects-skill", "prompt-rejects-model",
          "skill-rejects-model"],
 )
@@ -442,12 +455,23 @@ def test_prompt_cli_maps_explicit_options(seed_file: Path, captured):
 
 
 def test_skill_cli_maps_skill_and_defaults(skill_dir: Path, captured):
-    """CLI_04: --skill without --seed -> skill spec with SKILL.md seed and default options."""
+    """CLI_04: --skill without --seed -> skill spec, seed_path None, default_seed SKILL.md, default options."""
     result = CliRunner().invoke(_app(skill.main), ["--skill", str(skill_dir), "-c", "a.yaml"])
     assert result.exit_code == 0, result.output
     [(spec, opts)] = captured
     assert spec.skill_dir == skill_dir
-    assert spec.seed_path == skill_dir / "SKILL.md"
+    assert spec.seed_path is None
+    assert spec.default_seed == skill_dir / "SKILL.md"
+    assert opts == make_options(configs=["a.yaml"])
+
+
+def test_prompt_cli_without_seed_calls_search_with_no_seed(captured):
+    """CLI_05: --seed is optional for the prompt search -> exit 0, seed_path None, default_seed None."""
+    result = CliRunner().invoke(_app(prompt.main), ["-c", "a.yaml"])
+    assert result.exit_code == 0, result.output
+    [(spec, opts)] = captured
+    assert spec.target.kind == "prompt"
+    assert (spec.seed_path, spec.default_seed) == (None, None)
     assert opts == make_options(configs=["a.yaml"])
 
 
@@ -522,6 +546,156 @@ def test_cli_maps_resume(seed_file: Path, captured):
     assert result.exit_code == 0, result.output
     [(_, opts)] = captured
     assert opts == make_options(configs=["a.yaml"], run_name="r1", resume=True)
+
+
+# ---------- run_search: seed, validation tasks, run name ----------
+# Harbor is replaced: the merged config is CONFIG plus the `gepa` section of the test,
+# and the dataset lists TASK_NAMES. The default split takes every third exam: c-fs20.
+
+TASK_NAMES = ["a-fs20-p1", "a-fs20-p2", "b-fs20-p1", "c-fs20-p1"]
+DEFAULT_VAL = ["c-fs20-p1"]
+API_KEY_NAME = "GEPA_SEARCH_TEST_API_KEY"
+CONFIG = {
+    "agents": [{"name": "terminus-2", "import_path": "pkg:Agent", "model_name": "m1",
+                "model_api_key_name": API_KEY_NAME, "kwargs": {}}],
+    "datasets": [{"path": "tasks/dev"}],
+}
+
+
+class RunnerReached(Exception):
+    """Raised by the fake HarborRunner: run_search got past the output folder to the first job."""
+
+
+@pytest.fixture
+def fake_harbor(tmp_path: Path, monkeypatch):
+    """Set the `gepa` section of the merged config (None: no section) with fake_harbor["section"]."""
+    state = {"section": None}
+
+    def load_job_config(sources, model=None):
+        config = copy.deepcopy(CONFIG)
+        if state["section"] is not None:
+            config["gepa"] = copy.deepcopy(state["section"])
+        return config
+
+    async def resolve_task_names(config):
+        return list(TASK_NAMES)
+
+    def harbor_runner(*args, **kwargs):
+        raise RunnerReached
+
+    monkeypatch.setattr(search, "load_job_config", load_job_config)
+    monkeypatch.setattr(search, "resolve_task_names", resolve_task_names)
+    monkeypatch.setattr(search, "HarborRunner", harbor_runner)
+    monkeypatch.setattr(search, "OUTPUT_ROOT", tmp_path / "out")
+    monkeypatch.setenv(API_KEY_NAME, "secret")
+    return state
+
+
+def prompt_file(path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(VALID_PROMPT)
+    return path
+
+
+def prompt_spec(seed_path: Path | None, default_seed: Path | None = None) -> SearchSpec:
+    """A prompt SearchSpec. default_seed is passed only when given."""
+    extra = {} if default_seed is None else {"default_seed": default_seed}
+    return SearchSpec(target=PromptTarget(max_chars=4000), seed_path=seed_path, objective="o",
+                      background="b", best_file="best_prompt.md.j2", **extra)
+
+
+def search_options(tmp_path: Path, **changes) -> SearchOptions:
+    # A config path outside EVAL_CONFIG_DIR; load_job_config is fake, so the file is not read.
+    return make_options(configs=[str(tmp_path / "search.yaml")], **changes)
+
+
+def dry_run_settings(spec: SearchSpec, options_: SearchOptions, capsys) -> dict:
+    search.run_search(spec, options_)
+    return json.loads(capsys.readouterr().out)
+
+
+@pytest.mark.parametrize(
+    ("cli", "config", "default", "expected"),
+    [
+        ("cli", "config", "default", "cli"),
+        (None, "config", "default", "config"),
+        (None, None, "default", "default"),
+    ],
+    ids=["cli-over-config", "config-over-default", "default-without-other"],
+)
+def test_run_search_takes_seed_from_cli_then_config_then_default(
+        cli, config, default, expected, fake_harbor, tmp_path, monkeypatch, capsys):
+    """SEARCH_16: seed = spec.seed_path, else gepa.seed (relative to the working folder),
+    else spec.default_seed; dry run prints it in the settings and starts no job."""
+    work = tmp_path / "work"
+    monkeypatch.chdir(prompt_file(work / "config.md.j2").parent)
+    paths = {
+        "cli": prompt_file(tmp_path / "cli.md.j2"),
+        "config": Path("config.md.j2"),  # relative: stays relative, read from the working folder
+        "default": prompt_file(tmp_path / "default.md.j2"),
+    }
+    if config:
+        fake_harbor["section"] = {"seed": "config.md.j2"}
+    spec = prompt_spec(paths.get(cli), paths.get(default))
+
+    settings = dry_run_settings(spec, search_options(tmp_path, dry_run=True), capsys)
+
+    assert settings["seed"] == str(paths[expected])
+    assert not (tmp_path / "out").exists()
+
+
+def test_run_search_exits_naming_both_sources_when_no_seed_is_given(fake_harbor, tmp_path):
+    """SEARCH_17: no --seed, no gepa.seed, no default_seed -> SystemExit naming --seed and gepa.seed."""
+    with pytest.raises(SystemExit) as info:
+        search.run_search(prompt_spec(None), search_options(tmp_path, dry_run=True))
+    message = str(info.value)
+    assert "--seed" in message
+    assert "gepa.seed" in message
+
+
+@pytest.mark.parametrize(
+    ("cli", "config", "expected"),
+    [
+        (["a-fs20-p2"], ["b-fs20-p1"], ["a-fs20-p2"]),
+        (None, ["b-fs20-p1"], ["b-fs20-p1"]),
+        (None, None, DEFAULT_VAL),
+    ],
+    ids=["cli-over-config", "config-over-default", "default-split"],
+)
+def test_run_search_takes_val_tasks_from_cli_then_config_then_default_split(
+        cli, config, expected, fake_harbor, seed_file, tmp_path, capsys):
+    """SEARCH_18: validation tasks = options.val_tasks, else gepa.val_tasks, else the default split."""
+    if config:
+        fake_harbor["section"] = {"val_tasks": config}
+    settings = dry_run_settings(prompt_spec(seed_file),
+                                search_options(tmp_path, val_tasks=cli, dry_run=True), capsys)
+    assert settings["val"] == expected
+
+
+@pytest.mark.parametrize(
+    ("cli", "config", "expected"),
+    [
+        ("cli-run", "config-run", "cli-run"),
+        (None, "config-run", "config-run"),
+        (None, None, None),  # None: the default name gepa-<time>
+    ],
+    ids=["cli-over-config", "config-over-default", "default-name"],
+)
+def test_run_search_takes_run_name_from_cli_then_config_then_default(
+        cli, config, expected, fake_harbor, seed_file, tmp_path):
+    """SEARCH_19: run name = options.run_name, else gepa.run_name, else gepa-<time>;
+    the output folder jobs/gepa/<run name>/ holds settings.json."""
+    if config:
+        fake_harbor["section"] = {"run_name": config}
+    with pytest.raises(RunnerReached):
+        search.run_search(prompt_spec(seed_file), search_options(tmp_path, run_name=cli))
+
+    [out_dir] = (tmp_path / "out").iterdir()
+    if expected is None:
+        assert re.fullmatch(r"gepa-\d{4}-\d{2}-\d{2}__\d{2}-\d{2}-\d{2}", out_dir.name)
+    else:
+        assert out_dir.name == expected
+    assert (out_dir / "settings.json").is_file()
 
 
 # ---------- BestCandidateLog ----------
