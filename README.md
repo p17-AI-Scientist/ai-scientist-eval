@@ -70,6 +70,7 @@ optimization/       3. Tune the Setup C prompt and the Setup D skills on the dev
   harbor_io/           Runs each candidate as a Harbor job, for both searches.
   candidates/          What a candidate is (prompt template or SKILL.md), its checks and rules.
   configs/             Harbor configs of the GEPA search (not the eval configs).
+scoring/               Score rule: exam points of a step, maximum points of a task (for optimization/ and analysis/).
 analysis/           4. Analyze and report the results.
   report.py            Exam points, std, tokens, per-exam scores, and setup deltas.
   trace_*              Inputs to `harbor analyze`.

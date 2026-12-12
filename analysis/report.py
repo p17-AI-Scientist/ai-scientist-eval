@@ -12,12 +12,13 @@ prints three tables:
    compares each Setup B harness with the bare model. C - B and D - C also
    need the same harness. Only the tasks that both jobs ran are compared.
 
-Points: a task has steps (exam parts), and the verifier gives the points of
-each step. The points of a trial are the sum of its step points. Harbor's own
-trial "points" is the mean over the steps that finished, so it is not used. A
-step without a result (agent crash, judge failure) counts as 0, and the trial
-is listed under "incomplete", so a rerun can fill it in. The maximum points of
-a step are points / reward, from any trial in the loaded jobs with reward > 0.
+Points: a task has steps (exam parts). The `scoring` package gives the exam
+points of each step and the steps and maximum points of each task, from the
+task's task.toml in Harbor's local task cache. The points of a trial are the
+sum of its step exam points. Harbor's own trial "points" (the mean over the
+steps) is not used, because it is wrong when a step has no result. A step
+without a result (agent crash, judge failure) counts as 0, and the trial is
+listed under "incomplete", so a rerun can fill it in.
 
 The N tasks of a job run in sequence, and each task runs K times. A full pass
 over the list is one sample of the sum of N independent task scores. So:
@@ -29,8 +30,9 @@ over the list is one sample of the sum of N independent task scores. So:
 - "std" is the square root of the sum of the N task variances. A task variance
   is the sample variance of its trials (divisor K - 1). A task with only one
   trial has no variance and adds 0.
-- "total" is the sum of the maximum points of the N tasks. A "≥" means that some
-  steps never got points, so their maximum is not known.
+- "total" is the sum of the maximum points of the N tasks. A "≥" means that
+  some steps have no max_points in task.toml. The maximum of such a step
+  counts as 0 in the total; its points still count.
 - "max@k" is the expected sum of the best of k trials of each task, with the
   k trials drawn at random from the task's trials. It is the sum over the N
   tasks of unbiased_max_at_k(). If every task has exactly k trials, it is the
@@ -57,14 +59,17 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from scoring import load_task_toml, step_exam_points, step_max_points
+
 SETUPS = "abcd"
 
 
 @dataclass
 class Trial:
     started_at: str
-    # step name -> (points, reward); None if the step has no result
-    steps: dict[str, tuple[float, float] | None] = field(default_factory=dict)
+    # step name -> exam points of the step (scoring.step_exam_points); None if
+    # the step has no result
+    steps: dict[str, float | None] = field(default_factory=dict)
     tokens_in: int = 0
     tokens_out: int = 0
 
@@ -82,60 +87,54 @@ def exam_of(task: str) -> str:
     return re.sub(r"-p\d+(-.*)?$", "", task)
 
 
-def _rewards(verifier_result: dict | None) -> tuple[float, float] | None:
-    rewards = (verifier_result or {}).get("rewards") or {}
-    if rewards.get("reward") is None:
-        return None
-    reward = float(rewards["reward"])
-    return float(rewards.get("points", reward)), reward
-
-
 def _add_tokens(trial: Trial, agent_result: dict | None) -> None:
     trial.tokens_in += (agent_result or {}).get("n_input_tokens") or 0
     trial.tokens_out += (agent_result or {}).get("n_output_tokens") or 0
 
 
-def load_trials(job_dir: Path) -> Trials:
+def load_trials(job_dir: Path, tasks: "Tasks") -> Trials:
+    """Trials of one job. Adds the step maxima of each new task to `tasks`."""
     trials: Trials = defaultdict(lambda: defaultdict(list))
     for result_file in sorted(job_dir.glob("*/result.json")):
         result = json.loads(result_file.read_text(encoding="utf-8"))
         agent = result["config"]["agent"]
         model = (agent.get("model_name") or "").rsplit("/", 1)[-1]  # drop the provider prefix
+        task = short_task(result["task_name"])
+        if task not in tasks.step_max:
+            try:
+                task_toml = load_task_toml(result["config"]["task"])
+            except FileNotFoundError as e:
+                raise SystemExit(
+                    f"{result_file}: task {task} is not in Harbor's local task cache ({e.filename}). "
+                    "Run one Harbor job with this task to download it."
+                ) from e
+            tasks.step_max[task] = step_max_points(task_toml)
+        n_steps = len(tasks.step_max[task])
         trial = Trial(started_at=result.get("started_at") or "")
         _add_tokens(trial, result.get("agent_result"))
         if result.get("step_results"):
             for step in result["step_results"]:
-                trial.steps[step["step_name"]] = _rewards(step.get("verifier_result"))
+                trial.steps[step["step_name"]] = step_exam_points(step, n_steps)
                 _add_tokens(trial, step.get("agent_result"))
         else:  # a task with one step
-            trial.steps[""] = _rewards(result.get("verifier_result"))
-        trials[(agent.get("name") or "", model)][short_task(result["task_name"])].append(trial)
-    for tasks in trials.values():
-        for task_trials in tasks.values():
+            trial.steps[""] = step_exam_points(result, n_steps)
+        trials[(agent.get("name") or "", model)][task].append(trial)
+    for by_task in trials.values():
+        for task_trials in by_task.values():
             task_trials.sort(key=lambda t: t.started_at)
     return trials
 
 
 @dataclass
 class Tasks:
-    """What every loaded trial says about each task: its steps and their maximum points."""
+    """The steps of each task and their maximum points, from the task's task.toml."""
 
-    steps: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
-    step_max: dict[tuple[str, str], float] = field(default_factory=dict)
-
-    def add(self, trials: Trials) -> None:
-        for tasks in trials.values():
-            for task, task_trials in tasks.items():
-                for trial in task_trials:
-                    for step, result in trial.steps.items():
-                        self.steps[task].add(step)
-                        if result is not None and result[1] > 0:
-                            key = (task, step)
-                            self.step_max[key] = max(self.step_max.get(key, 0.0), round(result[0] / result[1], 6))
+    # task -> step -> max points (see step_max_points)
+    step_max: dict[str, dict[str, float | None]] = field(default_factory=dict)
 
     def max_points(self, task: str) -> tuple[float, bool]:
         """(known maximum points of the task, True if every step's maximum is known)"""
-        maxima = [self.step_max.get((task, step)) for step in self.steps[task]]
+        maxima = self.step_max.get(task, {}).values()
         return sum(m for m in maxima if m is not None), None not in maxima
 
 
@@ -183,9 +182,10 @@ class TaskStats:
 
 def task_stats(task: str, task_trials: list[Trial], tasks: Tasks) -> TaskStats:
     points, incomplete = [], 0
+    steps = tasks.step_max.get(task, {})
     for trial in task_trials:
-        results = [trial.steps.get(step) for step in tasks.steps[task]]
-        points.append(sum(r[0] for r in results if r is not None))
+        results = [trial.steps.get(step) for step in steps]
+        points.append(sum(r for r in results if r is not None))
         incomplete += None in results
     return TaskStats(
         points=points,
@@ -256,10 +256,8 @@ def main() -> None:
     args = parser.parse_args()
     job_dirs = args.jobs or sorted(p for p in Path("jobs").iterdir() if p.is_dir())
 
-    jobs = {job_dir.name: load_trials(job_dir) for job_dir in job_dirs}
     tasks = Tasks()
-    for trials in jobs.values():
-        tasks.add(trials)
+    jobs = {job_dir.name: load_trials(job_dir, tasks) for job_dir in job_dirs}
     # job -> (agent, model) -> task -> stats
     stats = {
         job: {

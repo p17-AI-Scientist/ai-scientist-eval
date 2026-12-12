@@ -1,14 +1,16 @@
-"""Tests for the max@k estimator in analysis/report.py. Run: uv run python -m unittest discover tests"""
+"""Tests for analysis/report.py: task points and the max@k estimator. The score rule: tests/test_scoring.py. Run: uv run python -m unittest discover tests"""
 
 import itertools
+import json
 import math
 import random
 import statistics
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from analysis.report import Tasks, TaskStats, total, unbiased_max_at_k
+from analysis.report import Tasks, TaskStats, Trial, load_trials, task_stats, total, unbiased_max_at_k
 
 
 def brute_force(scores: list[float], k: int) -> float:
@@ -80,6 +82,65 @@ class TotalMaxAtKTest(unittest.TestCase):
         r = total(stats([4.0], [1.0, 3.0]), Tasks())
         self.assertEqual(r["k"], 1)
         self.assertAlmostEqual(r["max_at_k"], r["points"])
+
+
+def trial(**points: float | None) -> Trial:
+    """A trial with the exam points of each step (None: no result)."""
+    return Trial(started_at="", steps=dict(points))
+
+
+class TaskStatsTest(unittest.TestCase):
+    def setUp(self):
+        self.tasks = Tasks(step_max={"t": {"A": 4.0, "B": 6.0}})
+
+    def test_points_are_the_sum_of_step_points(self):
+        s = task_stats("t", [trial(A=3.0, B=6.0), trial(A=0.0, B=3.0)], self.tasks)
+        self.assertEqual(s.points, [9.0, 3.0])
+        self.assertEqual(s.incomplete, 0)
+
+    def test_missing_step_counts_0_and_is_incomplete(self):
+        s = task_stats("t", [trial(A=4.0), trial(A=4.0, B=None)], self.tasks)
+        self.assertEqual(s.points, [4.0, 4.0])
+        self.assertEqual(s.incomplete, 2)
+
+    def test_steps_not_in_task_toml_are_ignored(self):
+        s = task_stats("t", [trial(A=4.0, B=6.0, X=5.0)], self.tasks)
+        self.assertEqual(s.points, [10.0])
+
+    def test_step_without_max_points(self):
+        tasks = Tasks(step_max={"t": {"A": 4.0, "B": None}})
+        s = task_stats("t", [trial(A=2.0, B=1.0)], tasks)
+        self.assertEqual(s.points, [3.0])
+        self.assertEqual(tasks.max_points("t"), (4.0, False))
+
+    def test_max_points(self):
+        self.assertEqual(self.tasks.max_points("t"), (10.0, True))
+        self.assertEqual(Tasks().max_points("unknown"), (0.0, True))
+
+
+class LoadTrialsTest(unittest.TestCase):
+    def test_divides_the_verifier_points_by_the_number_of_steps(self):
+        # The verifier writes "points" = exam points × number of steps; "reward" is rounded.
+        result = {
+            "task_name": "dataset/exam-p1",
+            "started_at": "2026-01-01T00:00:00",
+            "config": {"agent": {"name": "agent", "model_name": "provider/model"}, "task": {"path": "unused"}},
+            "step_results": [
+                {"step_name": "A", "verifier_result": {"rewards": {"reward": 0.6667, "points": 16.0 / 3}}},
+                {"step_name": "B", "verifier_result": {"rewards": {"reward": 1.0, "points": 12.0}}},
+            ],
+        }
+        toml = {"metadata": {"steps": [{"name": "A", "max_points": 4.0}, {"name": "B", "max_points": 6.0}]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "exam-p1__x").mkdir()
+            (Path(tmp) / "exam-p1__x" / "result.json").write_text(json.dumps(result))
+            tasks = Tasks()
+            with mock.patch("analysis.report.load_task_toml", return_value=toml):
+                trials = load_trials(Path(tmp), tasks)
+        task_trials = trials[("agent", "model")]["exam-p1"]
+        self.assertEqual(tasks.max_points("exam-p1"), (10.0, True))
+        self.assertAlmostEqual(task_stats("exam-p1", task_trials, tasks).points[0], 8 / 3 + 6.0)
+
 
 if __name__ == "__main__":
     unittest.main()
