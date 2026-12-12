@@ -262,7 +262,7 @@ The search works as follows:
 - **Infrastructure failures:** if a trial fails before Harbor grades any step, for example because the agent install fails, the trial runs again in a new job, `<job>-retry<n>`, up to 2 times. If the trial still fails, the search stops. Such a failure must not count as 0 points for the candidate.
 - **Reflection model:** the reflection model (default `Qwen3.5-397B-A17B`) uses the agent's endpoint and key. It gets the step scores and the agent's own messages (`--feedback trajectory`). It never gets the verifier output, because the judge text can quote the reference solution.
 - **Output:** the script writes to `jobs/gepa/<run name>/`:
-  - `best_prompt.md.j2` (prompt search) or `best_SKILL.md` (skill search)
+  - `best_prompt.md.j2` (prompt search) or `best_SKILL.md` (skill search): the best candidate so far. Each new best also goes to the log, with its validation score and full text.
   - `summary.json`, the validation score of each candidate
   - `history.json`, each trial
   - `templates/` or `skills/`, each candidate

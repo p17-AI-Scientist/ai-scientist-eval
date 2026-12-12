@@ -9,6 +9,8 @@ SearchOptions holds the command-line options. run_search() does the search:
    the judge, the timeouts and the concurrency are the same as in a usual run.
    One evaluation is one trial: one task with all its steps. The score is the
    exam points of the trial divided by the maximum points of the task.
+   Each time the validation score of a candidate is the best so far, the log
+   shows its score and full text, and <best file> holds it (BestCandidateLog).
 3. Write the outputs to jobs/gepa/<run name>/, which git ignores.
 
 A stopped run (InfraError, Ctrl-C) continues with --resume --run-name <name>:
@@ -156,7 +158,7 @@ def run_search(spec: SearchSpec, options: SearchOptions) -> None:
         valset=val,
         objective=spec.objective,
         background=spec.background,
-        config=make_gepa_config(options, agent, api_key, out_dir),
+        config=make_gepa_config(options, agent, api_key, out_dir, [BestCandidateLog(out_dir / spec.best_file)]),
     )
     best_path = write_outputs(out_dir, result, spec.best_file)
     log.info("Best validation score: %.3f", result.val_aggregate_scores[result.best_idx])
@@ -291,11 +293,16 @@ def make_gepa_config(
     agent: dict[str, Any],
     api_key: str,
     out_dir: Path,
+    callbacks: list[Any] | None = None,
 ) -> "GEPAConfig":
-    """The GEPA settings. The reflection model uses the agent's endpoint and key."""
+    """The GEPA settings. The reflection model uses the agent's endpoint and key.
+
+    callbacks: gepa GEPACallback objects (None: no callbacks).
+    """
     from gepa.optimize_anything import EngineConfig, GEPAConfig, ReflectionConfig
 
     return GEPAConfig(
+        callbacks=callbacks,
         engine=EngineConfig(
             run_dir=str(out_dir / "gepa"),
             max_metric_calls=options.max_evals,
@@ -311,6 +318,38 @@ def make_gepa_config(
             reflection_minibatch_size=options.minibatch,
         ),
     )
+
+
+class BestCandidateLog:
+    """A gepa callback: shows each new best candidate while the search runs.
+
+    GEPA calls on_valset_evaluated after each validation run, with
+    is_best_program True when the candidate has the best validation score so
+    far (the seed always at iteration 0). For such a candidate, the log gets
+    one INFO record with the iteration, the candidate ID, the score and the
+    full text, and `best_path` is overwritten with the text. So a stopped run
+    keeps its best candidate so far. write_outputs() writes the final one.
+    Other events change nothing.
+    """
+
+    def __init__(self, best_path: Path):
+        self.best_path = best_path
+
+    def on_valset_evaluated(self, event: Mapping[str, Any]) -> None:
+        if not event["is_best_program"]:
+            return
+        text = next(iter(event["candidate"].values()))
+        self.best_path.write_text(text)
+        log.info(
+            "New best candidate %s at iteration %d: validation score %.3f on %d/%d tasks. Saved to %s.\n%s",
+            candidate_id(text),
+            event["iteration"],
+            event["average_score"],
+            event["num_examples_evaluated"],
+            event["total_valset_size"],
+            self.best_path,
+            text,
+        )
 
 
 def write_outputs(out_dir: Path, result: Any, best_file: str) -> Path:

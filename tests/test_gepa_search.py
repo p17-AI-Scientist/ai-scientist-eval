@@ -523,3 +523,35 @@ def test_cli_maps_resume(seed_file: Path, captured):
     [(_, opts)] = captured
     assert opts == make_options(configs=["a.yaml"], run_name="r1", resume=True)
 
+
+# ---------- BestCandidateLog ----------
+
+
+def _valset_event(text: str, best: bool) -> dict:
+    return {"iteration": 3, "candidate": {"current_candidate": text}, "average_score": 0.5,
+            "num_examples_evaluated": 7, "total_valset_size": 7, "is_best_program": best}
+
+
+def test_best_candidate_log_writes_and_logs_a_new_best(tmp_path, caplog):
+    best = tmp_path / "best_prompt.md.j2"
+    callback = search.BestCandidateLog(best)
+    with caplog.at_level("INFO", logger="gepa_search"):
+        callback.on_valset_evaluated(_valset_event("new text", best=True))
+    assert best.read_text() == "new text"
+    assert candidate_id("new text") in caplog.text and "new text" in caplog.text and "0.500" in caplog.text
+
+
+def test_best_candidate_log_ignores_a_candidate_that_is_not_best(tmp_path, caplog):
+    best = tmp_path / "best_prompt.md.j2"
+    best.write_text("old best")
+    with caplog.at_level("INFO", logger="gepa_search"):
+        search.BestCandidateLog(best).on_valset_evaluated(_valset_event("worse text", best=False))
+    assert best.read_text() == "old best"
+    assert caplog.text == ""
+
+
+def test_gepa_config_takes_the_callbacks(tmp_path):
+    pytest.importorskip("gepa")
+    callback = search.BestCandidateLog(tmp_path / "b")
+    config = search.make_gepa_config(make_options(), {"base_url": "u"}, "k", tmp_path, [callback])
+    assert config.callbacks == [callback]
