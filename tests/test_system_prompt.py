@@ -37,7 +37,7 @@ class SystemPromptTest(unittest.TestCase):
         self.assertEqual(self.system_message(system_prompt_path=str(path)), "Answer briefly.")
 
     def test_default_is_the_v0_file(self):
-        self.assertEqual(DEFAULT_SYSTEM_PROMPT_PATH, ROOT / "configs/prompts/bare_llm_prompt_v1.md")
+        self.assertEqual(DEFAULT_SYSTEM_PROMPT_PATH, ROOT / "configs/prompts/bare_llm_prompt_setup_a.md")
         self.assertEqual(self.system_message(), read_system_prompt(DEFAULT_SYSTEM_PROMPT_PATH))
         self.assertTrue(self.system_message().startswith("You answer exam questions."))
 
