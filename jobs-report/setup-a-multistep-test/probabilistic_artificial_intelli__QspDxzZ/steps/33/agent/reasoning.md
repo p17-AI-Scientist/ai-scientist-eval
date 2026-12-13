@@ -1,0 +1,1 @@
+We need to answer true/false about Thompson sampling: In BO, Thompson sampling draws a sample function from the posterior GP and selects its maximizer as next point. So statement: "next query point x_{t+1} is selected to maximize the function \tilde{f}, which is randomly drawn from GP(\mu_t, k_t)." That's true. So answer A. Provide JSON.

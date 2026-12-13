@@ -1,0 +1,1 @@
+We need to answer question C about Scapy tool used in the lab, brief explanation of mechanism. Provide rigorous reasoning. Write to /app/answers/C.md in markdown. Provide answer only.

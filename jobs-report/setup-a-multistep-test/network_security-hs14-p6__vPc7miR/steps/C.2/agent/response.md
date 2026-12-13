@@ -1,0 +1,5 @@
+
+
+When submitting a Certificate Signing Request (CSR) to a Certificate Authority (CA), the only cryptographic key material included in the request is your **public key**. 
+
+The corresponding **private key** is explicitly excluded and must remain strictly confidential on your local system. Instead of transmitting the private key, the CSR is digitally signed using that private key. This signature, computed over the CSR's contents (which include the public key and the requester's identity information), serves as a cryptographic proof of possession. It allows the CA to verify that the requester legitimately controls the private key corresponding to the submitted public key, without ever requiring the private key to be transmitted over the network. Therefore, a CSR exclusively contains the public key.

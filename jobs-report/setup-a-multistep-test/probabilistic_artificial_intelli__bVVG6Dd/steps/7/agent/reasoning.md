@@ -1,0 +1,3 @@
+We need to answer whether in Bayesian linear regression we use a single deterministic weight vector w when making a prediction y* for a test point x*. In Bayesian linear regression, we have a posterior distribution over weights, and predictions are made by integrating over the posterior, yielding a predictive distribution (mean involves expectation of w, but you could also use a point estimate like posterior mean, but the model is Bayesian, so you consider uncertainty). So the statement "we use a single deterministic weight vector w when making a prediction y* for a test point x*" is false. So answer B.
+
+Thus JSON: {"selected": "B"}

@@ -1,0 +1,1 @@
+We need to answer the multiple-choice question: "If for a function f: R^3 -> R all directional derivatives exist, then f is differentiable." This statement is false in general. Existence of all directional derivatives does not guarantee differentiability. So answer B (Falsch). So output JSON with selected "B".

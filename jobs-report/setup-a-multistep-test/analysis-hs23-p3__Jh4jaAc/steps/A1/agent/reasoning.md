@@ -1,0 +1,1 @@
+We need to answer question: Show f is C^∞. Provide reasoning: sine and cosine are infinitely differentiable on R, composition and product preserve smoothness, domain open, etc. Provide in Markdown.

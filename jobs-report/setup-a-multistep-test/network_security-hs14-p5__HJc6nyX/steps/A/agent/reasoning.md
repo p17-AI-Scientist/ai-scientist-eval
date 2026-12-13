@@ -1,0 +1,3 @@
+We need to output the content of A.md with answer in markdown. Provide explanation of how Eve can impersonate despite session ID generation: predictability because timestamp is used and username known. Eve can compute possible session IDs by guessing timestamp at login time within a window. She can generate same session ID and set cookie. Also could perform timing attack or capture request. Provide rigorous reasoning.
+
+Write answer.

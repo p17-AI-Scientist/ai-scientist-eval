@@ -1,0 +1,1 @@
+We need to write Jacobian matrix (gradient) of scalar function f: R^2 → R, so Jacobian is 1x2 row vector of partial derivatives. f(x,y)=e^{sin x + y^2}. Compute ∂f/∂x = e^{sin x + y^2} * cos x. ∂f/∂y = e^{sin x + y^2} * 2y. So Jacobian J_f(x,y) = [e^{sin x + y^2} cos x, 2y e^{sin x + y^2}]. Provide reasoning. Write markdown.

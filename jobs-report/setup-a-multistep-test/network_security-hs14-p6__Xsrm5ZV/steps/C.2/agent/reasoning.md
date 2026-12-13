@@ -1,0 +1,3 @@
+The question: key(s) part of CSR. In CSR you include public key associated with private key you generated. Also may include signature with private key to prove possession. So types: you generate a key pair (RSA/ECDSA). The CSR contains the public key, and is signed with the corresponding private key. So answer: the public key (subject public key info) and the signature algorithm using private key. Optionally you may include key usage etc. So explain both.
+
+Write answer in markdown.

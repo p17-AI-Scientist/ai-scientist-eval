@@ -1,0 +1,7 @@
+We need to determine correctness of statement: If f ≥0 continuous, and limit of integrals over expanding squares [-R,R]^2 exists (as R→∞), then limit over expanding disks B_R(0) also exists and equals that limit.
+
+Is this true? Typically for nonnegative integrable functions, the limit over any monotone increasing sequence of sets exhausting R^2, with bounded measure growth, should be same if they tend to whole space and integrals converge. Here both sequences are increasing and tend to whole R^2. If the limit over squares exists (finite) then integral over whole space exists, i.e., ∫_{R^2} f < ∞. Then by monotone convergence, limit over any increasing sequence covering R^2 equals same total integral (could be infinite). Since f≥0, existence of limit (finite) over squares implies integrability, thus limit over disks also is same finite value. So statement true.
+
+But need to consider possibility that limit over squares exists but not equal? For nonnegative, we have monotone increasing sets, limit over squares is sup of integrals over squares = total integral. For disks, also monotone, sup over disks = total integral. Since total integral finite, both converge to same value.
+
+Thus answer: A (Wahr).

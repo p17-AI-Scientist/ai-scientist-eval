@@ -1,0 +1,6 @@
+
+
+Post-disclosure risk is the time between **disclosure** and **patch installed**.
+
+**Reasoning:**
+The vulnerability lifecycle models the chronological progression of a security flaw from its inception to its complete mitigation. The lifecycle is traditionally divided into two primary risk periods. The first, pre-disclosure risk, spans from creation to disclosure. Once the vulnerability is reported or made public, the lifecycle transitions into post-disclosure risk. This phase begins at **disclosure**, when the existence and nature of the flaw are communicated to the vendor and the broader security community, enabling organizations to acknowledge the threat and initiate response procedures. Although a fix may be developed and released shortly after, the vulnerability remains exploitable until the remediation is actually deployed in the target environment. The risk period finally concludes when the mitigation is applied by the end-users or system administrators. Therefore, the post-disclosure risk window strictly spans from **disclosure** to **patch installed**.

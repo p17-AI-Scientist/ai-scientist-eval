@@ -1,0 +1,5 @@
+We need explain bypass of equals sign detection. Options: use alternative comparison operators like LIKE, <> with tautology, use comment to hide =, use URL encoding, use different encoding like char(61) etc., use double equals? In MySQL, "=" can be replaced by "LIKE", "IN", "||", "IS", "BETWEEN". Eg use `' OR '1' LIKE '1'`. Also use `or` with `1` which always true: `' OR 1--` doesn't need equality. Also use `=`, but could use `=` inside comment etc. Also use Unicode equivalence: `\x3D` etc. Use "OR 'a'='a'" but equals detection catches '=', so replace with `<>`? That wouldn't be true though. Use `OR 'a'!='b'`? Not tautology. Could use `OR 1=1` but need equality circumvent. Use `OR 1` since TRUE? In MySQL boolean expression treats non-zero integer as true, so `OR 1` works: `' OR 1` but need space? The parser expects expression after OR, `1` is constant true.
+
+Thus answer: use OR 1, use comment to hide =, use alternative operators like `LIKE`, use `OR 'a'='a'` but encode = as `%3D`, etc.
+
+Will write rigorous answer.

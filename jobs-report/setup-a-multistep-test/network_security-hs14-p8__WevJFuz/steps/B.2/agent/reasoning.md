@@ -1,0 +1,1 @@
+We need to output a Markdown file with answer. Provide attack vector such as ARP poisoning / DHCP spoofing / rogue DNS server via DHCP. Explain. Provide reasoning. Ensure format.

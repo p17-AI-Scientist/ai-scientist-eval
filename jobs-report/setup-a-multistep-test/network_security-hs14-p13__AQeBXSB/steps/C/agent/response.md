@@ -1,0 +1,10 @@
+
+
+### Strategy: End-to-End Traffic Correlation (Timing Analysis)
+
+**Rigorous Reasoning:**
+TOR's anonymity guarantees rely on the cryptographic separation of routing decisions and the inability of any single observer to correlate traffic entering and exiting a circuit. However, this security model breaks down if an adversary can simultaneously monitor both the entry (guard node) and exit (destination server) points of a connection. Eve can exploit this through the following strategy:
+
+1. **Exit-Traffic Fingerprinting:** By compromising `www.bob.example.com`, Eve controls the final hop of Alice's TOR circuit. Since Alice always uses TLS, the traffic between the exit relay and the server is encrypted in transit, but Eve's server terminates the TLS connection, giving her full visibility into the decrypted HTTP layer. She can record the exact pseudonym ("Anne") and capture precise network metadata: packet arrival timestamps, inter-arrival times, sequence patterns, and payload sizes for each request.
+2. **Entry-Traffic Monitoring:** To establish a link, Eve must observe the corresponding traffic entering the TOR network. She can do this by passively monitoring the internet traffic around Alice's IP address (or at the network border of her ISP) for outbound connections to known TOR Guard nodes.
+3. **Temporal & Volumetric Correlation:** TOR encrypts data into fixed-size cells and introduces random delays to obscure timing, but it cannot perfectly mask high-level burst patterns or long-term communication sessions. If Eve aligns the timestamped exit logs from her server with the entry logs from Alice's IP, she can look for statistically significant matches. A concurrent burst of encrypted traffic from Alice to a Guard node, followed shortly by the specific traffic pattern decrypted at her server, provides a deterministic link. The correlation of timing and flow volume across the network boundary proves that Alice's traffic traversed the same circuit to reach "Anne", effectively stripping the pseudonym layer and revealing Alice's real identity.

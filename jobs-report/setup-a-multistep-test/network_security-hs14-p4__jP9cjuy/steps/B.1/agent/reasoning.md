@@ -1,0 +1,1 @@
+We need to produce answer file B.1.md with calculation: total flows 10^7, probability malicious 10^{-6}. Expected malicious flows = 10^7 * 10^{-6} = 10. So answer: 10 malicious flows per day on average. Provide reasoning. Need markdown.

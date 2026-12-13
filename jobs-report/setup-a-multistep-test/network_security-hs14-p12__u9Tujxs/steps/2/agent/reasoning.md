@@ -1,0 +1,1 @@
+We need to answer question 2, focusing on ways a spammer can circumvent greylisting, with rigorous reasoning. Provide markdown. No extra text.

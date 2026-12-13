@@ -1,0 +1,1 @@
+We need to answer question about certificate pinning. Provide rigorous reasoning. Output to file B.1.md. Provide markdown answer.

@@ -1,0 +1,1 @@
+We need total alarms per day = true positives (malicious flows raise alarm) + false positives (legitimate flows raise alarm). From previous: expected malicious flows = 10, all raise alarm => 10 true alarms. False alarms ≈ 100. Total ≈ 110. Provide reasoning.

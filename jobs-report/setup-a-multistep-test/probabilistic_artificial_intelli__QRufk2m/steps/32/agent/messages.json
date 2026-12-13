@@ -1,0 +1,25 @@
+[
+  {
+    "role": "system",
+    "content": "You answer exam questions. You cannot run tools, execute code, or write files. Reply only with the exact content of the answer file that the instructions ask for, in the format they ask for (e.g. Markdown or JSON). Your reply is saved verbatim as that file."
+  },
+  {
+    "role": "user",
+    "content": [
+      {
+        "type": "text",
+        "text": "You are taking a written university \"Probabilistic Artificial Intelligence\" exam.\n\n# Topic: Bayesian optimization (4 points)\n\n## Problem context\n\nIn the following Bayesian optimization problem, we are interested in finding the maximum of a function $f$ drawn from a Gaussian process (GP) with zero mean and known kernel $k$. We observe $t$ noisy observations $S_t = \\{(\\boldsymbol{x}_i, y_i)\\}_{i=1}^t$ that satisfy $y_i = f(\\boldsymbol{x}_i) + \\varepsilon_i$ where $\\varepsilon_1, \\dots, \\varepsilon_t \\sim \\mathcal{N}(0, \\nu^2)$ is i.i.d. Gaussian noise with variance $\\nu^2$. By $\\mu_t(\\boldsymbol{x})$ and $\\sigma_t(\\boldsymbol{x})$, we denote the posterior mean and standard deviation of $f$ at $(\\boldsymbol{x})$, after observing $t$ points $(\\boldsymbol{x}_i, y_i)$. To select the next query point $\\boldsymbol{x}_{t+1}$, we use the acquisition function\n$$a_t(\\boldsymbol{x}) = (\\mu_t(\\boldsymbol{x}) - f_t^* - \\zeta)\\Phi\\left(\\frac{\\mu_t(\\boldsymbol{x}) - f_t^* - \\zeta}{\\sigma_t(\\boldsymbol{x})}\\right) + \\sigma_t(\\boldsymbol{x})\\phi\\left(\\frac{\\mu_t(\\boldsymbol{x}) - f_t^* - \\zeta}{\\sigma_t(\\boldsymbol{x})}\\right),$$\nwhere $\\zeta \\in \\mathbb{R}$ is a chosen hyperparameter and $f_t^*$ designates the maximum of the observed function values across the previously queried points, i.e., $f_t^* := \\max_{i=1, \\dots, t} y_i$. Here, $\\phi$ is the probability density function ($\\phi(z) = \\frac{1}{\\sqrt{2\\pi}}e^{-\\frac{z^2}{2}}$) and $\\Phi$ is the cumulative distribution function ($\\Phi(u) = \\int_{-\\infty}^u \\phi(z)dz$) of a standard normal variable. Figure 2 shows the contour plot for the acquisition function $a_t(\\boldsymbol{x})$.\n\n## Question 32 (4 points)\n\nHow does the search behavior of the optimization algorithm change for larger values of $\\zeta$?\n\nFigures: `/app/images/step-32-1.png`\n\n### Options\n\nA) $\\zeta$ does not have any effect on the search behavior of the algorithm.\nB) The algorithm will become less explorative and more exploitative for larger values of $\\zeta$.\nC) The algorithm will become more explorative and tend to focus on points in regions with larger uncertainty for larger values of $\\zeta$.\nD) The algorithm will become less explorative and less exploitative for larger values of $\\zeta$.\n\n## How to submit\n\nSelect the correct option or options, as the problem states. The answer gets points only if it is exactly the set of correct options.\n\nWrite your answer to `/app/answers/32.json` as a JSON object that lists the labels of the options you select, in this shape:\n\n```json\n{\"selected\": [\"<label>\"]}\n```\n\nOnly this file is graded.\n"
+      },
+      {
+        "type": "image_url",
+        "image_url": {
+          "url": "/app/images/step-32-1.png"
+        }
+      }
+    ]
+  },
+  {
+    "role": "assistant",
+    "content": "\n\nThe acquisition function provided is a variant of Expected Improvement (EI), specifically looking for the expected improvement over a target value of $f_t^* + \\zeta$. The formula is:\n$$a_t(\\boldsymbol{x}) = E[\\max(0, f(\\boldsymbol{x}) - (f_t^* + \\zeta))]$$\n(assuming the standard definition, which matches the given formula).\n\nHere, $\\zeta$ acts as an offset to the current best observed value $f_t^*$.\n- If $\\zeta$ is small (e.g., 0), the algorithm seeks points that are likely to be better than the current best. This involves a balance of exploitation (points with high mean $\\mu_t$) and exploration (points with high uncertainty $\\sigma_t$).\n- If $\\zeta$ is **large**, the target value $f_t^* + \\zeta$ is significantly higher than the current best. It is very unlikely for a point with a mean close to the current best (exploitation region) to exceed this high target, especially if its uncertainty is low. The expected improvement would be near zero.\n- However, points with **large uncertainty** (high $\\sigma_t$) have a wider posterior distribution. Even if their mean $\\mu_t$ is far below the high target $f_t^* + \\zeta$, the \"long tail\" of the distribution implies a non-negligible probability that the true function value $f(\\boldsymbol{x})$ could be high enough to exceed the target.\n- Therefore, as $\\zeta$ increases, the acquisition function values for points with small uncertainty drop off rapidly, while points with large uncertainty retain higher values relative to others. The algorithm will shift its focus to regions with larger uncertainty to find the rare high values that might beat the high bar.\n\nThis corresponds to **more explorative** behavior.\n\nThe correct option is C.\n\n```json\n{\"selected\": [\"C\"]}\n```"
+  }
+]

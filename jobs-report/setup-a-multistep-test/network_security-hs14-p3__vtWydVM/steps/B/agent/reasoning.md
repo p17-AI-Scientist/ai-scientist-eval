@@ -1,0 +1,1 @@
+We need to answer with markdown file containing list of two strategies, with rigorous reasoning. Provide naming and reasoning. No extra things. Provide answer content only.

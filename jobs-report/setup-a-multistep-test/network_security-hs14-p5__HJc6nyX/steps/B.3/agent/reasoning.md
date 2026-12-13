@@ -1,0 +1,1 @@
+We need to explain bypass: use different case, comments, URL encoding, using alternative operators, using "or" without spaces, using comment syntax to hide spaces, using '||' or 'or/**/'. Also use different encoding like %27 or Unicode, or using newline, or using other logic like 'OR/**/'. Provide reasoning.

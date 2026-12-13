@@ -1,0 +1,1 @@
+We need to provide gradient vector (partial derivatives) and Hessian matrix (second partial derivatives). Provide formulas and reasoning. Provide in markdown. Ensure rigorous reasoning. Let's craft answer.

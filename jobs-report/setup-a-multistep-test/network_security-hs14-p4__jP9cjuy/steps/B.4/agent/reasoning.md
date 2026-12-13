@@ -1,0 +1,1 @@
+We need probability of an alarm being false = false positives / total alarms. Using expectations as approximation. Expect false alarms ~100, total alarms ~110, so probability ≈100/110 = 10/11 ≈ 0.9091 (90.9%). Provide reasoning.

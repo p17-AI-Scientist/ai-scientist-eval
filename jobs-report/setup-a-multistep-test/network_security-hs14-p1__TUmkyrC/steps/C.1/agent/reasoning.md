@@ -1,0 +1,1 @@
+We need to produce answer with Markdown, rigorous reasoning. Provide example action to avoid risk for flower shop. Avoid risk = risk avoidance (eliminate risk). Example: install a locked safe, close shop at night, not keep cash on premises, or move to online orders. Provide reasoning: prevents theft. Provide answer as markdown. Ensure just answer file.

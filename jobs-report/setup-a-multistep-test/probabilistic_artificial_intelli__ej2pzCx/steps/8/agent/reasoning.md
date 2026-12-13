@@ -1,0 +1,3 @@
+We need to determine if statement is true or false. Model: y = w x + ε, where ε ~ Gaussian with mean μ > 0 (so noise has positive mean) and standard deviation σ = 1. So likelihood p(y|x,w) = N(y; w x + μ, 1) (since epsilon mean μ). For y < 0, does likelihood become zero for all w > 0? Gaussian density is never zero; it's positive everywhere on real line. However if mean μ>0 and w>0 and x maybe positive? But even if mean large positive, the Gaussian still has non-zero density for any y. So conditional likelihood not zero. Hence statement false. So answer B.
+
+Return JSON.

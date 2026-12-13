@@ -1,0 +1,3 @@
+We need answer to True/False: "There exists an MDP with a finite number of states and actions, and discount factor gamma in [0,1), for which value iteration does not converge." Value iteration converges for any finite MDP with discount factor <1 (or <=1 with some conditions). Standard theorem: Bellman operator is a contraction mapping with factor gamma <1, thus iterates converge to unique fixed point. So statement "there exists ... for which does not converge" is false. So answer B) False.
+
+Thus produce JSON with selected "B".

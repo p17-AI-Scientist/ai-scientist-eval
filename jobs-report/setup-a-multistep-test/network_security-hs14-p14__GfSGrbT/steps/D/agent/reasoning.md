@@ -1,0 +1,1 @@
+We need to answer D. Provide description of racoon and setkey use cases in IPSec. Provide rigorous reasoning. Output markdown.

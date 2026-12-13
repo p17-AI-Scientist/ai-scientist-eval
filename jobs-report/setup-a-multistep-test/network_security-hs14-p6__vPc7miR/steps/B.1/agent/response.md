@@ -1,0 +1,9 @@
+
+
+Certificate pinning is a TLS hardening mechanism that restricts a client’s trust to a specific, pre-configured set of cryptographic identities rather than relying on the entire public Certificate Authority (CA) hierarchy. The core idea is to bind the application directly to known-good cryptographic material, bypassing the decentralized trust model of the PKI.
+
+**Operational Mechanism:**
+The client is provisioned with one or more "pins" before runtime—typically the server’s public key, the server’s full X.509 certificate, or the issuing CA’s public key. These pins are stored as cryptographic hashes (e.g., SHA-256). During the TLS handshake, the server presents its certificate chain. The client independently hashes the presented certificate or public key and compares it against the stored pins. If a match is found, the handshake proceeds; otherwise, the connection is rejected.
+
+**Security Reasoning:**
+The standard PKI trust model accepts any certificate that is cryptographically valid and signed by any globally trusted root CA. This creates a broad attack surface: compromise of a single CA, administrative misissuance, or legally coerced certificate fabrication can enable unauthorized Man-in-the-Middle (MitM) attacks. Certificate pinning mitigates these threats by shifting the trust model from an indirect, hierarchical validation to a direct, explicit trust relationship. Even if an attacker obtains a mathematically valid certificate for the target domain from a compromised or rogue CA, the client will reject it because the cryptographic material will not match the pre-stored pin. This ensures that session confidentiality and integrity are preserved as long as the pinned keys remain uncompromised, effectively neutralizing PKI-wide trust dilution and eliminating the efficacy of fraudulent CA-issued certificates.

@@ -1,0 +1,3 @@
+We need compute gradient wrt sigma of expectation over x ~ N(0, σ^2) of ReLU(w x). Use reparam trick: x = σ ε, with ε ~ N(0,1). Then expectation = E_{ε}[ReLU(w σ ε)] = E[ max(0, w σ ε) ] = wσ E[ ε 1_{(0, ∞)}(ε) ] since w>0, σ>0: ReLU(wσ ε) = wσ ε 1_{ε>0}. So expectation = wσ * μ_0, where μ_0 = E[ ε 1_{(0,∞)}(ε) ].
+
+Now compute gradient wrt σ: d/dσ [ w σ μ_0 ] = w μ_0 (since μ_0 constant w.r.t σ). So result = w μ_0. Which option matches? Option E: w μ_0. So answer JSON: {"selected": ["E"]}.

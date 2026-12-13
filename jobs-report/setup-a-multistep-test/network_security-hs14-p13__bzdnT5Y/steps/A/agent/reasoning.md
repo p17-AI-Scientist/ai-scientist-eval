@@ -1,0 +1,1 @@
+We need to output the answer content as a markdown file. Provide definitions of weak vs strong authentication, with examples, rigorous reasoning. Provide maybe bullet points. Must be just the content of file A.md. So produce markdown.

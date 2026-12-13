@@ -1,0 +1,1 @@
+We need to answer B.3: advantage and disadvantage of service level DoS attacks (application layer). Provide reasoning. Write markdown. Ensure rigorous exam style. Provide clear answer.

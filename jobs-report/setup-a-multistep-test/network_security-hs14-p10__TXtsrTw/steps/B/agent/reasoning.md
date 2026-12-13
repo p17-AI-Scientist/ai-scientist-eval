@@ -1,0 +1,1 @@
+We need to produce B.md answer. Should discuss monetization: e.g., affiliate links, ad redirects, credential theft, ransomware, selling data, click fraud. Provide reasoning. Provide markdown.
