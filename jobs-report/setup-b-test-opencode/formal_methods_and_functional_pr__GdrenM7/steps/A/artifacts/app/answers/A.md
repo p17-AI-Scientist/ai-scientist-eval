@@ -1,0 +1,1 @@
+The rule $\text{WhF}_{NS}$ is applied **2 times** in the derivation tree.

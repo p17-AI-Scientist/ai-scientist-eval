@@ -1,0 +1,70 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "ses_d91ad8266ffe6ch7hzWfN9ntDS",
+  "agent": {
+    "name": "opencode-v2",
+    "version": "2.4.5",
+    "model_name": "swissai/RCP-AIaaS/openai/gpt-oss-120b"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "source": "user",
+      "message": "Work alone: don't search the web or look for solutions anywhere.\n\n# Question B: Attacks on DNS\n\n## Question B.1 (2 points)\n\nFor the convenience of their laptop users, an enterprise allows recursive queries towards their resolver not only from inside the company, but also from the Internet. Give two reasons why this is a security problem for this enterprise and explain.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-13T07:35:17.841000+00:00",
+      "source": "agent",
+      "model_name": "swissai/RCP-AIaaS/openai/gpt-oss-120b",
+      "message": "Will write explanations with two reasons: (1) Open resolver enables DNS amplification DDoS attacks (reflection), (2) Allows external adversaries to enumerate internal hostnames via zone walking, bypass bailiwick, or perform cache poisoning, also can be used for data exfiltration via DNS tunneling, etc. Provide detailed reasoning.\n\n",
+      "reasoning_content": "We need to write answer B.1 with two reasons why allowing recursive queries from internet is security problem. Provide rigorous reasoning. Need to write file /app/answers/B.1.md with markdown content.\n\nLet's create file.\n\n",
+      "tool_calls": [
+        {
+          "tool_call_id": "chatcmpl-tool-b9022a9a955c3eae",
+          "function_name": "write",
+          "arguments": {
+            "path": "/app/answers/B.1.md",
+            "content": "# Question B.1 \u2013 Security Problems of an Open Recursive Resolver\n\nWhen an enterprise configures its recursive DNS resolver so that **any host on the Internet** may send recursive queries, the resolver becomes an *open resolver*.  This design choice introduces several serious security consequences.  Two of the most important are described below.\n\n---\n\n## 1. Amplification and Reflection\u202f\u2013\u202fFacilitating Large\u2011scale DDoS Attacks\n\n### Mechanism\n* A recursive resolver answers a query by contacting authoritative servers on behalf of the client, then returns the answer (or an error) to the client.\n* The response size is typically **larger** than the request size because it contains the full answer section, additional resource records, and DNSSEC signatures (if DNSSEC is enabled).\n* An attacker can craft a DNS query with a **spoofed source IP address** that belongs to a victim.  The open resolver receives the query, performs the recursion, and sends the **much larger DNS response to the victim\u2019s address**.\n\n### Why it is a problem for the enterprise\n1. **Bandwidth amplification** \u2013 The ratio between response and request can be 10\u202f:\u202f1 or more.  By sending a relatively small amount of traffic to its own resolver, an attacker can cause the resolver to flood the victim with many megabytes of traffic per second.  The enterprise\u2019s network and the resolver\u2019s upstream link become a weapon used against external targets.\n2. **Attribution and legal liability** \u2013 The traffic appears to originate from the enterprise\u2019s IP range.  If the attack is large enough to cause damage, the enterprise may be blamed for participating in a DDoS campaign, leading to reputation loss and possible legal consequences.\n3. **Resource exhaustion for the enterprise** \u2013 Even if the victim is off\u2011network, the resolver still has to perform the recursive look\u2011ups, consuming CPU, memory, and outbound bandwidth.  A sustained attack can degrade legitimate DNS service for the enterprise\u2019s own users, causing denial\u2011of\u2011service to internal clients.\n\n### Formal reasoning\nLet **Q** be a DNS query of size *s_q* \u2248 60\u202fB and **R** the corresponding recursive response of size *s_r* \u2248 600\u202fB (typical when DNSSEC signatures are included).  The amplification factor *A = s_r / s_q \u2248 10*.  If an attacker sends *n* spoofed queries per second, the victim receives *n\u00b7s_r* bytes per second, while the attacker only needs to transmit *n\u00b7s_q* bytes.  The enterprise\u2019s resolver therefore becomes a **high\u2011throughput reflector** with minimal effort from the attacker.\n\n---\n\n## 2. Information Leakage and Abuse of the Resolver for Reconnaissance / Data Exfiltration\n\n### Mechanism\n* Recursive resolvers are trusted by internal clients to resolve **any** domain.  When they are reachable from the Internet, an external adversary can issue **any\u2011type** queries (e.g., ANY, TXT, or DNS\u2011based \u201ctunnel\u201d queries) and observe the resolver\u2019s behaviour.\n* The attacker can perform **zone\u2011walking** of internal zones that are not meant to be publicly visible.  Because the resolver will follow the delegation chain, it can return records from private namespaces (e.g., *.corp.example.com*) that are only intended for internal use.\n* The attacker can also use the resolver as a **covert channel**: by encoding data in the sub\u2011domain of a query (e.g., `abcd1234.payload.attacker.com`) the resolver will issue an external lookup, effectively sending the embedded data to an attacker\u2011controlled authoritative server.  The response can be used to confirm receipt, completing a DNS\u2011tunnelling exfiltration loop.\n\n### Why it is a problem for the enterprise\n1. **Exposure of internal network topology** \u2013 Successful recursive queries for internal names reveal hostnames, service types, and sometimes even IP addresses.  This information aids further attacks such as targeted phishing, credential\u2011stuffing, or lateral movement once the attacker gains a foothold.\n2. **Facilitation of DNS\u2011tunnelling** \u2013 Data can be smuggled out of the corporate network without using traditional outbound ports, bypassing firewalls that only inspect HTTP/HTTPS traffic.  Because the resolver forwards the query to the Internet, the attacker\u2019s authoritative server receives the encoded payload.\n3. **Cache\u2011poisoning vectors** \u2013 An external adversary can flood the open resolver with crafted responses (e.g., via malicious authoritative servers) in an attempt to insert false records into the resolver\u2019s cache.  Since the resolver is used by internal clients, a successful poisoning event would cause the whole enterprise to trust malicious data (e.g., redirecting users to phishing sites).\n\n### Formal reasoning\nLet *D* be the set of internal domain names.  Normally, only trusted internal clients have the ability to issue recursive look\u2011ups for *D*.  By exposing the resolver, the adversary gains **unrestricted access** to a function `resolve(name) \u2192 record` for any *name \u2208 D*.  The mapping function becomes effectively public, violating the confidentiality of the internal namespace.  Moreover, the resolver\u2019s cache becomes a shared mutable resource; an attacker can inject a record *r* for a name *n* with a Time\u2011to\u2011Live (TTL) value, causing all subsequent internal queries for *n* to receive *r* (poisoned value), which is a classic **cache\u2011poisoning** attack.\n\n---\n\n## Summary\nAllowing recursive queries from the public Internet turns the corporate DNS resolver into an **open recursive service**.  This configuration:\n1. Enables the resolver to be abused as a high\u2011amplification reflector for DDoS attacks, draining enterprise bandwidth and exposing the organization to liability.\n2. Leaks internal DNS information, permits covert data exfiltration via DNS tunnelling, and creates a fertile ground for cache\u2011poisoning attacks, thereby undermining the confidentiality and integrity of the enterprise\u2019s network.\n\nBoth issues are severe enough that best practice (e.g., RFC\u202f1918, RFC\u202f7706) mandates that resolvers be **restricted to trusted clients** or be placed behind authentication mechanisms such as DNS over TLS with client certificates.\n"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "chatcmpl-tool-b9022a9a955c3eae",
+            "content": "Created file successfully: answers/B.1.md"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 4749,
+        "completion_tokens": 93,
+        "cached_tokens": 4480,
+        "extra": {
+          "reasoning_tokens": 1406
+        }
+      },
+      "llm_call_count": 1
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-13T07:35:28+00:00",
+      "source": "agent",
+      "model_name": "swissai/RCP-AIaaS/openai/gpt-oss-120b",
+      "message": "The answer has been written to **/app/answers/B.1.md**. It contains two rigorously argued reasons why exposing an enterprise\u2019s recursive resolver to the Internet is a security problem.",
+      "metrics": {
+        "prompt_tokens": 6263,
+        "completion_tokens": 43,
+        "cached_tokens": 4736
+      },
+      "llm_call_count": 1
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 11012,
+    "total_completion_tokens": 136,
+    "total_cached_tokens": 9216,
+    "total_steps": 3
+  }
+}

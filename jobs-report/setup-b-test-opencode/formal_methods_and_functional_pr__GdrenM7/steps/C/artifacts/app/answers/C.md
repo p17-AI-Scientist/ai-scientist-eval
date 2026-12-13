@@ -1,0 +1,1 @@
+The rule $\text{Seq}_{NS}$ is applied **1 time** in the derivation tree.

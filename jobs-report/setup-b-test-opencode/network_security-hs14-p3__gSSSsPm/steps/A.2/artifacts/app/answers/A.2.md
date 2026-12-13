@@ -1,0 +1,5 @@
+### Advantage
+One advantage of this arrangement is the **multiple layers of encryption**. The content of the Skype call is encrypted three times: by the WiFi encryption (WPA), the VPN encryption (tunnel-mode IPsec), and the Skype encryption. This provides a high level of security and ensures that the data is protected from eavesdropping and interception.
+
+### Disadvantage
+One disadvantage of this arrangement is the **potential for increased latency and reduced performance**. Each layer of encryption adds computational overhead, which can slow down the data transfer process. This can be particularly noticeable in situations where the network connection is already slow or unstable. Additionally, the use of a VPN can introduce additional latency as the data is routed through the VPN server before reaching its final destination.
