@@ -1,0 +1,1 @@
+The performance in MIPS of the processor implementing ISA $A$ is 5000.

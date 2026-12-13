@@ -4,7 +4,7 @@ The GEPA search reads only the Harbor YAML files in optimization/configs/. A tex
 tunes transfers to the eval only if the optimizer runs the same agent, dataset and judge
 as the eval. Each failure message names the optimizer file and the field to update.
 
-    optimization/configs/gepa_prompt_*.yaml  <->  configs/C_train.yaml (Setup C, no skills)
+    optimization/configs/gepa_prompt_*.yaml  <->  configs/C_train_opencode.yaml (Setup C, no skills)
     optimization/configs/gepa_skill_*.yaml   <->  configs/D_train.yaml (Setup D, with skills;
                                                   prompt: the base Setup C template)
 
@@ -23,8 +23,9 @@ OPT_DIR = ROOT / "optimization" / "configs"
 
 # optimizer file -> (eval file, substring of the eval agent model_name)
 CASES = {
-    "gepa_prompt_qwen.yaml": ("configs/C_train.yaml", "Qwen3.6"),
-    "gepa_prompt_gpt_oss.yaml": ("configs/C_train.yaml", "gpt-oss-120b"),
+    "gepa_prompt_qwen.yaml": ("configs/C_train_opencode.yaml", "Qwen3.6"),
+    "gepa_prompt_gpt_oss.yaml": ("configs/C_train_opencode.yaml", "gpt-oss-120b"),
+    "gepa_prompt_mistral.yaml": ("configs/C_train_opencode.yaml", "Mistral-Small-3.2"),
     "gepa_skill_qwen.yaml": ("configs/D_train.yaml", "Qwen3.6"),
     "gepa_skill_gpt_oss.yaml": ("configs/D_train.yaml", "gpt-oss-120b"),
 }
