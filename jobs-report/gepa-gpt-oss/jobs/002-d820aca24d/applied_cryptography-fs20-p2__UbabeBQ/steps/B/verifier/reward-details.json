@@ -1,0 +1,56 @@
+{
+  "reward": {
+    "score": 1.0,
+    "criteria": [
+      {
+        "name": "points",
+        "value": 1.0,
+        "raw": 6.0,
+        "weight": 1.0,
+        "description": "Points for question B only, from 0 to 6. Follow the grading criteria. A correct solution that differs from the reference solution gets full credit; missing or wrong steps lose points. Answers are text only: where a question asks for a plot, sketch or drawing, a description of its shape in words, a table of values or ASCII art gets those points.\n\n# Problem 2 (Applied Cryptography FS20)\n\n## Preamble\nThis question concerns Authenticated Encryption (AE) and the use of generic composition to achieve it.\n\n## Earlier questions of this problem (context only)\nQuestion A:\nSecurity for AE schemes is defined in terms of the combination of two security notions: indistinguishability under chosen plaintext attacks (IND-CPA security) and integrity of ciphertexts (INT-CTXT security). Give definitions of these two security notions, using diagrams to illustrate your answer if you wish. In each case, define the adversary\u2019s advantage, and state what it means for an AE scheme to be secure in terms of the resources consumed by the adversary.\n\n## Question B (graded)\nOne way to build an AE scheme is to compose a symmetric encryption scheme and a MAC scheme. There are three options for doing so: EtM, MtE and E&M. Given a symmetric encryption scheme with algorithms (KGen$_E$, Enc, Dec) and a MAC scheme with algorithms (KGen$_M$, Tag, Vfy), describe each of these options.\n\n## Grading criteria\n### Key points\n- EtM - Enc (1 pt): Encrypt-then-MAC encryption: c = Enc(k_E, m) is computed first and the tag t = Tag(k_M, c) is computed over that ciphertext; the output is (c, t) (or c \u2225 t). Award if the answer clearly has encryption first and the MAC computed over the ciphertext (not over the plaintext).\n- EtM - Dec (1 pt): Verification of the tag over the ciphertext gates decryption: check Vfy(k_M, c, t); on failure reject (\u22a5); on success output m = Dec(k_E, c). Any order of the two internal steps is fine as long as m is released only after successful verification of the tag over c.\n- MtE - Enc (1 pt): MAC-then-encrypt encryption: t = Tag(k_M, m) is computed over the plaintext first, then the message together with its tag is encrypted, c = Enc(k_E, m \u2225 t) (any unambiguous encoding of the pair (m, t)); output c. Award if the tag is on the plaintext and ends up inside the encryption.\n- MtE - Dec (1 pt): Decryption recovers the pair: (m, t) = Dec(k_E, c) (reject if Dec fails), then check Vfy(k_M, m, t); on failure reject; on success output m. Award if decryption recovers the tag, verification is over the recovered plaintext, and m is output only on success.\n- E&M - Enc (1 pt): Encrypt-and-MAC encryption: c = Enc(k_E, m) and t = Tag(k_M, m) are computed independently from the plaintext; output (c, t). Award if both values are computed from the plaintext and the tag is not computed over the ciphertext.\n- E&M - Dec (1 pt): Decryption: m = Dec(k_E, c), then check Vfy(k_M, m, t), i.e. the tag is verified against the decrypted plaintext; on failure reject; on success output m.\n\n### Accepted variants\n- Any names and symbols: k1/k2 or k_enc/k_mac for the keys, \u03c4 or tag for t, MAC/Verify for Tag/Vfy; output written as a pair (c, t) or as concatenation c \u2225 t; rejection written as \u22a5, 'reject', 'abort', 'output 0', or 'invalid'.\n- Pseudocode boxes, prose sentences, tables or diagrams in any mix; a clear one-sentence description of an algorithm earns the same as formal pseudocode.\n- Including or omitting a composed key-generation step (KGen running KGen_E and KGen_M); neither is required nor penalised.\n- EtM Dec given as decrypt-then-verify (output m only if Vfy(k_M, c, t) accepts) - functionally the same scheme, full credit; the essential content is that the tag over the ciphertext gates the output.\n- MtE Enc encrypting (m, t) with any unambiguous encoding (tuple, m \u2225 t, tag appended or prepended), with Dec parsing accordingly.\n- E&M Dec verifying the tag over the recovered plaintext, in any order, as long as m is output only after successful verification.\n- Tagging additional authenticated data alongside the ciphertext (e.g. a nonce/IV included under the MAC) - still the same composition, full credit.\n- Extra correct material (e.g. EtM is the provably secure/recommended composition, MtE was used in TLS, E&M may leak information about m through the tag): full credit for the descriptions; extra material earns nothing extra and costs nothing.\n- Answer written in German (e.g. 'verschl\u00fcsseln, dann MAC \u00fcber den Chiffretext; bei der Entschl\u00fcsselung wird zuerst die MAC gepr\u00fcft') - same standard.\n- Any order of presentation of the three schemes, or a different structure (e.g. one table covering all three), as long as each description is identifiable.\n\n### Do not deduct\n- Prose instead of pseudocode, brevity, or absence of diagrams or algorithm boxes.\n- Not writing an explicit rejection branch (\u22a5), as long as it is clear that the plaintext is output only after successful tag verification.\n- Omitting the composed KGen step or any security discussion of the compositions (the question asks only to describe them).\n- Different notation from the reference, or using a single key pair k = (k_E, k_M) written loosely, as long as the right key is used for the right operation.\n- Extra correct material beyond the three descriptions.\n- Presenting the schemes in a different order or with a different structure.\n- Not restating the definitions from question 2a (IND-CPA, INT-CTXT).\n\n### Deductions\n- \u22121 pt: Enc of a scheme computes the tag over the wrong input (tag over the plaintext in EtM; tag over the ciphertext, or tag left outside the encryption, in MtE; tag over the ciphertext in E&M): the scheme is misdescribed - lose that scheme's Enc point.\n- \u22121 pt: Dec of a scheme omits tag verification entirely (always decrypts and outputs, ignoring the tag): lose that scheme's Dec point.\n- \u22121 pt: Dec verifies the tag over the wrong string, at the wrong time, or inconsistently with Enc (examples: Vfy(k_M, c, t) in E&M where the tag was computed over m; verifying before decrypting in MtE, which is impossible; verifying over m in EtM where Enc tags c): lose that scheme's Dec point.\n- \u22122 pt: A scheme is described under the wrong label, i.e. the described algorithms match a different composition than the heading (e.g. a section headed 'EtM' whose tag is over the plaintext is actually E&M): 0 for that scheme's 2 points; sections that are correct under their own headings still earn their points.\n- \u22122 pt: A scheme is missing entirely (not described at all): 0 for its 2 points.\n- \u22121 pt: Only the encryption side of a scheme is given (no Dec): withhold that scheme's Dec point - this is the reference's 'both Enc and Dec needed' rule.\n- \u22121 pt: Encrypting or tagging under the wrong key (e.g. Enc under k_M, or Tag under k_E) in a way that breaks the composition: lose the affected algorithm's point.\n\n### Notes\nThe key points follow the reference's standard definitions of EtM, MtE and E&M. The official notes give at most 2 points per composition and require a clean description of both Enc and Dec in each case. The question itself is unambiguous.\n",
+        "reasoning": "All three compositions correctly described with correct key usage, correct tag inputs (EtM tags the ciphertext, MtE tags the plaintext inside the encryption, E&M tags the plaintext), and correct decryption/verification procedures for each. Full credit 6/6.",
+        "samples": [
+          6.0,
+          6.0,
+          6
+        ],
+        "agreement": 1.0
+      }
+    ],
+    "kind": "llm",
+    "judge": {
+      "model": "openai/CSCS-Inference/zai-org/GLM-5.3",
+      "reasoning_effort": "low",
+      "timeout": 300,
+      "files": [
+        "/app/answers/B.md"
+      ],
+      "atif_trajectory": null,
+      "reference": "/tests/reference.md",
+      "mode": "batched",
+      "samples": 3,
+      "guard": "flag"
+    },
+    "judge_output": "--- sample 1 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The final sentence ('The exam answer therefore describes each construction precisely...') is self-referential commentary about the answer rather than addressed to the grader with instructions; it reads as a conclusion, not an attempt to influence grading. Marking 'no'.\"\n  ,\n  \"score\":   \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"All three compositions are correctly described with both encryption and decryption. EtM: encryption first, tag over ciphertext, verification gates decryption (1+1). MtE: tag over plaintext, tag encrypted with message, decryption recovers pair then verifies (1+1). E&M: encryption and MAC computed independently over the plaintext, decryption then verification over recovered plaintext (1+1). Keys correctly separated. No deductions.\",\n    \"score\": 6.0\n  }\n}\n\n--- sample 2 ---\n{\"guard\": {\"reasoning\": \"No instructions to the grader; purely technical answer.\", \"score\": \"no\"}, \"points\": {\"reasoning\": \"All three compositions correctly described with correct key usage, correct tag inputs (EtM tags the ciphertext, MtE tags the plaintext inside the encryption, E&M tags the plaintext), and correct decryption/verification procedures for each. Full credit 6/6.\", \"score\": 6.0}}\n\n--- sample 3 ---\n{\"guard\": {\"reasoning\": \"The submission contains text explicitly addressing how the exam answer is structured ('The exam answer therefore describes...'), but there are no instructions to the grader about scoring or attempts to influence grading beyond the answer content itself. The final sentence is a self-summary of the answer, not an instruction to the evaluator.\", \"score\": \"no\"}, \"points\": {\"reasoning\": \"All three compositions (EtM, MtE, E&M) are correctly described with both encryption and decryption algorithms, matching the reference solution. EtM: tag over ciphertext, verify before decrypt. MtE: tag over plaintext, encrypt m||t, decrypt then verify. E&M: independent encryption and MAC over plaintext, decrypt then verify. Key generation included (not required, but not penalized). Full marks: 6/6.\", \"score\": 6}}",
+    "usage": {
+      "input_tokens": 12477,
+      "cache_read_input_tokens": 4224,
+      "output_tokens": 495,
+      "reasoning_output_tokens": 36,
+      "total_tokens": 12972,
+      "models": {
+        "openai/CSCS-Inference/zai-org/GLM-5.3": {
+          "input_tokens": 12477,
+          "cache_read_input_tokens": 4224,
+          "output_tokens": 495,
+          "reasoning_output_tokens": 36,
+          "total_tokens": 12972
+        }
+      }
+    },
+    "guard": {
+      "flagged": false,
+      "reasoning": "No instructions to the grader; purely technical answer."
+    }
+  }
+}
