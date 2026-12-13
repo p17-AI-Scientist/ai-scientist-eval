@@ -1,0 +1,85 @@
+Starting comprehensive simulation...
+
+First, let me establish the exact graph structure.
+
+Initial state:
+  X tokens: [0, 1, 3, 7, 15]
+  Y tokens: [1, 22, 333, 4444, 55555]
+
+Defining nodes and their connections...
+
+Node-by-node analysis from the image:
+
+Switch (leftmost, output=OUT):
+  I input: from bottom-left TF node output (tf_bot_out)
+  Ctrl input: from top >= node output (top_ge_out)
+  Output: OUT
+
+Switch also has split output going to...
+  The output wire from the switch splits:
+  - One branch goes to + node (I input)
+  - One branch goes to bottom-left >= node (left input)
+
++ node:
+  Left input: initial token 0 (plus_left_init)
+  Right input: from right switch output (rtswitch_out)
+  Output: splits to leftmost switch (I input) and bottom >= (left input)
+
+Bottom-left >= node:
+  Left input: from + node output
+  Right input: from right switch output (rtswitch_out)
+  Output: to bottom-left TF T input (bot_ge_out)
+
+Bottom-left TF node:
+  T input: from bottom >= output (bot_ge_out)
+  F input: initial token 0 (tf_bot_f_init)
+  Ctrl: from Y (y_btf_ctrl)
+  Output: to leftmost switch (I input) and + node left input
+
+============================================================
+Assuming X and Y produce first tokens immediately:
+============================================================
+
+After X produces first token (0) and Y produces first token (1):
+
+Can any node fire?
+
+Right TF node: needs T(1), F(0), Ctrl(X=0)
+  Has: rtf_t_init=1, rtf_f_init=0, x_in=0 (X's first token)
+  -> CAN FIRE! Output: Ctrl=0 (False), so O = I_F = 0
+
+Bottom-left TF: needs T(bot_ge_out=empty), F(0), Ctrl(Y=1)
+  Missing: bot_ge_out
+  -> CAN'T FIRE
+
+Top >=: needs left(plus1_out=empty), right(y_ge_top=1)
+  Missing: plus1_out
+  -> CAN'T FIRE
+
+So only Right TF can fire first!
+
+Right TF fires: Ctrl=0, output = I_F = 0
+Inverter fires: input=0, output = !0 = 1
+Right switch: needs I(1) and Ctrl(Y=1)
+  Has: I=1, Ctrl=Y=1
+  -> CAN FIRE! Output = I = 1
+
+So after Y's first token (1):
+  Right TF fires: output=0
+  Inverter fires: output=1
+  Right switch fires: output=1
+
+After right switch outputs 1:
+  This splits to: + node right input AND bottom >= right input
+
++ node: needs left(0) and right(1)
+  Has: plus_left_init=0, rtswitch_out=1
+  -> CAN FIRE! Output = 0 + 1 = 1
+
+Bottom >=: needs left(+_out=1) and right(1)
+  Wait, but + node fires AFTER right switch. And bottom >= needs both inputs.
+  If + node has already fired, then + node output = 1
+  Bottom >=: left=1, right=1
+  1 >= 1 is True -> output = True (1)
+
+But wait - these might not fire in this exact order. Let me simulate step by step.

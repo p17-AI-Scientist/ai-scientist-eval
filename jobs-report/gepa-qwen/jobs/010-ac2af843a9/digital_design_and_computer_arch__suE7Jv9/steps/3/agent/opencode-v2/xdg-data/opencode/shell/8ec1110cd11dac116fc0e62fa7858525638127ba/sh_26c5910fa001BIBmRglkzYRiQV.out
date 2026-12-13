@@ -1,0 +1,69 @@
+=== KEY INSIGHT: INITIAL TOKENS BREAK CIRCULAR DEPENDENCIES ===
+
+Initial tokens on wires:
+1. [0] on SW1.Ctrl → SW1.Ctrl=0 initially
+2. [0] on G.T → G.T=0 initially
+3. [0] on H.Ctrl → H.Ctrl=1 initially
+4. [0] on K.T → K.T=0 initially
+5. [0] on J.Ctrl → J.Ctrl=0 initially
+
+With SW1.Ctrl=0 initially, SW1 can't fire (it's a switch that needs Ctrl=1)
+But wait, [0] = False = 0
+For a switch: output I when Ctrl=1, no output when Ctrl=0
+So SW1.Ctrl=0 means SW1 doesn't output → SW1.O = nothing
+This means +1.O = nothing (needs SW1.O as input)
+This means +1 never fires → GE2 never fires
+This means the whole system is stuck!
+
+UNLESS the [0] doesn't mean Ctrl=0.
+Let me re-read: 'If the Ctrl input has a True token (i.e., a token with a value of 1)'
+So [0] means Ctrl=False, switch doesn't propagate.
+
+Hmm, but then how does the system start?
+Maybe the initial tokens are on DIFFERENT wires than I thought.
+
+=== WHICH NODES CAN FIRE INITIALLY? ===
+
+NO NODE CAN FIRE INITIALLY!
+
+This means my wiring interpretation is wrong.
+I must have the connections wrong somewhere.
+
+Let me reconsider: maybe some initial tokens are on DIFFERENT wires.
+Let me try: the initial token [0] is on G.F input (not G.Ctrl).
+And the [0] near SW1 is on the wire from G.O to SW1.Ctrl.
+So:
+  G.F initially has [0]
+  G.Ctrl has [0] (from SW1.O → G.Ctrl, but that's the loop...
+  Hmm, G.Ctrl ← SW1.O, and SW1.O ← SW1.I ← +1.O ← SW1.O...
+
+The +1/SW1 loop needs breaking too.
+
+Maybe the [0] is on +1.O → SW1.I wire.
+So +1.O initially has [0].
++1.O ← SW1.O + 1
++1.O=[0] → SW1.O = -1? No, that doesn't work with integers.
+
+OR: the [0] is on SW1.O → +1.I wire.
+So SW1.O initially has [0] on the wire to +1.I.
+SW1.O = SW1.I when SW1.Ctrl=1.
+SW1.O=[0] initially means SW1.I=[0] and SW1.Ctrl=1.
+SW1.I ← +1.O. So +1.O=[0] initially too?
+That creates a circular dependency again.
+
+Maybe the [0] is on SW1.O → GE1.left wire.
+So SW1.O initially has [0] going to GE1.left.
+But SW1.O = SW1.I when SW1.Ctrl=1.
+For SW1.O=[0] initially: SW1.I=[0] and SW1.Ctrl=1.
+
+If SW1.Ctrl=1 initially:
+  SW1.Ctrl ← G.O
+  G.O → SW1.Ctrl has initial [0] (False)
+  So SW1.Ctrl=0 initially, not 1!
+
+CONTRADICTION: SW1.Ctrl=0, but SW1.O=[0] requires SW1.Ctrl=1.
+The only way SW1.Ctrl=1 initially is if G.O initially has [1].
+But the initial token is [0], not [1].
+
+I'm very confused. Let me look at the diagram ONE MORE TIME.
+Focus on which wires have initial tokens.

@@ -1,0 +1,17 @@
+233 /app/answers/E.md
+# Problem 2, Question E: EtM Fails with Shared Key — CBC-Encryption + CBC-MAC
+
+## 1. The EtM Construction with Shared Key
+
+Let $n$ be the block size of the underlying block cipher $E : \{0,1\}^k \times \{0,1\}^n \to \{0,1\}^n$, which we assume is a permutation.
+...
+
+1. **Confidentiality failure:** When the key is shared, the MAC tag $t = \textsf{CBC-MAC}_K(c)$ is computed with the same key used for encryption. For specific messages, the internal CBC chaining cancels out (e.g., $c_2 = E_K(c_1)$ when $m_2 = 0^n$), producing a tag that depends only on fixed constants ($E_K(0^n)$) and not on the randomness of $IV$. The tag thus leaks deterministic information about the plaintext.
+
+2. **Integrity failure:** The CBC-MAC tag exposes the internal CBC chaining state ($T_\ell$), which can be extended by any adversary who sees the original tag. When the key is shared, the encryption oracle can be queried to obtain valid $(c, t)$ pairs, enabling the length-extension forgery.
+
+With **separate keys** ($K_E$ for encryption, $K_M$ for MAC):
+- The confidentiality attack fails because the adversary cannot compute $E_{K_M}(0^n)$ from the encryption oracle (the tag uses $K_M$, not $K_E$).
+- The integrity attack still applies to CBC-MAC itself, but in the security game for EtM, the adversary cannot produce a valid tag for a modified ciphertext without knowing $K_M$. In the formal proof (Question D), the adversary would need to forge a CBC-MAC tag, which is infeasible under UF-CMA of the MAC component.
+
+The shared-key scenario demonstrates that EtM is only generically secure when the component schemes use **independent keys**.

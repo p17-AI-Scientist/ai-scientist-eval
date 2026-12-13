@@ -1,0 +1,71 @@
+Building simulation model...
+Proceeding with simulation...
+Building cleaner simulation...
+============================================================
+FRESH LOOK AT THE DIAGRAM
+============================================================
+
+Node identification:
+SW1: Switch below +1
+GE1: >= below SW1
+P1: + below GE1
+SW2: Switch below P1, feeds OUT
+GE2: >= top right
+TF1: TF below GE2
+INV: Inverter below TF1
+SW3: Switch below INV
+TF2: TF at bottom
+
+=== CONNECTIONS ===
+
+GE2 (>=, top right):
+  Left ← +1 output
+  Right ← Y
+  Output → splits to: GE1.right, SW3.Ctrl, TF1.F, TF1.Ctrl
+
++1 (+1, top left):
+  Input ← SW1 output
+  Output → SW1.I and GE2.left
+
+SW1 (Switch, below +1):
+  I ← +1 output
+  Ctrl ← TF1 output... wait no, from TF2?
+  Output → +1 input and GE1.left
+
+Hmm, let me reconsider SW1's Ctrl input.
+SW1 Ctrl ← from TF node below GE2? That's TF1.
+But TF1 is on the far right, not below GE2...
+
+Actually, below GE2 there's a TF node (let me call it TF2).
+TF2 output → SW1.Ctrl
+TF2 has:
+  F input ← GE2 output (with [0] initial)
+  T input ← GE2 output (from junction)
+  Ctrl ← SW1 output
+  Output → SW1.Ctrl
+
+So the loop is: SW1 → +1 → SW1.I, and SW1.Ctrl ← TF2.O
+TF2.Ctrl ← SW1.O, so TF2.Ctrl and TF2.T both come from SW1.O and GE2.O
+Wait, that means TF2 needs both SW1 and GE2 tokens to fire.
+
+Let me look at the TF node below GE2 (TF2) again:
+Looking at the diagram:
+TF2 is the TF node below GE2.
+Its F and T inputs are at the top.
+F (left) input has [0] initial token.
+T (right) input comes from...
+
+The wire to T goes up and connects to GE2 output.
+The wire to F goes up and connects to...
+Actually, F might connect to GE2 output too, with [0] initial.
+
+TF2.Ctrl (bottom) comes from SW1 output.
+TF2 output goes to SW1.Ctrl.
+
+So: TF2.F ← GE2 output (initial [0])
+    TF2.T ← GE2 output
+    TF2.Ctrl ← SW1 output
+    TF2.O → SW1.Ctrl
+
+Note: Both TF2.F and TF2.T come from GE2 output.
+So TF2.F and TF2.T get the same value when GE2 fires.

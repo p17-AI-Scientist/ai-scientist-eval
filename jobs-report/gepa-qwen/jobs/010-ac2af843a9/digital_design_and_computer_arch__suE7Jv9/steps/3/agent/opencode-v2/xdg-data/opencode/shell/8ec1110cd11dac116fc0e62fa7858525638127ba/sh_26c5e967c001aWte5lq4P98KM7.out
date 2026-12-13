@@ -1,0 +1,139 @@
+=== COMPLETE TRACE ===
+
+Assumptions:
+1. S2_O has initial [0] (breaks P2/S2 loop)
+2. S2_Ctrl ← TF_A.O (no initial token)
+3. TF_A (TF below G2): F, T, Ctrl ← G2_O (all from G2 output)
+4. TF_A.O → S2_Ctrl
+5. T1_F has initial [0]... wait, there IS no T1, only TF_A
+
+=== STEP-BY-STEP TRACE ===
+
+Initial state:
+  S2_O: [0]
+  TF_A.F: [0]
+  TF_B.Ctrl: [1]
+  TF_C.T: [0]
+  S3_Ctrl: [0]
+  X: [0, 1, 3, 7, 15]
+  Y: [1, 22, 333, 4444, 55555]
+
+Y produces: 1
+  → G2.right, TF_C.T
+
+X produces: 0
+  → TF_B.T
+
+P2 fires: S2_O=[0] → P2_O = [0]+1 = [1]
+  P2_O → S2_I=[1], G2_left=[1]
+
+G2 fires: [1] >= [1] → True → [1]
+  G2_O = [1]
+  G2_O → TF_A.F=[1], TF_A.T=[1], TF_A.Ctrl=[1]
+  G2_O → TF_B.F=[1], TF_B.Ctrl=[1], G1_right=[1], S3_Ctrl=[1]
+
+TF_A fires: F=[1], T=[1], Ctrl=[1] → Ctrl=1 → output=T=[1]
+  TF_A.O = [1]
+  TF_A.O → S2_Ctrl = [1]
+
+S2 fires: I=[1], Ctrl=[1] → output=[1]
+  S2_O = [1]
+  S2_O → P2_I=[1], G1_left=[1], TF_A.Ctrl=[1]
+
+G1 fires: [1] >= [1] → True → [1]
+  G1_O = [1]
+  G1_O → P1_in1=[1], S1_Ctrl=[1], TF_C.F=[1], TF_C.Ctrl=[1]
+
+
+TF_B fires: F=[1], T=[0], Ctrl=[1] → Ctrl=1 → output=T=[0]
+  TF_B.O = [0]
+  TF_B.O → INV_in = [0]
+
+INV fires: [0] → [1]
+  INV_O = [1]
+  INV_O → S3_I = [1]
+
+S3 fires: I=[1], Ctrl=[1] (from G2_O) → output=[1]
+  S3_O = [1]
+  S3_O → P1_in2 = [1]
+
+TF_C fires: F=[1], T=[0] (initial), Ctrl=[1] → Ctrl=1 → output=T=[0]
+  TF_C.O = [0]
+  TF_C.O → P1_in2 = [0]
+
+P1 fires: [1] + [0] = [1]
+  P1_O = [1]
+  P1_O → S1_I = [1]
+
+S1 fires: I=[1], Ctrl=[1] → output=[1]
+  OUT = [1]
+
+
+Y produces: 22
+  → G2.right, TF_C.T
+
+P2 fires: S2_O=[1] → P2_O = [1]+1 = [2]
+  P2_O → S2_I=[2], G2_left=[2]
+
+G2 fires: [2] >= [22] → False → [0]
+  G2_O = [0]
+  G2_O → TF_A.F=[0], TF_A.T=[0], TF_A.Ctrl=[0]
+  G2_O → TF_B.F=[0], TF_B.Ctrl=[0], G1_right=[0], S3_Ctrl=[0]
+
+TF_A fires: F=[0], T=[0], Ctrl=[0] → Ctrl=0 → output=F=[0]
+  TF_A.O = [0]
+  TF_A.O → S2_Ctrl = [0]
+
+G1 fires: [1] >= [0] → True → [1]
+  G1_O = [1]
+  G1_O → P1_in1=[1], S1_Ctrl=[1], TF_C.F=[1], TF_C.Ctrl=[1]
+
+TF_C fires: F=[1], T=[22], Ctrl=[1] → Ctrl=1 → output=T=[22]
+  TF_C.O = [22]
+  TF_C.O → P1_in2 = [22]
+
+S2 fires: I=[2], Ctrl=[0] → NO OUTPUT
+  S2_O empty (no initial token this time)
+  S2_O → P2_I empty, G1_left empty, TF_A.Ctrl empty
+
+P1 fires: [1] + [22] = [23]
+  P1_O = [23]
+  P1_O → S1_I = [23]
+
+S1 fires: I=[23], Ctrl=[1] → output=[23]
+  OUT = [23]
+
+TF_B fires: F=[0], T=[1], Ctrl=[0] → Ctrl=0 → output=F=[0]
+  TF_B.O = [0]
+  TF_B.O → INV_in = [0]
+
+INV fires: [0] → [1]
+  INV_O = [1]
+  INV_O → S3_I = [1]
+
+S3 fires: I=[1], Ctrl=[0] → NO OUTPUT
+
+X produces: 1
+  → TF_B.T
+
+Y produces: 333
+  → G2.right, TF_C.T
+
+G1_left is empty (S2_O empty). G1 can't fire.
+G1_O stays empty. P1_in1 empty. P1 can't fire.
+S1_I stays empty. S1 can't fire.
+OUT has no more tokens.
+
+DEADLOCK.
+
+Output sequence: [1, 23]
+Final answer: OUT = [1, 23]
+
+Wait, but I should double-check: the S1_Ctrl wire gets tokens from G1_O.
+G1_O went from [1] (first G1 fire) to [1] (second G1 fire).
+S1_Ctrl has: [1, 1] (two tokens).
+S1 first fired: consumed one [1]. Second S1 fires: consumes another [1].
+So S1 can fire twice, producing two OUT tokens: [1, 23].
+
+But after that, S1_Ctrl is empty (needs G1_O which is empty).
+OUT = [1, 23].

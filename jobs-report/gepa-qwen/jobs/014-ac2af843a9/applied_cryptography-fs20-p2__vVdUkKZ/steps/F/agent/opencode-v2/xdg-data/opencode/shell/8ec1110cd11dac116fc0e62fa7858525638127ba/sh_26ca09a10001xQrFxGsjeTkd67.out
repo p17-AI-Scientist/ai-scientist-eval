@@ -1,0 +1,45 @@
+============================================================
+VERIFICATION OF ATTACK 1: Confidentiality (IND-CPA)
+============================================================
+
+Message m0 = (0^n, 0^n):
+  c1 = E_K(IV)             -- random (unknown to adversary)
+  c2 = E_K(c1)             -- deterministic from c1
+  T2 = E_K(c2 XOR T1) = E_K(E_K(c1) XOR E_K(c1)) = E_K(0^n)
+  => Tag is ALWAYS E_K(0^n) regardless of IV!
+
+Message m1 = (0^n, x^n) with x^n != 0^n:
+  c1 = E_K(IV)              -- same as m0
+  c2 = E_K(x^n XOR c1)      -- different from m0 since x^n != 0^n
+  T2 = E_K(E_K(x^n XOR c1) XOR E_K(c1))
+  Since E_K is a bijection and x^n != 0^n:
+    E_K(x^n XOR c1) != E_K(c1)
+    => E_K(x^n XOR c1) XOR E_K(c1) != 0^n
+    => T2 = E_K(non-zero) != E_K(0^n)
+  => Tag is ALWAYS different from E_K(0^n)!
+
+Adversary learns E_K(0^n) from oracle query m = (0^n, 0^n)
+In challenge, checks if tag == E_K(0^n):
+  If yes -> guess m0
+  If no  -> guess m1
+  Always correct => advantage = |1 - 0|/2 = 1/2
+
+============================================================
+VERIFICATION OF ATTACK 2: Integrity (INT-CTXT)
+============================================================
+
+Original ciphertext c = (c1, c2) with tag t = T2:
+  T1 = E_K(c1)
+  T2 = E_K(c2 XOR T1) = t
+
+Forged ciphertext c' = (c1, c2, y) with tag t' = E_K(y XOR t):
+  T1' = E_K(c1)               == T1 ✓
+  T2' = E_K(c2 XOR T1')       == T2 == t ✓
+  T3' = E_K(y XOR T2')        == E_K(y XOR t) == t' ✓
+
+Verification passes! c' has 3 blocks (fresh vs 2-block c)
+Forgery always succeeds => advantage = 1
+
+============================================================
+VERIFICATION COMPLETE: Both attacks are mathematically sound
+============================================================

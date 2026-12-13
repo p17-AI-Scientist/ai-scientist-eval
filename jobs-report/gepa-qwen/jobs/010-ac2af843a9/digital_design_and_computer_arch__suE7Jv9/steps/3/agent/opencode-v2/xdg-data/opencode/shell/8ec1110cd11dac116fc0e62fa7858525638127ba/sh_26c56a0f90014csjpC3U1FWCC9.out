@@ -1,0 +1,58 @@
+=== TRACING FROM X SOURCE ===
+X → goes left → feeds the RIGHT TF node's T input
+   (This TF is the one with the inverter below it)
+
+=== TRACING FROM Y SOURCE ===
+Y → goes up → feeds G2's right input
+Y → goes left, curves down, goes right → feeds bottom-right switch (S3)
+   This is a switch where:
+   - I input comes from inverter output
+   - Ctrl input comes from... Y wire? No...
+   - O output → goes left, feeds Plus node's right input
+
+=== TRACING THE INVERTER ===
+Inverter input ← has initial token [0]
+Inverter output → feeds S3 (bottom-right switch) I input
+
+=== TRACING THE RIGHT TF NODE (TF1) ===
+TF1 T input ← from X
+TF1 F input ← from... G2 output? Has [0] initial token
+TF1 Ctrl ← from G2 output? Has [1] initial token
+TF1 output → feeds Inverter input
+
+=== ACCEPTED WIRING ===
+
+Based on careful observation of the diagram:
+
+TF1 (right TF node):
+  F input ← G2 output (initial token [0] on this wire)
+  T input ← X source
+  Ctrl ← (from junction below G2, initial token [1] on wire)
+  Output → Inverter
+
+TF3 (below G2):
+  This is the TF node below G2
+  Looking at its connections:
+  F input ← from G2 output (has [0] initial)
+  T input ← from G2 output (from junction, wire from G2)
+  Ctrl ← from S2 output? No...
+
+=== TIMING ANALYSIS ===
+
+In dataflow, a node fires when ALL its inputs have tokens.
+When a node fires, it consumes all input tokens and produces output.
+
+The initial tokens are ready from the start.
+X and Y produce tokens sequentially (not simultaneously).
+X produces: 0, then 01, then 011, then 0111, then 01111, ...
+Y produces: 1, then 22, then 333, then 4444, then 55555, ...
+
+I need to determine which X and Y tokens are available when,
+and then trace the dataflow execution.
+
+Key: X and Y produce tokens AUTOMATICALLY when previous token consumed.
+This means X[0] appears immediately, then X[01] when X[0] consumed, etc.
+Similarly Y[1] appears immediately, etc.
+
+But dataflow nodes fire when ALL inputs are ready,
+so execution order depends on token availability.

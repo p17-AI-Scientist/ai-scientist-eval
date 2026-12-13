@@ -1,0 +1,88 @@
+=== TRACE AFTER FIRST ROUND ===
+
+State after first round:
+P2.O: empty (produced [1])
+S2.I: empty (consumed [1])
+S2.Ctrl: empty (needs T1.O)
+S2.O: empty (produced nothing, S2 didn't fire)
+G2.O: empty (produced [1])
+G1.O: [0]
+P1.O: [1]
+T1.O: empty (needs new tokens)
+T2.O: [0]
+INV.O: [1]
+S3.O: [1]
+T3.F: [0], T3.Ctrl: [0]
+T3.T: waiting for Y[22]
+T3.O: needs T3 to fire
+
+Next source tokens:
+X[1] = 01 (waiting for X[0] to be consumed)
+  Wait, did X[0] get consumed? Yes, by T2.
+So X[1] = 01 is available.
+Y[1] = 22 (waiting for Y[0]=1 to be consumed)
+  Y[0]=1 was consumed by G2.
+So Y[1]=22 is available.
+
+Current ready nodes:
+T2: needs T2.F=[], T2.T=[], T2.Ctrl=[1,1]
+  Wait, T2.Ctrl has initial [1] + G2.O [1] = [1,1]
+  But after T2 consumed [1] from T2.Ctrl, it's [1] again.
+  T2.F and T2.T are empty.
+  T2 can't fire.
+
+G2: needs P2.O=[], Y=[]...
+  P2.O empty, Y has 22 available.
+  Can't fire (P2.O empty).
+
+G1: needs G1.left=[], G1.right=[]
+  G1.left was consumed (from initial S2.O=[0]).
+  G1.right consumed (from G2.O).
+  G1.O = [0] consumed by P1 and S1 and T3.
+  Can't fire.
+
+S1: needs S1.I=[1] (from P1.O), S1.Ctrl=[0] (from G1.O)
+  S1.I has [1], S1.Ctrl has [0].
+  S1 fires: Ctrl=[0]=False → no output.
+
+T3: needs T3.F=[0], T3.T=?, T3.Ctrl=[0]
+  T3.F has [0] (from G1.O).
+  T3.Ctrl has [0] (from G1.O).
+  T3.T: initial [0] consumed by... was it?
+  T3.T initial [0] - was this consumed?
+  T3 couldn't fire because it needed G1.O.
+  Now G1.O=[0], so T3.F and T3.Ctrl have [0].
+  T3.T: did the initial [0] get consumed? No, T3 never fired.
+  So T3.T still has initial [0]?
+  But T3.T from Y: Y[1]=1 was consumed by G2.
+  Y[22] is available. Does it go to T3.T?
+  Looking at the diagram: Y → T3.T (with [0] initial)
+  Y → G2.right
+  Y → S3.Ctrl (with [0] initial)
+  So Y produces to T3.T, G2.right, and S3.Ctrl.
+  Y[1]=1 went to G2.right (consumed by G2).
+  Y[22] goes to T3.T, G2.right, and S3.Ctrl.
+
+Hmm wait, Y produces one token at a time.
+Y[0]=1 goes to G2.right (consumed by G2).
+Then Y[1]=22 goes to... where?
+Y splits: one wire goes to G2.right, one to T3.T, one to S3.Ctrl.
+When Y[0]=1 is produced, it goes to all three.
+G2 consumes from G2.right (Y wire).
+T3 doesn't consume (can't fire yet).
+S3 doesn't consume (S3.Ctrl=[0], but S3 needs I token too).
+So Y[0]=1 token on T3.T wire is NOT consumed.
+Y[1]=22 goes to all three wires.
+T3.T wire now has: initial [0] + Y[0]=1 + Y[1]=22 = [0, 1, 22]
+G2.right has: Y[0]=1 (consumed by G2)
+S3.Ctrl has: initial [0] + Y[0]=1 + Y[1]=22... wait, S3.Ctrl gets from G2.O, not Y!
+=== REFINED MODEL ===
+
+Output tokens (OUT): []
+First 80 log entries:
+   Y produced: 1
+   Y produced: 22
+   Y produced: 333
+   Y produced: 4444
+   Y produced: 55555
+...

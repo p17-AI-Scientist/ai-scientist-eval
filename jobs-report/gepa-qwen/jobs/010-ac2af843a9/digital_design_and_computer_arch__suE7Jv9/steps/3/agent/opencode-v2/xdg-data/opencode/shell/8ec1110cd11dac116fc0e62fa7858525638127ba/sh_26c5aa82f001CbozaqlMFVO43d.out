@@ -1,0 +1,66 @@
+=== CRITICAL OBSERVATION ===
+
+Looking at the TF node below GE2 (between GE2 and SW1):
+This TF node has:
+  Top-left input (F): connected to wire from... ?
+  Top-right input (T): connected to wire from GE2 output
+  Bottom input (Ctrl): connected to... ?
+  Output: goes to SW1.Ctrl
+
+=== INTERPRETATION THAT MAKES SYSTEM WORK ===
+
+=== SIMULATION WITH ASSUMPTIONS ===
+
+Assumptions:
+1. SW1.Ctrl has initial [1] (from G.O → SW1.Ctrl wire)
+   (But diagram shows [0]... let me try this anyway)
+2. G.Ctrl has initial [0] (from SW1.O → G.Ctrl wire)
+3. G.T has initial [0] (from GE2.O → G.T wire)
+4. H.Ctrl has initial [1] (from wire)
+5. K.T has initial [0] (from Y → K.T wire)
+6. J.Ctrl has initial [0] (from GE2.O → J.Ctrl wire)
+
+=== TRYING WITH [0] ON SW1.Ctrl ===
+
+If SW1.Ctrl=[0] initially, SW1 doesn't fire.
+But maybe SW1.Ctrl gets a NEW token from G.O later.
+G.O needs G to fire. G.Ctrl=0 → G.O=G.F=GE2.O.
+G needs SW1.O and GE2.O.
+SW1.O needs SW1 to fire. Deadlock!
+
+UNLESS SW1.O has initial token [0] on wire to G.Ctrl.
+SW1.O = SW1.I when SW1.Ctrl=1.
+SW1.O=[0] requires SW1.Ctrl=1 and SW1.I=0.
+SW1.Ctrl=[0] (from [0] on SW1.Ctrl wire). Contradiction!
+
+SW1.Ctrl=[0] and SW1.O=[0] are mutually exclusive for a switch.
+Because SW1.Ctrl=0 means SW1 doesn't output.
+
+WAIT: what if the initial [0] on SW1.Ctrl is a token that gets CONSUMED?
+When SW1.Ctrl=0, SW1 doesn't output, but the token might still be consumed?
+
+Re-reading: 'If the Ctrl input has a True token (i.e., a token with a value of 1),'
+'the O wire propagates the value on the I wire.'
+'Else, the 2 input tokens (I, Ctrl) are consumed, and no token is generated at the output (O).'
+
+So when Ctrl=0:
+  - Both I and Ctrl tokens are CONSUMED
+  - No output token is produced
+
+So when SW1.Ctrl=[0]:
+  - SW1.I and SW1.Ctrl tokens are consumed
+  - SW1.O has no output
+  - SW1.O wire is empty
+  - +1.O becomes empty (needs SW1.O)
+  - G.Ctrl becomes empty (needs SW1.O)
+  - GE1.left becomes empty
+  - Everything stops
+
+OK, I think SW1.Ctrl must eventually be [1] for the system to work.
+Maybe the [0] is NOT on SW1.Ctrl but somewhere else.
+
+=== CODING THE SIMULATION ===
+
+Let me define the nodes and their connections precisely,
+then run a discrete event simulation.
+

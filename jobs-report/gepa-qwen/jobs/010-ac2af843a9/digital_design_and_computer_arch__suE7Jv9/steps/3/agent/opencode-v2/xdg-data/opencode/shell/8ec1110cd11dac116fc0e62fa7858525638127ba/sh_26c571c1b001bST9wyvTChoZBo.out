@@ -1,0 +1,144 @@
+Node identification:
+A = Switch (far left, feeds OUT)
+B = Plus (+ node, center)
+C = Switch (below +1)
+D = >= node (center, below C)
+E = +1 node (top left)
+F = >= node (top right)
+G = TF node (below F)
+H = TF node (far right, with inverter below)
+I = Inverter (below H)
+J = Switch (bottom right)
+K = TF node (bottom center)
+
+=== WIRE CONNECTIONS ===
+
+Source X:
+  → H.T (TF far right, T input)
+
+Source Y:
+  → F.right (>= top right, right input)
+  → J.I (switch bottom right, I input)... 
+  Actually, let me re-check: Y feeds J (bottom right switch)
+  Y wire goes left, curves down, then right to J
+
+Node A (Switch, far left):
+  A.I ← B output (Plus node)
+  A.Ctrl ← D output (>= center)
+  A.O → OUT
+
+Node B (Plus):
+  B.left ← D output (>= center)
+  B.right ← K output (TF bottom)
+  B.O → A.I
+
+Node C (Switch, below +1):
+  C.I ← E output (+1 node)
+  C.Ctrl ← G output (TF below F)
+  C.O → E input (feedback loop!)
+  C.O → D.left (>= center, left input)
+
+Node E (+1):
+  E.I ← C output (Switch below +1)
+  E.O → C.I (feedback)
+  E.O → F.left (>= top right, left input)
+
+Node F (>=, top right):
+  F.left ← E output (+1 node)
+  F.right ← Y source
+  F.O → junction
+
+From F output (junction):
+  → G.T (TF below F, T input)
+  → H.F (TF far right, F input)
+  → D.right (>= center, right input)
+  → J.Ctrl (switch bottom right, Ctrl input)
+  → H.Ctrl (TF far right, Ctrl input) ... need to verify
+
+Node G (TF, below F):
+  G.F input ← from F output (has initial [0])
+  G.T input ← from F output (from junction)
+  G.Ctrl ← C output (switch below +1)
+  G.O → C.Ctrl
+
+=== RE-EXAMINING INITIAL TOKENS ===
+
+=== FINAL WIRING INTERPRETATION ===
+
+Sources:
+  X: 0, 01, 011, 0111, 01111, ...
+  Y: 1, 22, 333, 4444, 55555, ...
+
+Initial tokens on wires:
+  Wire from G to C.Ctrl: [0]
+  Wire to H.Ctrl: [1]
+  Wire to H.F: [0] (from F output)
+  Wire to K.T (from Y): [0]
+
+Node A (Switch, far left, feeds OUT):
+  A.I ← B output
+  A.Ctrl ← D output
+  A.O → OUT
+
+Node B (Plus):
+  B.in1 ← D output
+  B.in2 ← K output
+  B.O → A.I
+
+Node C (Switch, below +1):
+  C.I ← E output
+  C.Ctrl ← G output
+  C.O → E input
+  C.O → D.left
+
+Node D (>=, center):
+  D.left ← C output
+  D.right ← F output
+  D.O → A.Ctrl
+  D.O → B.in1
+
+Node E (+1, top left):
+  E.I ← C output
+  E.O → C.I
+  E.O → F.left
+
+Node F (>=, top right):
+  F.left ← E output
+  F.right ← Y source
+  F.O → G.T
+  F.O → H.F (with initial [0])
+  F.O → D.right
+  F.O → J.Ctrl (with initial [0])
+  F.O → H.Ctrl (with initial [1])
+
+Node G (TF, below F):
+  G.F ← F output (with initial [0])
+  G.T ← F output
+  G.Ctrl ← C output
+  G.O → C.Ctrl
+
+Node H (TF, far right):
+  H.F ← F output (with initial [0])
+  H.T ← X source
+  H.Ctrl ← F output (with initial [1])
+  H.O → I input
+
+Node I (Inverter, below H):
+  I.I ← H output (with initial [0])
+  I.O → J.I
+
+Node J (Switch, bottom right):
+  J.I ← I output
+  J.Ctrl ← F output (with initial [0])
+  J.O → B.in2
+
+Node K (TF, bottom center):
+  K.F ← B output
+  K.T ← Y source (with initial [0])
+  K.Ctrl ← ??? (not clear from diagram)
+  K.O → B.in2
+
+Issues to resolve:
+1. K.Ctrl connection is unclear
+2. G.F and G.T both from F output? Seems odd.
+3. The exact connections need verification.

@@ -1,0 +1,99 @@
+=== DEFINITIVE WIRING ===
+
+Based on careful review of the diagram:
+
+X: 0, 01, 011, 0111, 01111, ...
+Y: 1, 22, 333, 4444, 55555, ...
+
+Initial tokens:
+  H.Ctrl: 1 (True)
+  G.T: 0 (False)
+  K.T: 0 (False)
+  J.Ctrl: 0 (False)
+
+=== FINAL INTERPRETATION (with assumptions noted) ===
+
+A (Switch, far left, feeds OUT):
+  I ← B.O
+  Ctrl ← D.O
+  O ← OUT
+
+B (Plus, center (+ node)):
+  in1 ← D.O
+  in2 ← K.O
+  O ← A.I
+
+C (Switch, below +1):
+  I ← E.O
+  Ctrl ← G.O
+  O ← E.I
+  O ← D.left
+
+D (>=, center (below C)):
+  left ← C.O
+  right ← F.O
+  O ← A.Ctrl
+  O ← B.in1
+
+E (+1, top left):
+  I ← C.O
+  O ← C.I
+  O ← F.left
+
+F (>=, top right):
+  left ← E.O
+  right ← Y
+  O ← multiple junctions
+
+G (TF, below F):
+  F ← F.O
+  T ← F.O
+  Ctrl ← C.O
+  O ← C.Ctrl
+
+H (TF, far right):
+  F ← F.O
+  T ← X
+  Ctrl ← F.O
+  O ← I.I
+
+I (Inverter, below H):
+  I ← H.O
+  O ← J.I
+
+J (Switch, bottom right):
+  I ← I.O
+  Ctrl ← F.O
+  O ← B.in2
+
+K (TF, bottom center):
+  F ← D.O
+  T ← Y
+  Ctrl ← D.O
+  O ← B.in2
+
+Initial tokens:
+  G.T (input): [0]
+  H.Ctrl (input): [1]
+  K.T (input): [0]
+  J.Ctrl (input): [0]
+
+Note: G.F and G.T both come from F.O.
+Note: K.F and K.Ctrl both come from D.O (G1 output).
+Note: C output feeds E.I, D.left, and G.Ctrl
+Note: F output feeds G.F, G.T, D.right, J.Ctrl, and H.Ctrl and H.F
+
+Key insight: There are two feedback loops:
+  Loop 1: C → E → C (via C.O → E.I → E.O → C.I)
+  Loop 2: D → B → ... → D? (B.in1 ← D.O, B.O → A.I, A.Ctrl ← D.O)
+  Wait, there's no direct loop involving B → D...
+
+Loop 1: C output → E input → E output → C input (I of switch C)
+  This is a loop!
+
+Actually: C.O → E.I and E.O → C.I
+So when C fires, it produces output → E gets token → E fires → E produces output → C gets token → C fires again
+This is an INFINITE LOOP unless C.Ctrl (from G) blocks it.
+C is a switch: C outputs I when C.Ctrl=1, otherwise nothing.
+C.Ctrl ← G.O
+So the loop only continues when G.O produces a token.
