@@ -1,0 +1,3 @@
+# Answer B.1 – Origin of the SQL‑Injection Vulnerability (1 point)
+
+SQL injection arises when **application‑level code** incorporates untrusted input directly into an SQL statement without proper sanitisation or parameterisation.  The vulnerability is therefore located in the **custom web‑application logic** that builds the query, not in the web server (e.g., Apache) or the database engine (e.g., MySQL).  The database merely executes the statement it receives; it does not validate whether the statement was crafted safely.  Consequently, the root cause is the programmer’s failure to use safe APIs (prepared statements, stored procedures, proper escaping).  The server and DB are functioning as intended – they faithfully run whatever SQL they are handed.

@@ -1,0 +1,108 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "ses_d8ad91f0affe9vhDGepsHXX5h6",
+  "agent": {
+    "name": "opencode-v2",
+    "version": "2.4.5",
+    "model_name": "swissai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "source": "user",
+      "message": "Work alone: don't search the web or look for solutions anywhere.\n\n# Question B: Attacks on DNS\n\n## Question B.1 (2 points)\n\nFor the convenience of their laptop users, an enterprise allows recursive queries towards their resolver not only from inside the company, but also from the Internet. Give two reasons why this is a security problem for this enterprise and explain.\n\n## How to submit\n\nWrite your complete answer to `/app/answers/B.1.md` in Markdown (LaTeX or Unicode math is fine). Give rigorous reasoning for each claim, as in a written exam. Only this file is graded.\n"
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-14T15:23:55.256000+00:00",
+      "source": "agent",
+      "model_name": "swissai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B",
+      "message": "",
+      "reasoning_content": "The user needs a written exam answer for Question B.1 about why allowing recursive queries from the Internet to a company's DNS resolver is a security problem. Let me reason through this carefully.\n\nKey issues with allowing recursive queries from the Internet:\n\n1. **Open Resolver / DNS Amplification Attack Vector**: The enterprise's DNS resolver becomes an open resolver. Attackers on the Internet can use it to perform DNS amplification/reflection attacks. They spoof the source IP of DNS queries to the target of the attack, and the resolver sends large responses (especially with DNSSEC) to that target. This makes the enterprise's network infrastructure part of a DDoS attack, potentially:\n   - Getting the enterprise's IP range blocked by upstream ISPs\n   - Violating the enterprise's acceptable use policy / terms of service\n   - Causing collateral damage\n   - The enterprise could face legal liability\n\n2. **Information Disclosure / Privacy**: Open resolvers leak internal DNS query information. An attacker could:\n   - Determine which domains internal users are querying, learning about the enterprise's business activities, technology stack, etc.\n   - Potentially enumerate internal hostnames or services\n   - Use the resolver for reconnaissance about the enterprise\n\n3. **Resource Exhaustion / Denial of Service**: Anyone on the Internet can send recursive queries to the resolver, consuming bandwidth, CPU, memory, and cache space. This can:\n   - Fill up the cache with external queries, evicting legitimate cached data\n   - Exhaust server resources, degrading or denying service to legitimate internal users\n   - Create a denial-of-service condition for the enterprise's own employees\n\n4. **Cache Poisoning Risks**: An open resolver is a higher-value and more exposed target. Attackers can attempt more cache poisoning attacks against it since they have more opportunities (more sources of queries to monitor) and the resolver processes more queries.\n\n5. **Privacy and Compliance**: DNS queries often contain sensitive information about which services and systems the enterprise accesses. Allowing external parties to see these queries violates privacy expectations and could expose trade secrets or compliance-sensitive information.\n\nLet me write a comprehensive answer covering the key points.\n",
+      "tool_calls": [
+        {
+          "tool_call_id": "chatcmpl-tool-92248546cba9aa23",
+          "function_name": "write",
+          "arguments": {
+            "content": "# Question B.1 \u2014 Why allowing Internet recursive queries is a security problem\n\nAllowing recursive DNS queries from the Internet \u2014 i.e. operating the enterprise's resolver as an **open resolver** \u2014 introduces multiple distinct security risks. Two principal reasons are described below.\n\n---\n\n## 1. Exploitation as a DNS Amplification / Reflection DDoS Attack Vector\n\nWhen a resolver is reachable by the public Internet, any attacker can send queries to it while **spoofing the source IP address** of the UDP datagram to be the IP address of a third-party victim. The resolver then performs the recursive resolution on behalf of the attacker and sends the (often large) response to the spoofed victim address.\n\n### Amplification factor\n\nA standard DNS query may be just a few dozen bytes, but the corresponding response can be several hundred bytes \u2014 and when DNSSEC-signed responses are returned, they routinely exceed **1 400 bytes**. The amplification factor is therefore on the order of **10\u00d7\u201350\u00d7** (or more for large RRSETs or anycast-based responses).\n\n### Consequences for the enterprise\n\n- **Collateral damage / legal exposure:** The enterprise's IP address range becomes a participant in a distributed denial-of-service (DDoS) attack. Upstream providers may **blackhole** the enterprise's IP range, causing a self-inflicted outage for legitimate users. The enterprise could also face legal liability or cease-of-service demands.\n- **Policy violations:** Most Internet service agreements and cloud-provider terms of service explicitly prohibit operating open resolvers. Non-compliance can result in contract termination.\n\n---\n\n## 2. Resource Exhaustion (Denial of Service) against Internal Services\n\nAn open resolver accepts recursive queries from unauthenticated, anonymous sources. Attackers can **flood** the resolver with an arbitrary volume of queries, producing two harmful effects:\n\n### Cache pollution\n\nEvery new recursive query may insert a fresh entry into the resolver's cache. An attacker can craft queries for rare or nonexistent domain names, filling the cache with useless entries. Because resolver caches are bounded in size, legitimate cached records (e.g. widely-used corporate services or frequently accessed Internet resources) are **evicted**. Internal users then experience degraded performance because every query must again traverse the full resolution chain to authoritative name servers.\n\n### Direct resource exhaustion\n\nEven without cache pollution, each recursive resolution demands CPU, memory, and network I/O. A sustained attack from many sources (or a single high-bandwidth source) can **saturate the resolver's resources**, making it unresponsive for legitimate internal users. The enterprise's own employees then lose access to both internal and external name resolution \u2014 a denial of service of the DNS service itself.\n\n---\n\n## Summary\n\n| Attack | Mechanism | Impact on Enterprise |\n|---|---|---|\n| Amplification/reflection DDoS | Attacker spoofs victim IP; resolver sends large responses to victim | Enterprise becomes a DDoS amplifier; IP may be blackholed; legal/contractual risk |\n| Resource exhaustion | Unrestricted recursive queries flood cache and CPU | Internal users lose DNS resolution; degraded performance or outage |\n\nThese two risks are the primary reasons why recursive resolvers should **restrict access to known, trusted clients only** \u2014 typically internal network prefixes or authenticated users (e.g. VPN connections) \u2014 and never be open to the Internet.\n",
+            "path": "/app/answers/B.1.md"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "chatcmpl-tool-92248546cba9aa23",
+            "content": "Created file successfully: answers/B.1.md"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 5865,
+        "completion_tokens": 747,
+        "cached_tokens": 4224,
+        "extra": {
+          "reasoning_tokens": 445
+        }
+      },
+      "llm_call_count": 1
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-14T15:24:12.262000+00:00",
+      "source": "agent",
+      "model_name": "swissai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B",
+      "message": "",
+      "reasoning_content": "The answer has been written. Let me verify it was saved correctly.\n",
+      "tool_calls": [
+        {
+          "tool_call_id": "chatcmpl-tool-8d3a1bc5efd3bb48",
+          "function_name": "read",
+          "arguments": {
+            "path": "/app/answers/B.1.md"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "chatcmpl-tool-8d3a1bc5efd3bb48",
+            "content": "Read file /app/answers/B.1.md, lines 1-43\n1: # Question B.1 \u2014 Why allowing Internet recursive queries is a security problem\n2: \n3: Allowing recursive DNS queries from the Internet \u2014 i.e. operating the enterprise's resolver as an **open resolver** \u2014 introduces multiple distinct security risks. Two principal reasons are described below.\n4: \n5: ---\n6: \n7: ## 1. Exploitation as a DNS Amplification / Reflection DDoS Attack Vector\n8: \n9: When a resolver is reachable by the public Internet, any attacker can send queries to it while **spoofing the source IP address** of the UDP datagram to be the IP address of a third-party victim. The resolver then performs the recursive resolution on behalf of the attacker and sends the (often large) response to the spoofed victim address.\n10: \n11: ### Amplification factor\n12: \n13: A standard DNS query may be just a few dozen bytes, but the corresponding response can be several hundred bytes \u2014 and when DNSSEC-signed responses are returned, they routinely exceed **1 400 bytes**. The amplification factor is therefore on the order of **10\u00d7\u201350\u00d7** (or more for large RRSETs or anycast-based responses).\n14: \n15: ### Consequences for the enterprise\n16: \n17: - **Collateral damage / legal exposure:** The enterprise's IP address range becomes a participant in a distributed denial-of-service (DDoS) attack. Upstream providers may **blackhole** the enterprise's IP range, causing a self-inflicted outage for legitimate users. The enterprise could also face legal liability or cease-of-service demands.\n18: - **Policy violations:** Most Internet service agreements and cloud-provider terms of service explicitly prohibit operating open resolvers. Non-compliance can result in contract termination.\n19: \n20: ---\n21: \n22: ## 2. Resource Exhaustion (Denial of Service) against Internal Services\n23: \n24: An open resolver accepts recursive queries from unauthenticated, anonymous sources. Attackers can **flood** the resolver with an arbitrary volume of queries, producing two harmful effects:\n25: \n26: ### Cache pollution\n27: \n28: Every new recursive query may insert a fresh entry into the resolver's cache. An attacker can craft queries for rare or nonexistent domain names, filling the cache with useless entries. Because resolver caches are bounded in size, legitimate cached records (e.g. widely-used corporate services or frequently accessed Internet resources) are **evicted**. Internal users then experience degraded performance because every query must again traverse the full resolution chain to authoritative name servers.\n29: \n30: ### Direct resource exhaustion\n31: \n32: Even without cache pollution, each recursive resolution demands CPU, memory, and network I/O. A sustained attack from many sources (or a single high-bandwidth source) can **saturate the resolver's resources**, making it unresponsive for legitimate internal users. The enterprise's own employees then lose access to both internal and external name resolution \u2014 a denial of service of the DNS service itself.\n33: \n34: ---\n35: \n36: ## Summary\n37: \n38: | Attack | Mechanism | Impact on Enterprise |\n39: |---|---|---|\n40: | Amplification/reflection DDoS | Attacker spoofs victim IP; resolver sends large responses to victim | Enterprise becomes a DDoS amplifier; IP may be blackholed; legal/contractual risk |\n41: | Resource exhaustion | Unrestricted recursive queries flood cache and CPU | Internal users lose DNS resolution; degraded performance or outage |\n42: \n43: These two risks are the primary reasons why recursive resolvers should **restrict access to known, trusted clients only** \u2014 typically internal network prefixes or authenticated users (e.g. VPN connections) \u2014 and never be open to the Internet."
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 7081,
+        "completion_tokens": 32,
+        "cached_tokens": 5280,
+        "extra": {
+          "reasoning_tokens": 15
+        }
+      },
+      "llm_call_count": 1
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-14T15:24:13.263000+00:00",
+      "source": "agent",
+      "model_name": "swissai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B",
+      "message": "\n\nAnswer submitted to `/app/answers/B.1.md`. The response covers two principal security reasons:\n\n1. **DNS Amplification / Reflection DDoS** \u2014 Attackers spoof a victim's source IP and use the open resolver to send amplified responses (10\u201350\u00d7 the query size) to an unsuspecting third party. The enterprise's IP range becomes a DDoS participant, risking blackholing, legal liability, and policy violations.\n\n2. **Resource Exhaustion against internal users** \u2014 Anyone on the Internet can flood the resolver with recursive queries, poisoning the cache with bogus entries (evicting legitimate cached data) and saturating CPU/memory/bandwidth, causing denial of service for the enterprise's own employees.",
+      "reasoning_content": "The answer file is correctly written. Let me summarize for the user.\n",
+      "metrics": {
+        "prompt_tokens": 8003,
+        "completion_tokens": 154,
+        "cached_tokens": 6336,
+        "extra": {
+          "reasoning_tokens": 15
+        }
+      },
+      "llm_call_count": 1
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 20949,
+    "total_completion_tokens": 933,
+    "total_cached_tokens": 15840,
+    "total_steps": 4
+  }
+}

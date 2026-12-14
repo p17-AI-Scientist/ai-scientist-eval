@@ -1,0 +1,1 @@
+Post-disclosure risk is the time between **patch available** and **patch installed**.
