@@ -1,0 +1,70 @@
+============================================================
+DETAILED DERIVATION TREE ANALYSIS
+============================================================
+
+--- OUTER WHILE EXECUTION ---
+Starting state σ₀: x=1, y=0
+
+Outer while condition: y = 0
+  B[[y = 0]]σ₀ = true
+  → Condition is TRUE, apply WhT_NS
+  → Execute body: inner while
+
+  --- INNER WHILE EXECUTION (first pass) ---
+  State: x=1, y=0
+  Inner while condition: x > 0
+    B[[x > 0]] = true
+    → Condition is TRUE, apply WhT_NS
+    → Execute body: x := x - 2; y := y + 3
+
+    Body execution:
+      Step 1: x := x - 2
+        A[[x - 2]]σ₀ = 1 - 2 = -1
+        σ₁ = {x ↦ -1, y ↦ 0}  [Ass_NS]
+
+      Step 2: y := y + 3
+        A[[y + 3]]σ₁ = 0 + 3 = 3
+        σ₂ = {x ↦ -1, y ↦ 3}  [Ass_NS]
+
+      Combined via Seq_NS:
+        ⟨x := x - 2; y := y + 3, σ₀⟩ → σ₂
+
+    Recurse: ⟨while x > 0 do ... end, σ₂⟩
+    State σ₂: x=-1, y=3
+    Inner while condition: x > 0
+      B[[x > 0]]σ₂ = false
+      → Condition is FALSE, apply WhF_NS  ✓ #1
+      → ⟨inner while, σ₂⟩ → σ₂
+
+  --- END OF INNER WHILE ---
+  Result: ⟨inner while, σ₀⟩ → σ₂ (via WhT_NS + WhF_NS)
+
+--- BACK TO OUTER WHILE ---
+  State σ₂: x=-1, y=3
+  Outer while condition: y = 0
+    B[[y = 0]]σ₂ = false
+    → Condition is FALSE, apply WhF_NS  ✓ #2
+    → ⟨outer while, σ₀⟩ → σ₂
+
+============================================================
+TOTAL WhF_NS APPLICATIONS: 2
+============================================================
+
+Derivation tree structure:
+
+⟨while y=0 do (while x>0 do x:=x-2; y:=y+3 end) end, σ₀⟩ → σ₂
+  [WhT_NS]  -- condition y=0 is true at σ₀
+  ├──⟨inner while, σ₀⟩ → σ₂
+  │   [WhT_NS]  -- condition x>0 is true at σ₀
+  │   ├──⟨x:=x-2; y:=y+3, σ₀⟩ → σ₂
+  │   │   [Seq_NS]
+  │   │   ├──⟨x:=x-2, σ₀⟩ → σ₁
+  │   │   │   [Ass_NS]
+  │   │   └──⟨y:=y+3, σ₁⟩ → σ₂
+  │   │       [Ass_NS]
+  │   └──⟨inner while, σ₂⟩ → σ₂
+  │       [WhF_NS]  -- condition x>0 is false at σ₂  ← #1
+  └──⟨outer while, σ₂⟩ → σ₂
+      [WhF_NS]  -- condition y=0 is false at σ₂     ← #2
+
+Final state: σ₂ = {x ↦ -1, y ↦ 3}

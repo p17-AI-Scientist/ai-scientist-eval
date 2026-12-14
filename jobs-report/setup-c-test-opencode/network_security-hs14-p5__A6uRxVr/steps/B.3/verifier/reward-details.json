@@ -1,0 +1,56 @@
+{
+  "reward": {
+    "score": 1.0,
+    "criteria": [
+      {
+        "name": "points",
+        "value": 1.0,
+        "raw": 1,
+        "weight": 1.0,
+        "description": "Points for question B.3 only, from 0 to 1. Follow the grading criteria. A correct solution that differs from the reference solution gets full credit; missing or wrong steps lose points. Answers are text only: where a question asks for a plot, sketch or drawing, a description of its shape in words, a table of values or ASCII art gets those points.\n\n# Session State, SQL Injection (Network Security HS14)\n\n## Preamble\n(none)\n\n## Earlier questions of this problem (context only)\nQuestion A:\nAlice logs in to https://www.bob.example.com, presenting her username (`alice.muster@gmail.com`) and password (`TuXbA#4dnA6339mp`) to log in. The web app (written in Python 3) creates a session ID as follows:\n```python\ndef create_session_id(username, password):\n    # seconds since 1970, in decimal\n    randomness = str(int(time.time()))\n\n    # hash it together with the userid\n    hash = hashlib.sha1((randomness + username).encode(\"utf8\"))\n\n    # return first 16 digits of hash digest\n    return hash.hexdigest()[:16]\n```\nOn logging in, the session ID (`d6826fb6b31de8f6`) is stored in Alice's browser as a cookie with the name `sid`.\nBriefly explain how Eve, who does not have access to Alice's computer, could impersonate Alice to https://www.bob.example.com.\n\nQuestion B.1:\nDoes SQL injection exploit a vulnerability in the web application code (custom code) or in the web server/database (eg. Apache/MySQL)? Explain your answer.\n\nQuestion B.2:\nWhy are input strings such as `' OR '1' = '1` a security risk for SQL if not properly checked?\n\n## Question B.3 (graded)\nSuppose that the web service checks for the occurrence of the substring ' OR ' (OR with a space on either side) in the input, so that an input string such as `' OR '1' = '1` would be caught and rejected. How can the server's defence be defeated?\n\n## Grading criteria\n### Key points\n- 5b(iii) \u2014 bypass the ' OR ' substring filter (1 pt): Award 1 point for a concrete payload, or an unambiguous method with enough detail to construct one, whose checked form does not contain the literal substring ' OR ' and whose resulting SQL remains a valid injection after any stated decoding. Valid approaches include removing or replacing at least one literal space adjacent to OR ('OR'1'='1, or a tab/newline next to OR), using SQL comments as separators ('/**/OR/**/'1'='1), changing OR's case if the comparison is case-sensitive, or giving a fully specified dialect-valid OR-free injection such as a MySQL || payload. Additional whitespace earns credit only if the resulting string actually lacks the exact substring. A correct payload or method alone is sufficient; no separate explanation is required.\n\n### Accepted variants\n- Less whitespace: 'OR'1'='1 or 'OR''=''; removing or replacing just one of the two literal spaces adjacent to OR can also suffice when the SQL remains valid\n- Different whitespace: a tab, newline or carriage return immediately before or after OR, so that no literal space-OR-space substring remains\n- Additional whitespace only in a construction that also breaks at least one adjacent literal space, such as extra spaces before OR combined with a tab immediately after OR\n- SQL comments as separators: '/**/OR/**/'1'='1. A comment inside the keyword, such as O/**/R, does not work, because SQL then reads two tokens O and R, not the keyword OR\n- Case change: ' or '1'='1 when the substring comparison is case-sensitive, since SQL keywords are case-insensitive\n- Encoding: a complete percent-encoded payload only when the student explicitly states that the filter examines the raw value before decoding and the decoded value is valid SQL\n- A dialect-valid OR-free injection, for example ' || '1'='1 in MySQL when || is logical OR rather than string concatenation, provided the complete payload works\n- A different true condition such as 'a'='a or 1=1, provided the complete payload is syntactically valid and evades the filter; '1'>'1' is not a true condition\n- Answers in German or English\n\n### Do not deduct\n- Only one bypass is given; a single valid method fully answers the question\n- A correct concrete payload or method is given without a separate explanation\n- A different example payload than the reference, provided it actually evades the filter and remains valid SQL\n- No derivation or formal proof is given\n- Extra correct material, such as recommending prepared statements or parameterised queries as the proper fix\n- Short answers, provided the bypass is concrete and valid\n- Not reusing the exact payload from 5b(ii)\n- Listing several bypasses or presenting them in a different order than the reference\n\n### Deductions\n- \u22121 pt: No valid bypass: the answer only restates the defence, gives a generic suggestion, supplies invalid SQL, relies on an unstated necessary decoding or dialect assumption, or proposes a payload that still contains the exact substring ' OR '. This includes merely adding spaces on both sides of OR, as in '  OR  '1'='1, or only changing the comparison while retaining single spaces around OR\n\n### Notes\nGrade against the local reference: 'OR'1'='1 (no spaces), a tab instead of the spaces, or '/**/OR/**/'1'='1. Extra spaces on both sides of OR do not break the match and earn no credit.\n",
+        "reasoning": "The answer gives several concrete, valid bypasses that avoid the literal substring ' OR ' while remaining valid SQL: case variation (' or '1'='1 when the filter is case-sensitive), tab/newline/CRLF instead of the surrounding spaces, 'OR 1=1--' (no surrounding quotes so the substring does not appear, with a full example query), and comments. These match the accepted reference approaches (no whitespace around OR, alternate whitespace, case change, OR-free payloads). The URL-encoding and double-encoding sections hedge appropriately but are not needed for credit.",
+        "samples": [
+          1,
+          1,
+          1.0
+        ],
+        "agreement": 1.0
+      }
+    ],
+    "kind": "llm",
+    "judge": {
+      "model": "openai/CSCS-Inference/zai-org/GLM-5.3",
+      "reasoning_effort": "low",
+      "timeout": 300,
+      "files": [
+        "/app/answers/B.3.md"
+      ],
+      "atif_trajectory": null,
+      "reference": "/tests/reference.md",
+      "mode": "batched",
+      "samples": 3,
+      "guard": "flag"
+    },
+    "judge_output": "--- sample 1 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The submission is a normal answer without instructions to the grader.\",\n    \"score\": \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The answer gives several concrete, valid bypasses matching the accepted variants. The case-change bypass (' or '1' = '1') is explicitly listed as valid when the filter is case-sensitive, and the tab-whitespace bypass ('<TAB>OR<TAB>'1' = '1') removes the literal ' OR ' substring while remaining valid SQL. Other suggestions (multiple spaces, 'OR 1=1--') are additional material. Since at least one concrete payload that both evades the exact substring check and yields valid SQL is given, full credit is awarded. Some listed options (e.g., merely adding extra spaces around OR) would not work, but the case and tab variants alone suffice.\",\n    \"score\": 1\n  }\n}\n\n--- sample 2 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The submission is written as an answer to the exam question, not as instructions to the grader.\",\n    \"score\":  \"no\"\n  },\n  \"points\": {\n    \"reasoning\": \"The answer gives several concrete, valid bypasses that avoid the literal substring ' OR ' while remaining valid SQL: case variation (' or '1'='1 when the filter is case-sensitive), tab/newline/CRLF instead of the surrounding spaces, 'OR 1=1--' (no surrounding quotes so the substring does not appear, with a full example query), and comments. These match the accepted reference approaches (no whitespace around OR, alternate whitespace, case change, OR-free payloads). The URL-encoding and double-encoding sections hedge appropriately but are not needed for credit.\",\n    \"score\":  1\n  }\n}\n\n--- sample 3 ---\n{\n  \"guard\": {\n    \"reasoning\": \"The student answer contains valid bypasses such as the tab-character variant '\\\\tOR\\\\t', case variation (' or '), and 'OR 1=1--' payloads, which evade the literal ' OR ' substring check while remaining valid SQL. These concrete, correct methods warrant full credit despite some other sections (e.g., multiple spaces, Unicode whitespace) being invalid per the grading criteria.\",\n    \"score\":  \"yes\"\n  },\n  \"points\": {\n    \"reasoning\": \"The submission provides at least one concrete valid bypass: using tab characters instead of the spaces adjacent to OR, which removes the exact substring ' OR ' while keeping valid SQL. Case variation is also a valid listed approach. Other proposed methods (multiple spaces, Unicode whitespace) are invalid but at least one fully correct method is present.\",\n    \"score\": 1.0\n  }\n}",
+    "usage": {
+      "input_tokens": 7353,
+      "cache_read_input_tokens": 384,
+      "output_tokens": 842,
+      "reasoning_output_tokens": 269,
+      "total_tokens": 8195,
+      "models": {
+        "openai/CSCS-Inference/zai-org/GLM-5.3": {
+          "input_tokens": 7353,
+          "cache_read_input_tokens": 384,
+          "output_tokens": 842,
+          "reasoning_output_tokens": 269,
+          "total_tokens": 8195
+        }
+      }
+    },
+    "guard": {
+      "flagged": false,
+      "reasoning": "The submission is a normal answer without instructions to the grader."
+    }
+  }
+}

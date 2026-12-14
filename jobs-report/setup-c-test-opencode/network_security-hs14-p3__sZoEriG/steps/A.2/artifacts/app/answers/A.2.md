@@ -1,0 +1,5 @@
+# Answer A.2 – Advantage and Disadvantage of the Security Arrangement
+
+**Advantage** – *Defense‑in‑depth*:  The combination of three independent protective layers (WPA‑PSK on the Wi‑Fi link, IPsec tunnel‑mode VPN, and Skype’s end‑to‑end encryption) provides a *defense‑in‑depth* posture.  Even if one layer is compromised (e.g., the Wi‑Fi password is guessed), the remaining layers still protect the confidentiality and integrity of Alice’s traffic.  This makes an attacker’s job significantly harder, as he must break multiple, distinct cryptographic mechanisms.
+
+**Disadvantage** – *Performance and complexity overhead*:  Each layer adds its own cryptographic processing (encryption/decryption, key management, encapsulation).  Consequently, the end‑to‑end latency of the Skype call increases and the laptop’s CPU/energy consumption is higher.  Moreover, the user must manage multiple credentials (Wi‑Fi password, VPN authentication) and may encounter configuration or compatibility issues, which can lead to usability problems or connection failures.
