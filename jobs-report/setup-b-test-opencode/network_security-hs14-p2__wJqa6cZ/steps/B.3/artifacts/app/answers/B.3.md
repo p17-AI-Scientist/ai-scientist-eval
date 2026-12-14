@@ -1,0 +1,9 @@
+# Question B.3: Service Level DoS Attacks — Advantages and Disadvantages
+
+## One Advantage from the Attacker's Point of View
+
+**Low resource (bandwidth) requirement.** Service-level DoS attacks (also called application-layer DoS attacks, e.g., HTTP floods, slowloris, or targeted API abuse) target vulnerabilities or resource-intensive operations in the application layer rather than overwhelming the network pipe. Because they exploit the target's own application logic, a relatively small amount of traffic from the attacker can cause a disproportionate impact. For example, sending a single crafted HTTP request that triggers an expensive database query or memory leak can degrade or crash a server. This means the attacker can achieve a significant denial of service using minimal bandwidth — making the attack cheaper to execute and less likely to be noticed by volumetric detection mechanisms.
+
+## One Disadvantage from the Attacker's Point of View
+
+**Higher complexity and required application knowledge.** Unlike network-level attacks that exploit fundamental protocol mechanisms, service-level DoS attacks require the attacker to understand the target's specific application protocols, logic, and potentially authentication or session management. This necessitates reconnaissance (e.g., crawling the application, analyzing HTTP responses, identifying expensive endpoints) and often the development of custom attack payloads or carefully tuned request patterns. If the attacker misidentifies the vulnerable operation or the application is well-designed with proper input validation and resource limits, the attack may have little or no effect. This higher knowledge barrier and development effort increase the attack's cost and reduce its reliability compared to simpler network-level attacks.
