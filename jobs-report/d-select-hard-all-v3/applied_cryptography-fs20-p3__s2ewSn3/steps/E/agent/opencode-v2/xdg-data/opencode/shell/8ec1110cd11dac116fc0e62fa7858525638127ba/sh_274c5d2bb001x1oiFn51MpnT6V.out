@@ -1,0 +1,55 @@
+SHA-256(128 zero bytes) = 38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca
+
+=== Full Attack Summary ===
+
+Attack: Multiplicative RSA + Truncation Exploit
+
+Given: C* = R^e mod N where R < 2^1024 and N is 3072 bits
+
+Step 1: Choose t = 1024. Compute alpha = 2^1024.
+
+Step 2: Compute C' = alpha^e * C* mod N
+        = (2^1024)^e * C* mod N
+        = 2^(67109888) * C* mod N
+        Cost: O(e) modular multiplications with 3072-bit numbers
+        This is trivially fast (< 1 second on any modern computer)
+
+Step 3: Send C' to the server.
+
+Step 4: Server computes R' = (C')^d mod N
+        By RSA multiplicative property:
+        R' = alpha * R mod N = 2^1024 * R mod N
+
+Step 5: Since R < 2^1024:
+        R * 2^1024 < 2^2048 < 2^3071 < N
+        So R * 2^1024 < N, meaning no modular reduction!
+        R' = R * 2^1024 (exact value)
+
+Step 6: Server truncates R' to 1024 bits:
+        R'' = R' mod 2^1024 = (R * 2^1024) mod 2^1024 = 0
+        (R * 2^1024 is a multiple of 2^1024, so mod 2^1024 gives 0)
+
+Step 7: Server computes K = SHA-256(0) = SHA-256(128 zero bytes)
+        K = 38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca
+
+Step 8: Attacker knows K = SHA-256(0) and can:
+        - Decrypt the AE-encrypted message sent by the server
+        - Compute K for subsequent exchanges
+        - Fully compromise the session
+
+=== Why the developer's defenses don't work ===
+
+1. 'Encrypts random values': The randomness of R doesn't help because
+   the attacker can manipulate the ciphertext and force a deterministic output (0).
+
+2. 'Collision-resistant hash function': SHA-256 is collision-resistant, but
+   that's irrelevant because the attacker doesn't need to find collisions.
+   The attacker forces the hash input to be a KNOWN value (0).
+
+3. 'Avoids small e': e = 65537 is fine for standard RSA security.
+   But this attack doesn't exploit small e at all. It exploits the
+   multiplicative property, which works for ANY e.
+
+4. 'Uses large modulus': The 3072-bit modulus is large, but the MESSAGE
+   (R) is only 1024 bits. The attacker exploits the GAP between message
+   size and modulus size, along with the truncation step.

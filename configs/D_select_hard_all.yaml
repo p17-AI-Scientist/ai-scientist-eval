@@ -1,0 +1,107 @@
+# D4 selector on dev-hard, all three models, WITH the answer-file guarantee.
+#
+# Supersedes d-select-gptoss-hard-v1 (gpt-oss, no guarantee, 5/52 steps
+# unsubmitted) and completes the roster: no D arm had ever run Qwen or Mistral
+# on dev-hard.
+#
+# THE SUBMISSION BUG THIS RERUN EXISTS FOR. The model has to write its answer
+# with a tool, and sometimes it does not: it answers in chat instead, several
+# times asserting the file was saved while its own reasoning said no tool was
+# needed. Every such step scores exactly 0.000 and is indistinguishable in a
+# score table from a wrong answer. Measured rates, before the fix:
+#
+#     Qwen3.6     0/72    0.0%
+#     gpt-oss    19/300   8.0%   (across four D jobs)
+#     Mistral     6/41   14.6%   (DNS-clean trials of d-select-rest-mistral-v1)
+#
+# It scales inversely with model strength, so it penalises exactly the models
+# with the most headroom and biases every cross-model comparison.
+#
+# OpenCodeV2Image now carries the guarantee from
+# agents/opencode_v2_answer_file.py, inherited by OpenCodeV2Select: after
+# opencode finishes, if the answer file named in the instruction is missing or
+# empty, the same session is continued once with a reminder. Controlled result
+# on dev-hard, same job and model: no-answer 9.6% (5/52) -> 0.0% (0/52),
+# task-mean 0.594 -> 0.618. The guarantee is inert when the answer is already
+# there - the reminder fires only when `test -s <path>` fails.
+#
+# Every earlier D arm (D1, D2, D4) ran WITHOUT it, so all of them carried a
+# random-zero process on two of three models. That is the most likely reason
+# the deltas in this work kept failing to reproduce, and it is why these arms
+# are re-run whole rather than patched task by task.
+#
+# Telemetry per step: agent/answer_file.json gives answer_path, whether the
+# reminder fired and whether the file existed afterwards.
+job_name: d-select-hard-all-v3
+n_samples: 1
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 2
+retry:
+  max_retries: 2
+  wait_multiplier: 2.0
+  min_wait_sec: 60.0
+  max_wait_sec: 360.0
+  exclude_exceptions: []
+# All agents come from one base image, so Harbor does not install them in each
+# trial. Build the image once: ./docker/agents/build.sh
+environment:
+  extra_docker_compose:
+    - docker/agents/compose.yaml
+agents:
+  - name: opencode-v2-select
+    import_path: agents.opencode_v2_select:OpenCodeV2Select
+    resume_trajectory: false
+    model_name: swissai/RCP-AIaaS/openai/gpt-oss-120b
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      version: 2.4.5
+      disable_web_search: true
+      prompt_template_path: configs/prompts/optimised_gpt_oss_harness_prompt_setup_c.md.j2
+      vision_model: RCP-AIaaS/Qwen/Qwen3.6-35B-A3B
+      vision_base_url: https://api.swissai.svc.cscs.ch/v1
+      selector_model: RCP-AIaaS/openai/gpt-oss-120b
+      selector_base_url: https://api.swissai.svc.cscs.ch/v1
+  - name: opencode-v2-select
+    import_path: agents.opencode_v2_select:OpenCodeV2Select
+    resume_trajectory: false
+    model_name: swissai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      version: 2.4.5
+      disable_web_search: true
+      prompt_template_path: configs/prompts/optimised_qwen_harness_prompt_setup_c.md.j2
+      vision_model: RCP-AIaaS/Qwen/Qwen3.6-35B-A3B
+      vision_base_url: https://api.swissai.svc.cscs.ch/v1
+      selector_model: RCP-AIaaS/Qwen/Qwen3.6-35B-A3B
+      selector_base_url: https://api.swissai.svc.cscs.ch/v1
+  - name: opencode-v2-select
+    import_path: agents.opencode_v2_select:OpenCodeV2Select
+    resume_trajectory: false
+    model_name: swissai/RCP-AIaaS/mistralai/Mistral-Small-3.2-24B-Instruct-2506
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      version: 2.4.5
+      disable_web_search: true
+      prompt_template_path: configs/prompts/optimised_mistral_harness_prompt_setup_c.md.j2
+      vision_model: RCP-AIaaS/Qwen/Qwen3.6-35B-A3B
+      vision_base_url: https://api.swissai.svc.cscs.ch/v1
+      selector_model: RCP-AIaaS/mistralai/Mistral-Small-3.2-24B-Instruct-2506
+      selector_base_url: https://api.swissai.svc.cscs.ch/v1
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.1.0
+    name: dev-hard
+verifier:
+  env:
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    # The tasks' judge.toml sets reasoning_effort = "none". With "none", GLM-5.3
+    # puts its reasoning into the reply, and RewardKit cannot read the score.
+    REWARDKIT_REASONING_EFFORT: low
