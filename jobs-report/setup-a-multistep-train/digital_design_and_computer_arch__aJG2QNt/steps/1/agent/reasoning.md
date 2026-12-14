@@ -1,0 +1,3 @@
+We need to output a markdown file with answer. Provide reasoning, show little endian representation: original hex 0xcafe2b3a, bytes high to low: ca fe 2b 3a? Wait 32-bit number 0xCAFE2B3A: bytes (big-endian) from most significant to least: 0xCA, 0xFE, 0x2B, 0x3A. In little endian memory order, lowest address byte is least significant byte 0x3A, then 0x2B, then 0xFE, then 0xCA at highest address. So representation: byte0=0x3A, byte1=0x2B, byte2=0xFE, byte3=0xCA. In binary each: 0x3A = 00111010, 0x2B=00101011, 0xFE=11111110, 0xCA=11001010. Provide reasoning. Also may show as little-endian 0x3A2BFECA? Actually the 32-bit value when read as little endian from memory yields same numeric value, but representation as sequence of bytes reversed.
+
+Will produce markdown.

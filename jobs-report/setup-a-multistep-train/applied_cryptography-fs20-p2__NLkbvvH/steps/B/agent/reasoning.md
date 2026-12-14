@@ -1,0 +1,1 @@
+We need to write answer file B.md with description of EtM (Encrypt-then-MAC), MtE (MAC-then-Encrypt), and E&M (Encrypt-and-MAC). Provide definitions, algorithms, correctness, and possibly security notes. Provide rigorous reasoning. Ensure markdown format.

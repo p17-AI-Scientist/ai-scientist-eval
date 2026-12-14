@@ -1,0 +1,1 @@
+We need to write answer for question B. Provide high-level description of TLS Handshake and TLS Record Protocol and how they relate. Provide rigorous reasoning, exam style. Output to /app/answers/B.md markdown. So final answer should be the content of that file. Provide sections maybe. We'll write thorough answer.

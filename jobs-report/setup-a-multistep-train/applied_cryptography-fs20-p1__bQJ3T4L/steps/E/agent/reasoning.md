@@ -1,0 +1,3 @@
+We need to write answer for security notion for nonce-based MAC. Should define strong unforgeability under chosen-message attacks with nonce freshness. Provide experiment: generate key, adversary gets Tag oracle that takes (N,M) with fresh N; adversary outputs (N*,M*,T*) such that Vfy accepts and (N*,M*,T*) not previously output by oracle. Advantage defined. Provide suitable notion: SUF-CMA for nonce-based MAC. Provide explanation. Provide rigorous definition. Write in markdown.
+
+Let's craft.

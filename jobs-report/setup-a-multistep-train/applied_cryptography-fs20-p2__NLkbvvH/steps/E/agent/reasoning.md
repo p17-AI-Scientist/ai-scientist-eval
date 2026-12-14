@@ -1,0 +1,1 @@
+We need to provide answer with example showing EtM fails if same key used for CBC encryption and CBC-MAC. Use restricted message space e.g., single block messages. Show attacks break confidentiality (distinguish ciphertexts) and integrity (forge). Provide details and advantage. Provide explanations. Ensure it's markdown.
