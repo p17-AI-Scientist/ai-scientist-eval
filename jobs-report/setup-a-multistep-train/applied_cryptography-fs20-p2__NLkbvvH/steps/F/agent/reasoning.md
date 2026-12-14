@@ -1,0 +1,1 @@
+We need to answer briefly about using a KDF to derive separate keys for encryption and MAC from a master key, ensuring independence, preventing key reuse correlation. Explain process, security properties, how it solves attacks. Provide reasoning.

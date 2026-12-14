@@ -1,0 +1,1 @@
+We need to output a markdown file with answer for question F: describe 0-RTT feature of TLS 1.3, benefits, operation, security weaknesses. Provide rigorous reasoning. Ensure only the file content. Let's craft.

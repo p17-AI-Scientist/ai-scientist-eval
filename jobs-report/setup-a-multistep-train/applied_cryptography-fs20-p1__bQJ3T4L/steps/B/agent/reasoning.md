@@ -1,0 +1,3 @@
+The user asks for answer B, a short description: combine hash H with PRF. Likely use Tag(K, M') = F(K, H(M')). Need H be collision-resistant (or preimage-resistant?). For strong unforgeability, need H be (almost) injective: collision resistance ensures adversary can't find M ≠ M' with same H. So requirement: H must be collision-resistant (or at least second-preimage resistant). So answer: define MAC: Tag(K, M') = F(K, H(M')). Verification: recompute. Property: H must be collision-resistant, so that any forgery in MAC implies forgery in underlying MAC on X.
+
+Provide answer file B.md.

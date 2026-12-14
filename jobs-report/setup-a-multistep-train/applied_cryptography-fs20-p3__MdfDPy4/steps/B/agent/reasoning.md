@@ -1,0 +1,1 @@
+We need to produce answer in Markdown for B.md with definition of IND-CCA game, define (q_d, t, ε)-secure meaning adversary with at most q_d decryption queries, runtime t, advantage ≤ ε. Also explain importance. Provide rigorous reasoning. Ensure format thorough.

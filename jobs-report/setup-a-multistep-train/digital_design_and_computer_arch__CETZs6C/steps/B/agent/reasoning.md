@@ -1,0 +1,1 @@
+We need to produce answer B similar to A but for ISA B: IPC = 2, clock = 600 MHz. Compute MIPS = (2 * 600e6)/1e6 = 1200 MIPS? Let's calculate: 2 * 600 = 1200, yes. So answer is 1200 MIPS. Provide reasoning.

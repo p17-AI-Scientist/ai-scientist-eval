@@ -1,0 +1,1 @@
+The user wants the answer to a question: "What are the main security goals of the TLS Protocol?" Provide answer in Markdown, rigorous reasoning. Need to output a single file content for /app/answers/A.md. So produce markdown with perhaps bullet points and reasoning. No extra text.

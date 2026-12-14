@@ -1,0 +1,1 @@
+We need to answer question C: define generic security (meaning security that holds for any encryption scheme IND-CPA and any MAC UNF-CMA, without extra assumptions). Show E&M not achieve it via counterexample attack using malleable encryption. Provide reasoning. Write markdown.

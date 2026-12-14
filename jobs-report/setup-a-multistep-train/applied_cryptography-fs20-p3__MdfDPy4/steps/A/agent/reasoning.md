@@ -1,0 +1,1 @@
+We need to write answer in markdown, file path /app/answers/A.md. Provide description of KGen, Enc, Dec, correctness definition. Provide rigorous reasoning. So output should be only the content, not path. Just markdown. Provide definitions. Use LaTeX.

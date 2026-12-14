@@ -1,0 +1,1 @@
+We need answer concisely explain deterministic encryption leaks equality etc, breaking IND-CCA by simple distinguishing. Provide reasoning. Write in markdown.

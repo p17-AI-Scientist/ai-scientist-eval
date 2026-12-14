@@ -1,0 +1,1 @@
+Need to write a concise answer about nonce definition and developer attraction. Provide rigorous reasoning. Provide markdown.
