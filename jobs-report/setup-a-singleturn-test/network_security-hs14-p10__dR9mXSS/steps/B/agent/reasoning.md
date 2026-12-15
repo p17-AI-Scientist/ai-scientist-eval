@@ -1,0 +1,1 @@
+We need to answer question B: Monetizing the vulnerability. Provide thorough explanation how Eve can make money from XSS in profile about me. Should be in Markdown. Provide rigorous reasoning. No extra content. So produce answer.

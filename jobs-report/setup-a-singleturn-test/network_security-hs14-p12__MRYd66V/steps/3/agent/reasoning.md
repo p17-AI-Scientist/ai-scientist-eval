@@ -1,0 +1,1 @@
+We need to write answer to question 3: why greylisting still effective, give two possible reasons, rigorous reasoning. Provide markdown. Should be concise but with reasoning. So produce content as a markdown file.

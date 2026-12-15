@@ -1,0 +1,1 @@
+We need answer. The statement: For finite MDP, policy iteration converges to optimal policy in polynomial number of iterations in n and m? Known complexity: Policy iteration can take exponential number of iterations in worst case, though empirical fast. So statement is false. Therefore select B. Output JSON.

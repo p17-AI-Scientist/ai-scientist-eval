@@ -1,0 +1,3 @@
+We need answer: is posterior of GP Gaussian only for specific kernels? In standard GP regression with Gaussian likelihood (Gaussian noise), the posterior over function values is Gaussian for any choice of kernel (covariance function), as the prior is Gaussian process and likelihood is Gaussian, leading to Gaussian posterior. So statement "posterior distribution p(f(x)|D) of a Gaussian process is Gaussian only for specific choices of kernel k" is false. So answer B) False. Need JSON {"selected": "B"}.
+
+Make sure format matches.

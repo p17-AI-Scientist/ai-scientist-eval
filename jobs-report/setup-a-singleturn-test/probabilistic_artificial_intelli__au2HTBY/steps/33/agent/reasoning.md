@@ -1,0 +1,1 @@
+We need answer: For Thompson sampling, you draw a sample function from the posterior GP and select the point that maximizes that sampled function. So statement: "next query point x_{t+1} is selected to maximize the function \tilde{f}, which is randomly drawn from GP(\mu_t, k_t)". That is true. So answer A. Return JSON with selected "A".

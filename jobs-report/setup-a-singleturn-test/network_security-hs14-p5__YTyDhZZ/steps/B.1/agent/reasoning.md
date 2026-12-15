@@ -1,0 +1,1 @@
+We need to answer only question B.1 in Markdown. Provide rigorous reasoning: SQL injection exploits vulnerability in application code, not server. Explain that DB engine can execute queries, but injection arises from unsanitized input. Also mention that server config may affect but primary is code. Provide answer.

@@ -1,0 +1,3 @@
+We need to provide answer for B.1: explain idea behind certificate pinning. Provide rigorous reasoning. Output as a Markdown file at path /app/answers/B.1.md. So respond with markdown content only. Content: explanation of certificate pinning, why and how used, security benefits, implementation, limitations. Provide rigorous reasoning.
+
+We must not include extra text; just the file contents. So produce markdown.

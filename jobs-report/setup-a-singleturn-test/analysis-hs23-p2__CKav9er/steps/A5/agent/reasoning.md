@@ -1,0 +1,3 @@
+We need to solve integral over region between spheres radii sqrt1=1 and sqrt2=√2 of 1/(r^2) dV. Use spherical coordinates: integrand = 1/r^2, volume element r^2 sinθ dr dθ dφ => integrand * Jacobian = 1/r^2 * r^2 sinθ = sinθ. So integral = ∫_{r=1}^{√2} ∫_{θ=0}^{π} ∫_{φ=0}^{2π} sinθ dφ dθ dr = (∫_{r=1}^{√2} dr) * (∫_{θ=0}^{π} sinθ dθ) * (∫_{0}^{2π} dφ) = (√2 -1) * (2) * (2π) = 4π (√2 -1). Wait compute: ∫ sinθ dθ from 0 to π = 2. ∫ dφ = 2π. Multiply gives 4π. times (√2 -1) gives 4π(√2 -1). So answer is 4π(√2 -1). Provide rigorous reasoning, transformation, Jacobian, domain.
+
+Write markdown file with explanation.

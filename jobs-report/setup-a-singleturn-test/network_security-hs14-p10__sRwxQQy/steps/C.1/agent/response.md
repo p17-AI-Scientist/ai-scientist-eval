@@ -1,0 +1,9 @@
+
+
+Eve can still include HTML content in her profile because **client-side validation is inherently untrustworthy**. The browser's execution environment is entirely under the user's control, meaning the validation script can be circumvented without modifying the server. She can bypass the check using the following methods:
+
+1. **Disable JavaScript in the Browser**: Since the HTML detection and block only run via a client-side script triggered on the `update` button press, Eve can simply disable JavaScript in her browser settings. When she submits the form, the validation script will never execute, allowing the raw text (including HTML) to be submitted directly to the server.
+
+2. **Direct HTTP Request / Interception Proxies**: Eve can completely bypass the web interface and the client-side script by crafting a direct HTTP request to the server endpoint responsible for saving the profile. Using command-line tools like `curl`, API clients like `Postman`, or a web proxy like Burp Suite, she can send a `POST` request to the update route with the HTML content embedded in the relevant parameter. Because this request is constructed and sent directly to the server, it never passes through the vulnerable client-side script, and the server will receive and store the malicious HTML.
+
+**Conclusion**: Relying on the client to enforce security policies is a fundamental design flaw. To truly prevent HTML injection, `lessfriendly.com` must implement strict **server-side validation and sanitization** (e.g., HTML entity encoding or a whitelist-based sanitizer) on the endpoint that processes the profile update. Server-side checks are mandatory, as the server receives all data regardless of client-side behavior.

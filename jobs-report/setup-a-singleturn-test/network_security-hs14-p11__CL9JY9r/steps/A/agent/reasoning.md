@@ -1,0 +1,1 @@
+We need to produce answer in Markdown for /app/answers/A.md. Provide rigorous reasoning. Discuss cost effectiveness, market for zero-day vs known, exploit development, botnet building, trade-offs. Provide points, cost calculation, probability of detection, etc. Provide clear structured answer. Let's write.

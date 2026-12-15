@@ -1,0 +1,13 @@
+**Answer – Question A.2**
+
+The essential distinction lies in *how* the session‑key material is established and which secret values are long‑lived:
+
+| Aspect | RSA key‑exchange (TLS_RSA) | DH‑based key‑exchange (TLS_DHE / TLS_ECDHE) |
+|--------|---------------------------|---------------------------------------------|
+| **Construction of the pre‑master secret** | The client generates a random 48‑byte pre‑master secret, encrypts it with the server’s **static RSA public key** (contained in its certificate), and sends the ciphertext to the server. The server decrypts it with its **static RSA private key**. | Both client and server generate fresh **ephemeral DH (or EC‑DH) private exponents** for each handshake. They exchange the corresponding DH public values, each signed with the server’s static private key for authentication, and independently compute the same DH shared secret. This shared secret becomes the pre‑master secret. |
+| **Role of long‑term keys** | The server’s RSA key pair is *static*; it is reused for all hand‑shakes. Compromise of the RSA private key enables an attacker to recover every pre‑master secret ever encrypted with it, breaking forward secrecy. | The server’s static key is used only to **sign** the DH parameters; the DH private exponents are *ephemeral* and discarded after the handshake. Compromise of the static signing key does **not** reveal past session keys because the DH secret depends on the now‑gone ephemeral exponents. |
+| **Perfect forward secrecy (PFS)** | Not provided (unless RSA is combined with a separate PFS mechanism). | Inherent – each session’s DH secret is independent of long‑term keys, yielding PFS. |
+| **Computational profile** | RSA encryption/decryption (modular exponentiation with public exponent e, usually small, and private exponent d). | DH/ECDH requires two modular exponentiations (or elliptic‑curve scalar multiplications) per side; the server additionally performs a signature verification/generation. The cost is comparable but DH/ECDH is generally faster with modern curves. |
+| **Security assumptions** | Relies on the hardness of factoring the RSA modulus (RSA‑PKCS#1 v1.5 or OAEP). | Relies on the hardness of the discrete‑logarithm problem in the chosen group (finite‑field or elliptic‑curve). |
+
+**In summary**, RSA key exchange encrypts a client‑generated secret with a *static* server RSA key, which ties the session secret to that long‑term private key and therefore lacks forward secrecy. DH‑based exchanges, by contrast, generate fresh, ephemeral DH (or EC‑DH) parameters for each handshake; the resulting shared secret is independent of any long‑lived key, giving the connection perfect forward secrecy while still authenticating the server via a signature.

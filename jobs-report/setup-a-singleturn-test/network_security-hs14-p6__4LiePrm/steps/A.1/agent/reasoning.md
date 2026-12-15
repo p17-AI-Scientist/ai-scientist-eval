@@ -1,0 +1,3 @@
+The user asks to answer a written exam question, wants a file at /app/answers/A.1.md. The instruction says to write only the answer file content. Must not include any extra text. So we need to output the content of the file in Markdown. Provide rigorous reasoning, only answer. Should include explanation of principle to achieve PFS for TLS connections. Provide a brief explanation, but rigorous. So deliver in markdown format.
+
+Thus final answer is just the content.

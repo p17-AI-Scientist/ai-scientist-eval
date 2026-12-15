@@ -1,0 +1,15 @@
+We need to answer MC4: Determine number of maximal solutions for IVP y' = cube root(y^2) , y(0)=0. Equation: y' = (y^2)^{1/3} = (y^2)^{1/3} = |y|^{2/3} * sign? Actually cube root of y^2: Since y^2 >=0, the real cube root is nonnegative: (y^2)^{1/3} = (|y|)^{2/3}. So RHS = |y|^{2/3} >=0. So ODE is y' = |y|^{2/3}. For y >=0, y' = y^{2/3}. For y <=0, y' = (-y)^{2/3} = |y|^{2/3} >0 as well. So derivative nonnegative, so solution cannot decrease; starting at 0, can remain zero or increase.
+
+We need maximal solutions (in sense of maximal interval). Usually ODE with Lipschitz fails uniqueness; there are many solutions: y(t)=0 for t in some interval, then after some time follow nontrivial solution. Solve ODE for y>=0: dy/dt = y^{2/3}. Separate: dy / y^{2/3} = dt => y^{1/3} *3 = t + C? Compute: ∫ y^{-2/3} dy = (3) y^{1/3}. Indeed integrate: ∫ y^{-2/3} dy = ( y^{1/3} )/(1/3) = 3 y^{1/3}. So 3 y^{1/3} = t + C. So y = ((t+C)/3)^3. For initial condition y(0)=0, we can have C =0 → y(t) = (t/3)^3 for t ≥0? Actually formula yields y(t)= (t/3)^3 for all t but note for t negative, y becomes negative, but ODE for negative y would still have y' = |y|^{2/3} positive, but derivative of negative cubic gives derivative? Let's compute y(t) = (t/3)^3 = t^3/27. For t negative, y negative, but then RHS is |y|^{2/3}= ((-t^3/27) )^{2/3} = (|t|^3/27)^{2/3} = (|t|^2)/9 ??? Actually y^{2/3} absolute: |t^3/27|^{2/3} = (|t|^3/27)^{2/3} = |t|^2 / (27^{2/3}) = |t|^2 / (9). While derivative dy/dt = 3t^2/27 = t^2/9 = |t|^2/9. That matches RHS since |t|^2 = t^2. So works for all t; derivative positive for t>0, zero at t=0, positive for t<0 also? Actually derivative = t^2/9 ≥0 always, matches RHS positive. So solution y(t)= (t/3)^3 works globally, passing through zero.
+
+But uniqueness fails: there are also solutions that stay zero for some time τ ≥0 then follow the cubic shifted: y(t)=0 for t ∈ [0, τ]; for t> τ, y(t) = ((t-τ)/3)^3. Also could define for t<0? Maximal solution perhaps defined on interval containing 0 and cannot be extended further. Since ODE is autonomous, we can also have solution that is zero for all t (identically zero). That's a maximal solution defined on ℝ. Also the one with τ >0 is defined on ℝ as piecewise: zero up to τ, then cubic afterwards; still defined for all t: for t<0? initial at 0, we can also extend backwards using same pattern? Since ODE forward in time: we can consider maximal solution defined on ℝ maybe with piecewise. For t<0, we can also have same rule: maybe zero for t≤0? Actually initial condition at 0, we can define solution for t<0 as zero? Since the ODE backward time also holds zero derivative? zero satisfies ODE. Could also reflect cubic for negative times? Let's analyze: If we choose τ>0, we define solution as:
+
+y(t) = 0 for t ∈ [0, τ]; for t > τ, y(t) = ((t-τ)/3)^3.
+
+For t<0, we could also continue as zero (since ODE satisfied). So solution defined on (-∞, ∞). That's maximal.
+
+Thus there are infinitely many solutions parameterized by τ ≥0 (including τ=∞ corresponds to zero solution? Actually τ=∞ gives identically zero). So uncountably infinite many.
+
+Thus answer: D) Unendlich viele.
+
+Return JSON.

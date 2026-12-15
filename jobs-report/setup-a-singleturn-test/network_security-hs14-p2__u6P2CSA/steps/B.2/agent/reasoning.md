@@ -1,0 +1,3 @@
+We need to output the content for /app/answers/B.2.md in Markdown: answer to Question B.2: one advantage and one disadvantage of network level DoS attacks from the attacker's perspective. Provide rigorous reasoning. So we write a short essay: advantage: low barrier, can amplify, large impact with little resources, anonymity, can use botnet etc. Disadvantage: requirement of large bandwidth; detection and mitigation; legal risk; limited control over target once attack started; potential collateral damage; difficulty of targeting specific services; can be mitigated by filtering, rate limiting, CDN.
+
+Let's write concise but rigorous. Use bullet points. Provide justification. Output only the file content (Markdown).

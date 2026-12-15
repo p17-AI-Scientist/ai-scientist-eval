@@ -1,0 +1,1 @@
+We need determine if statement is true. Random Fourier Features (RFF) approximates shift-invariant kernels by mapping to finite dimensional feature using random Fourier basis such that dot product approximates kernel. That's correct. So statement is true. Answer JSON selected "A".

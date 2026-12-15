@@ -1,0 +1,3 @@
+We need to answer True or False. Statement: In Bayesian linear regression, the posterior distribution over function values at test points is always Gaussian regardless of prior distribution over weights and noise model. Is that true? In Bayesian linear regression, assuming Gaussian prior on weights and Gaussian noise, the posterior predictive distribution is Gaussian. If prior is non-Gaussian or noise model non-Gaussian, posterior predictive may not be Gaussian. So statement is false. So answer B) False. Need JSON: {"selected": "B"}.
+
+Check if label should be "B" or "False"? Options are A) True, B) False. Label is "B". So output JSON.

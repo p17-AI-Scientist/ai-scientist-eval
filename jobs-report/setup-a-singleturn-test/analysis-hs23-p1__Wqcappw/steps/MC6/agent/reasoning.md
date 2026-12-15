@@ -1,0 +1,7 @@
+We need to solve MC6: Find centroid (center of mass) of upper half-disk of radius 1 (including diameter). Uniform density. Coordinates: by symmetry x=0. y-coordinate = (4R)/(3π) for a semicircle (area). Wait formula: centroid of a semicircle (area) measured from center of full circle? For a semicircle (flat side along diameter), centroid is at distance 4R/(3π) from flat side (i.e., from the diameter) along the axis of symmetry. Actually, for a semicircular area, centroid distance from the center of the full circle (origin) is 4R/(3π) * (??). Let's recall: centroid of a semicircle measured from center of full circle along y-axis (i.e., from origin) is (4R)/(3π). But that seems measured from the flat side? Let's verify.
+
+Standard result: For a semicircular area of radius R, the distance from the flat side (diameter) to the centroid is 4R/(3π). Since the flat side is at y=0, the centroid y-coordinate is 4R/(3π). Indeed the origin is at center of full circle; flat side is at y=0? Wait coordinates: For upper half-disk defined by x^2 + y^2 ≤ R^2, y ≥ 0. The diameter is along x-axis from -R to R at y=0. Then centroid y-coordinate = (4R)/(3π). So for R=1, y = 4/(3π). Option B: (0, 4/(3π)). Indeed B matches.
+
+Option A: (0,4π/9) is not. So answer is B.
+
+Thus JSON: {"selected": ["B"]}

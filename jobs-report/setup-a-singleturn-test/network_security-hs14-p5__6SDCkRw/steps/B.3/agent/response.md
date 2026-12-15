@@ -1,0 +1,9 @@
+
+
+The server's defence can be defeated by exploiting the **case-insensitivity of SQL keywords**. In virtually all relational database management systems (RDBMS), SQL keywords are case-insensitive. Therefore, an attacker can simply change the capitalization of the keyword, submitting `' Or '` or `' oR '` instead of `' OR '`. A naive, case-sensitive substring check will not match the altered casing, but the database engine will still parse it as the logical `OR` operator, resulting in a successful injection.
+
+Additionally, the defence can be systematically bypassed using other standard evasion techniques:
+- **Alternative Whitespace:** SQL parsers accept various whitespace characters (e.g., tabs `\t`, newlines `\n`, or carriage returns) as valid token separators. Substituting a standard space with a tab (e.g., `' OR `) or newline will evade a filter that strictly matches the ASCII space character.
+- **Omitting Spaces:** Depending on the specific SQL engine and query structure, the parser may still correctly identify `'OR'` as the keyword even without surrounding spaces (e.g., `'OR'`).
+- **Input Encoding/Obfuscation:** If the validation occurs on the raw HTTP request before URL-decoding or character-set conversion, percent-encoding (e.g., `%20` for spaces) or other encoding schemes can mask the payload from the string-matching filter.
+- **Alternative Logical Operators:** The attacker can substitute `OR` with `AND` (e.g., `' AND 1=1 `). In the context of authentication bypass, `AND` is frequently used alongside a tautology to achieve the same unintended access without triggering the specific `OR` filter.

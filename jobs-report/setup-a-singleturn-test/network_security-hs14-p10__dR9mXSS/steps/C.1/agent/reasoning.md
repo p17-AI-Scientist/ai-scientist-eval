@@ -1,0 +1,6 @@
+We need to answer question C.1: How can Eve still include HTML content in her profile despite client-side script that blocks HTML content? Need rigorous reasoning. Likely methods: bypass client-side validation by disabling JavaScript, using browser dev tools to edit form, using an HTTP proxy, using crafted request, using XSS encoding like HTML entities, using Unicode homoglyphs, using an encoded representation that bypasses filter, e.g., using < and > in different encodings, using HTML comments, using style attributes? The script checks for '<' and '>' maybe simple. Eve can use Unicode encoding (e.g., %3C%3E) or use onerror attributes? The question expects answer: She can circumvent client-side validation by sending request directly (e.g., using cURL, Burp Suite) to bypass script, or disable JavaScript, or use a proxy, or use a malformed input that passes the check but is interpreted as HTML by server (e.g., use angle brackets encoded as HTML entities that later get decoded). Since server presumably does not validate, only client-side.
+
+Thus answer should describe: client-side validation can be bypassed because it's not enforced server-side; Eve can submit raw HTTP request using tools, or disable JavaScript, or use browser dev tools to modify POST data.
+
+Will write in Markdown with reasoning.
+

@@ -1,0 +1,1 @@
+We need to answer True or False. Statement: Bayesian linear regression can be applied to non-linear transformations of the input variable x. Yes, you can use basis functions (e.g., polynomial, kernel) i.e., apply non-linear transformation then linear regression in features. So statement is true. Answer JSON with selected "A".

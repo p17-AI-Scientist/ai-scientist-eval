@@ -1,0 +1,1 @@
+We need to answer Question B.2: Why are input strings such as `' OR '1' = '1` a security risk for SQL if not properly checked? Provide rigorous reasoning, exam style. Provide in Markdown file. So produce answer content.

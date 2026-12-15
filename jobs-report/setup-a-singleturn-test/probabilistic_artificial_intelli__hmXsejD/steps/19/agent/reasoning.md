@@ -1,0 +1,7 @@
+We need to answer True or False regarding statement: "The kernel k: R x R -> R defined by k(x,x') = 3 e^{(x - x')^2} + 5 cos(x - x') is stationary but not isotropic." Need to evaluate properties.
+
+Definitions: A kernel is stationary if it depends only on x - x', i.e., translation invariant. For real line, isotropic means depends only on distance |x - x'| (i.e., radial). In 1D, distance is absolute difference, but also translation invariant.
+
+Stationary: k(x,x') = k(x - x'). Here k = 3 e^{(x - x')^2} + 5 cos(x - x'). That depends on (x - x') in both terms: exponential of squared difference, and cosine of difference. So it's stationary (depends only on difference). Is it isotropic? For 1D isotropy usually identical to stationarity? But isotropic commonly defined for multivariate input: depends only on Euclidean norm of difference: ||x - x'||. In 1D, |x - x'| = sqrt((x - x')^2). Since the function depends on (x - x')^2 inside exp and cos of (x - x'), cos is even so depends on |x - x'|? cos(x - x') = cos(|x - x'|) because cos is even. For exponential, e^{(x - x')^2} = e^{( |x - x'|)^2 } also depends only on squared distance. So it depends only on the distance, not direction. So it's isotropic as well. However isotropy usually requires function of the norm, which holds. Hence statement "stationary but not isotropic" is false. So answer B) False.
+
+Thus JSON: {"selected":"B"}

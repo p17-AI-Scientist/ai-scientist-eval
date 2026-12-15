@@ -1,0 +1,87 @@
+# Setup A, single-turn context, on the TEST split, all three models.
+#
+# 66 tasks x 3 models = 198 trials.
+#
+# WHY THIS RUN EXISTS. Setup A on test existed only as `multistep-llm`
+# (jobs-report/setup-a-multistep-test), which carries the model's own previous
+# replies as chat history. The single-turn arm carries the earlier parts of a
+# problem as questions only and drops the model's own answers -- see
+# agents/bare_llm/messages.py:single_turn_content, "The replies of the model
+# are left out on purpose. They are state that the agent would have to carry
+# for the model, which is what a harness does."
+#
+# A single-turn A on test did exist, but only under the older
+# configs/prompts/bare_llm_prompt_v1.md: gpt-oss and Mistral in
+# jobs-report/screen-test-gptoss-mistral-v1, Qwen in
+# jobs-report/setup-a-test-v1. This run puts all three models on
+# bare_llm_prompt_setup_a.md, the same prompt as the multistep test arm, so
+# single-vs-multi on test differs by context handling and not by prompt.
+#
+# KNOWN CONFOUND, chosen deliberately: json_followup is false here, matching
+# screen-*-dev-v110 and screen-test-gptoss-mistral-v1, while the multistep arm
+# allows up to 3 JSON follow-ups (MultistepLLMOptions.max_json_followups
+# default). 183 of 414 answer files on test are `.json` (44%), so this arm gets
+# 0 JSON retries against multistep's 3 on nearly half the answer files. Any
+# single-turn deficit on those steps may be JSON recovery rather than context.
+# Do not read the single-vs-multi delta as a pure context effect.
+#
+# Agent block is otherwise copied from A_multistep_train.yaml with the agent
+# swapped, so the rest stays comparable to the existing Setup A runs.
+job_name: setup-a-single-test-v1
+n_samples: 1
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 2
+# The judge (GLM-5.3) rate-limits: same backoff as every other arm,
+# exclude_exceptions empty on purpose so every error type is retried.
+retry:
+  max_retries: 2
+  wait_multiplier: 2.0
+  min_wait_sec: 60.0
+  max_wait_sec: 360.0
+  exclude_exceptions: []
+agents:
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/openai/gpt-oss-120b
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_setup_a.md
+      context_mode: single_turn
+      json_followup: false
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_setup_a.md
+      context_mode: single_turn
+      json_followup: false
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/mistralai/Mistral-Small-3.2-24B-Instruct-2506
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_setup_a.md
+      context_mode: single_turn
+      json_followup: false
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.1.0
+    name: test
+verifier:
+  env:
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    # The tasks' judge.toml sets reasoning_effort = "none". With "none", GLM-5.3
+    # puts its reasoning into the reply, and RewardKit cannot read the score.
+    REWARDKIT_REASONING_EFFORT: low

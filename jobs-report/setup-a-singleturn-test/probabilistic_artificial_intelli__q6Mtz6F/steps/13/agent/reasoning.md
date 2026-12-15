@@ -1,0 +1,3 @@
+We need decide statement: For RBF kernel k(x,x') = σ_p^2 * exp(-||x-x'||^2/(2 l^2)). Expectation of f(x)f(x') = k(x,x') (since zero-mean GP). For any two distinct points, distance >0. As l increases, denominator 2 l^2 larger, exponent argument -d^2/(2 l^2) becomes less negative (closer to 0), so exp term increases (since exp of less negative). Thus k increases with l. So the expectation increases, not decreases. Therefore statement "decreases as l increases" is false. So answer B) False.
+
+Return JSON.
