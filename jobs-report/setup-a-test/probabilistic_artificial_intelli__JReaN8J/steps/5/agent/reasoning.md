@@ -1,1 +1,0 @@
-We need answer. Need determine false because Gaussian posterior function values not always if prior/noise non-Gaussian. Bayesian linear regression with Gaussian prior and Gaussian noise yields Gaussian posterior predictive. Statement says regardless prior and noise, false. Need exact JSON.

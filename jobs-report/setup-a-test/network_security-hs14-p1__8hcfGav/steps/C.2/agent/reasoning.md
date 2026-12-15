@@ -1,1 +1,0 @@
-We need answer C.2. Need write Markdown. Transfer risk example insurance. Need rigorous reasoning. Avoid confusing with risk transfer. Flower shop: buy insurance policy covering theft/vandalism. Or outsource cash handling to armored car? Insurance is transfer via contract. Need answer exact content. Ensure not too verbose but exam. No tools. Final only file content.

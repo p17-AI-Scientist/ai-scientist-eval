@@ -1,1 +1,0 @@
-We need answer. Need reason. GP zero mean, covariance E[f(x)f(x')] = k(x,x') = σp^2 exp(-||x-x'||^2/(2 l^2)). For x != x', as l increases, exponent denominator increases, exponent less negative (approaches 0), covariance increases toward σp^2. Statement says decreases as l increases. False. Need output JSON. Ensure exact.

@@ -1,7 +1,0 @@
-The main difference is that RSA-based key exchange is a **key transport** mechanism, while DH-based key exchange is a **key agreement** mechanism.
-
-- In RSA key exchange, the client generates the pre-master secret and encrypts it with the server’s long-term RSA public key. The server decrypts it with its private key, and both derive the session keys. Thus confidentiality depends directly on the server’s long-term RSA private key; if that key is later compromised, recorded past sessions can be decrypted. RSA therefore does **not** provide forward secrecy. Its handshake is relatively simple and cheap, but for a given security level RSA generally requires larger keys than elliptic-curve DH.
-
-- In DH-based key exchange, both parties contribute fresh ephemeral public values and compute a shared secret from their own ephemeral private values. The server’s long-term key is used only to authenticate/sign the exchange, not to transport the session secret. Therefore compromise of the long-term key later does not reveal past session keys, giving forward secrecy. The cost is additional exponentiation and handshake data, and in TLS 1.2 the DH parameters must be negotiated or selected securely.
-
-So the key metric difference is: RSA exchanges a client-chosen secret under the server’s long-term key, whereas DH lets both sides jointly derive a fresh secret, trading somewhat higher handshake cost for perfect forward secrecy.

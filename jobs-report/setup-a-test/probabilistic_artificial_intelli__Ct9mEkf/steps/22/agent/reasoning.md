@@ -1,1 +1,0 @@
-We need answer. Need compute variance f(x)-f(x'). f = b + w^T z(x). b cancels. Difference = sum_i w_i (z_i(x)-z_i(x')). Since independent across i mean zero. Variance sum_i w_i^2 Var(z_i(x)-z_i(x')). Var = E[z_i(x)^2]+E[z_i(x')^2]-2E[z_i(x)z_i(x')] = C(x,x)+C(x',x')-2C(x,x'). Multiply weights squared. Option A. Need output JSON.

@@ -1,3 +1,0 @@
-We need answer B.2. Need content in md. Need one advantage and one disadvantage of network-level DoS attacks from attacker POV. Need rigorous. Network-level DoS likely volumetric/network layer (L3/L4) vs application layer. Advantage: can exhaust bandwidth/connection state with high volume; may be simple, hard to filter, can be distributed, affects many clients, low effort per packet; does not require application protocol knowledge/session. Disadvantage: requires large amount of attack traffic/resources/botnet to saturate bandwidth; more likely to be detected/mitigated by upstream scrubbing/rate limiting; spoofing may be filtered; collateral damage; less stealthy. Need one each. Ensure exact.
-
-Need answer only file content. Markdown.

@@ -1,1 +1,0 @@
-We need answer exact JSON. Need determine. Thompson sampling in BO: draw sample function from posterior GP, maximize it, query argmax. Statement: next query point selected to maximize function tilde f randomly drawn from GP(mu_t,k_t). Is true. Need be careful posterior GP covariance k_t. Yes. Select A. Return JSON only.

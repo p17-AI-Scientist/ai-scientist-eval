@@ -1,1 +1,0 @@
-We need answer MC6 only? Need provide JSON. Centroid of upper half disk radius 1: y-bar = (1/area) ∫ y dA. area=π/2. Integral over upper half disk y dA = ∫_0^π ∫_0^1 (r sinθ) r dr dθ = (1/3)*2 = 2/3. Divide by π/2 = 4/(3π). Option B. Need final only file content.

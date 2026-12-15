@@ -1,1 +1,0 @@
-We need answer. Need determine true/false. GP posterior for f(x) given data with Gaussian noise and zero mean GP is Gaussian for any valid kernel (positive definite) because joint Gaussian and conditioning Gaussian. Statement "only for specific choices" false. Need output JSON only.

@@ -1,9 +1,0 @@
-We need answer E. Need explain real_escape_string() and htmlentities() used in lab prevent SQLi and XSS. Need rigorous. We need be careful: In PHP, mysqli_real_escape_string escapes special chars in string for use in SQL, but doesn't prevent all SQLi if not used with quotes/context, numeric etc. htmlentities converts applicable chars to HTML entities, used escaping output to prevent XSS. Need mention charset, contexts. Answer in markdown. Since only file E? User gave A-D? Actually final asks E only. Need write answer for /app/answers/E.md. Reply exact content. Need include function definitions.
-
-real_escape_string() — PHP mysqli_real_escape_string (or mysql_real_escape_string) escapes NUL, \n, \r, \, ', ", \x1a. It makes string safe to place inside quoted SQL string literal by preventing quote chars from terminating literal and backslash from escaping. Must be used after correct connection charset set, and only for string literals; identifiers require whitelist/backticks; numeric values must be validated/cast. Best is prepared statements. It does not "sanitize" SQL generally.
-
-htmlentities() — converts all characters that have HTML character entity equivalents into entities (e.g. < to &lt;, > to &gt;, & to &amp;, " to &quot; depending flags/encoding). It makes user input render as text in HTML rather than markup/script. Use when outputting into HTML body/attributes, with correct encoding flags (ENT_QUOTES, charset) to cover quotes. It prevents XSS in HTML context; not for JS/CSS/URL contexts. It is output encoding, not input validation.
-
-Need answer perhaps mention the lab uses real_escape_string to prevent SQL injection and htmlentities to prevent XSS. Explain mechanisms.
-
-Need final only markdown.

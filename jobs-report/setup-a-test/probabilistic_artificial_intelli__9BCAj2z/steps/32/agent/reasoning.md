@@ -1,1 +1,0 @@
-We need answer exact JSON to file content. Need reason. Acquisition is essentially expected improvement with margin ζ? Standard EI: (μ - f* - ζ)Φ((μ-f*-ζ)/σ)+σ φ(...). Parameter ζ controls exploration-exploitation. Larger ζ subtracts more, favors high uncertainty/exploration. Option C. Need just JSON. Ensure only content.

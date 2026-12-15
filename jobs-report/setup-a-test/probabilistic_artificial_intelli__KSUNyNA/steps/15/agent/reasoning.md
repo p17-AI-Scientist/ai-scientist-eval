@@ -1,1 +1,0 @@
-We need answer. Need reason. GP zero mean, RBF kernel. E[(f(x)-f(x'))^2] = Var f(x)+Var f(x')-2Cov = 2σp^2(1 - exp(-||Δ||^2/(2l^2))). For Δ≠0, as l increases, exponent -c/l^2 increases toward 0, exp increases toward 1, difference decreases. True. Need output JSON only exact content.

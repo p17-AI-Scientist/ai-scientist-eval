@@ -1,5 +1,0 @@
-Certificate pinning means that a client associates a particular server identity with a specific expected certificate, public key, or issuing CA, and accepts only a certificate that matches this pinned value. During the TLS handshake, even if the presented certificate chains to a trusted CA and is otherwise valid, the client rejects the connection unless the certificate or public key matches the preconfigured pin.
-
-The security benefit is that pinning narrows trust from “any CA trusted by the system” to “this specific key/certificate/CA for this service.” It mitigates man-in-the-middle attacks caused by a compromised or misbehaving CA, a fraudulent certificate, or a user-installed rogue root certificate.
-
-The main operational requirement is careful pin management: pins must be updated before certificate/key rotation, and normally backup pins are included to avoid locking out clients if the primary key changes. Thus certificate pinning trades flexibility for stronger authentication of a specific service.

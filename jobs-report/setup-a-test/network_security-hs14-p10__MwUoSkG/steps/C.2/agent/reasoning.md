@@ -1,3 +1,0 @@
-We need answer C.2 only. Need exact content answer file. We need craft rigorous concise. Problem: client-side validation only; admin prevent by server-side validation/sanitization/encoding. Need mention don't trust client. Server-side validation allowlist, reject HTML, HTML-escape output, use templating autoescaping, CSP maybe defense in depth, consider content sanitization if HTML allowed. lessfriendly no HTML allowed: server must validate and store plain text; on output HTML-encode. Also perhaps reject requests lacking token? Not central. Mention keep client-side for UX but enforce server side.
-
-Need produce Markdown. Ensure not too verbose.

@@ -1,1 +1,0 @@
-We need answer false. Bayesian linear regression integrates over posterior, not single deterministic weight vector, unless approximation. Question wording "we use a single deterministic weight vector w when making prediction" likely false because predictive distribution integrates over w. Need output JSON exact.

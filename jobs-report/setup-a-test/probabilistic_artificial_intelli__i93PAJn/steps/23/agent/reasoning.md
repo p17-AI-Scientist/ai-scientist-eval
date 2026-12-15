@@ -1,1 +1,0 @@
-We need answer. Need determine true/false. Mode posterior doesn't require Z because argmax p/Z same as argmax numerator, Z constant wrt w. False. Need output JSON only exact.

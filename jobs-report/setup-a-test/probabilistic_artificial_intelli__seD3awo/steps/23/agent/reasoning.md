@@ -1,1 +1,0 @@
-We need answer to file content only. Need determine true/false. Posterior mode argmax p = (1/Z) prior product likelihood. Z constant wrt w, does not affect argmax. Thus computation does not require knowing Z. Statement "always requires knowing value of Z" false. selected B. JSON exact.

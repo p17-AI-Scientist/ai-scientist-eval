@@ -1,1 +1,0 @@
-We need answer. Need determine statement. GP zero mean, covariance E[f(x)f(x')] = k(x,x') = sigma_p^2 exp(-||x-x'||^2/(2 l^2)). For fixed distinct points, distance d>0. As l increases, exponent -d^2/(2l^2) becomes less negative, approaches 0, so exp increases toward 1, covariance increases. Statement says decreases as l increases. False. Need output JSON only.

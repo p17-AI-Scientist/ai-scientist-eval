@@ -1,1 +1,0 @@
-We need answer JSON only. Need determine true/false. Statement: Random Fourier Features constructs finite-dimensional feature map phi so that k_hat = phi(x)^T phi(x') approximates shift-invariant covariance function k(x,x') of GP. This is true, via Bochner's theorem sampling frequencies from spectral distribution. Need output exact JSON.

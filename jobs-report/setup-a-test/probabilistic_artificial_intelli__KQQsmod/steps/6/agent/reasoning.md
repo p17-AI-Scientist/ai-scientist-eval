@@ -1,1 +1,0 @@
-We need answer. Bayesian linear regression can apply to nonlinear transformations of input, basis functions. True. Need output JSON exact.

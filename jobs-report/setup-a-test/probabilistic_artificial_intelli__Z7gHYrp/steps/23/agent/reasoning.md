@@ -1,1 +1,0 @@
-We need answer. Need be careful: Mode posterior doesn't require Z because constant. Statement "always requires knowing Z" false. So selected B. Need output exact JSON file content.

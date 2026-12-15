@@ -1,5 +1,0 @@
-We need answer Q3 only. Need write /app/answers/3.md content. Need two reasons why greylisting still effective. Need rigorous reasoning. Must reply exact content of answer file. We need not write Q1/Q2. We should answer Q3 in Markdown. Need concise but exam-like. Need two possible reasons. Let's craft.
-
-Need discuss economic/asymmetric cost: spammers send high volume, retries require maintaining state/queue per recipient/triplet and waiting, reduces throughput and increases resources; legitimate MTAs retry by design. Many spam campaigns are fire-and-forget, botnets, snowshoe, short-lived domains/IPs, cannot wait or maintain same triplet. Also greylisting is cheap and complements other filters, low false positive (only delay), hard to detect? It works at SMTP layer before content; spammers can't know if temporary failure due greylisting vs other? It increases cost. Need two possible reasons. Mention persistent retry bypass possible, but effectiveness due majority not adapting and state coupling.
-
-Need "in your opinion" but rigorous. Let's produce two reasons with headings. Ensure file content only.

@@ -1,1 +1,0 @@
-We need answer only JSON. Need determine MC2. Statement: If all directional derivatives exist then f differentiable. False. Need selected B? Options A Wahr, B Falsch. Answer {"selected":"B"}. Ensure exact.

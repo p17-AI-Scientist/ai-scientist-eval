@@ -1,1 +1,0 @@
-We need answer exact file. Need determine true/false. Random Fourier Features approximate shift-invariant kernels via finite feature map with phi(x)^T phi(x') approximates k(x-x')? Typically RFF: k(x-y)=∫ p(w) e^{iw^T(x-y)} dw ≈ φ(x)^T φ(x') where φ(x) = sqrt(2/m)[cos(w_i^T x + b_i)] maybe unbiased. Statement true. Need JSON only.

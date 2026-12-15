@@ -1,2 +1,0 @@
-We need answer only final file content. Need compute integral over spherical shell 1<=r^2<=2 (r from1 to sqrt2) of 1/r^2 times volume element 4πr^2 dr =4π∫1^{sqrt2} dr=4π(√2-1). Need rigorous. Note problem maybe coordinate order dx dy dz no matter. Provide markdown. Use exact content. 
-Need consider if they expect answer only? "Write complete answer... rigorous reasoning". We can provide concise proof. Must not mention earlier A3 mistakes. Final only.

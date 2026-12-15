@@ -1,3 +1,0 @@
-We need answer C.1. Need describe attack when typing https vs http. Likely SSL stripping / sslstrip. If type http://www.x.com, initial request is plaintext HTTP, attacker MITM can intercept and prevent redirect to HTTPS, serving HTTP page or proxy, capturing credentials. If type https://www.x.com, browser initiates TLS directly, attacker cannot transparently strip because certificate validation; they can block or attempt MITM but not without cert. Difference: HSTS? Not mentioned. Need explain server redirects immediately but redirect itself over HTTP is vulnerable. Also if user types https directly, no plaintext initial request. Could mention bookmark or HSTS. Need rigorous.
-
-Need answer only file content.

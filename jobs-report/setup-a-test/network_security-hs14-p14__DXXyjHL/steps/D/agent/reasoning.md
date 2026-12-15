@@ -1,3 +1,0 @@
-We need answer only D.md content. Need explain racoon and setkey use cases in IPSec. Need rigorous reasoning. We don't have lab context. Need likely from Linux IPsec tools: racoon is IKE daemon for key exchange (ISAKMP/IKE) negotiating SAs; setkey is configuration tool for kernel SAD/SPD (Security Association Database / Security Policy Database), manually add/delete policies and SAs, and dump. Use cases: racoon automates negotiation for IPsec tunnels/transport; setkey configures kernel IPsec policies/associations, can be used manually without IKE or to inspect/configure SPD/SAD, set policies, keys. Need mention racoon uses setkey? Historically racoon can invoke setkey to install SAs? Let's craft concise.
-
-Need final exact content of answer file. Use markdown. No extra.

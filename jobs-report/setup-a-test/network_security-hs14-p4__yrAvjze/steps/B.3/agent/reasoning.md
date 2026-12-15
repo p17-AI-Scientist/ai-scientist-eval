@@ -1,1 +1,0 @@
-We need answer B.3 only. Need total alarms = true alarms + false alarms. All malicious raise alarm prob 1 => 10. False ~99.9999. Total 109.9999 ~110. Need rigorous. Include formula. Ensure not overdo.

@@ -1,1 +1,0 @@
-We need answer. Need reason. GP zero mean RBF variance sigma_p^2. f(x) prior variance k(x,x)=sigma_p^2 exp(0)=sigma_p^2. E[f(x)^2] = Var = sigma_p^2. If sigma_p^2 increases, yes increases for all x (strictly if increase). Option A. Need output exact JSON file content.

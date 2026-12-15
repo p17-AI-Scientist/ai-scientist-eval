@@ -1,1 +1,0 @@
-We need answer. Need determine if k=(x-x')^2 valid kernel. Kernel valid iff positive semidefinite and symmetric. k(x,x')=(x-x')^2 = x^2 -2xx' + x'^2. Is it PSD? For any points, Gram matrix with entries (xi-xj)^2. Check n=2: matrix [[0,(x1-x2)^2],[same,0]]. Eigenvalues ±d^2, negative unless equal. Not PSD. False. Need output exact JSON.

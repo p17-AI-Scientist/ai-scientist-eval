@@ -1,1 +1,0 @@
-We need answer. Need know VI convergence finite MDP gamma<1. Value iteration converges for finite MDP discounted. Even if? With finite states/actions and gamma in [0,1), contraction sup norm, converges. So statement "does not converge" false. Need output JSON only. selected label B.

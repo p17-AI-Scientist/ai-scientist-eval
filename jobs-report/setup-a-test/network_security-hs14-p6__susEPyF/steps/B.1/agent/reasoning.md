@@ -1,1 +1,0 @@
-We need answer only content of file. Need concise. Question B.1 certificate pinning idea. Need rigorous. Markdown. Include associate host/service with expected cert/public key/CA, enforce in client, prevents MITM by rogue CA cert. Explain variants. Mention risks rotation. Since 1 point brief. Need exact answer file content. No tools. Reply only content.

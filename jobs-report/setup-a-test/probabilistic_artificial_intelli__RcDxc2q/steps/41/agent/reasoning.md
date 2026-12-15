@@ -1,1 +1,0 @@
-We need answer. Q-learning is model-free, does not estimate transition model. False. Need exact JSON.

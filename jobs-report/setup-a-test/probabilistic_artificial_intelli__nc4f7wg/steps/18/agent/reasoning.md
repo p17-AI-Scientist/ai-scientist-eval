@@ -1,1 +1,0 @@
-We need answer. Need determine if k=(x-x')^2 valid kernel. Symmetric yes. PSD? For scalar x. Variance of sum a_i? Sum a_i a_j (x_i-x_j)^2. Is it PSD? (x_i-x_j)^2 = x_i^2 + x_j^2 -2 x_i x_j. Kernel can be written? It is not PSD? Check points 0,1 with coefficients 1,-1: sum a_i a_j k = a1^2*0 + a2^2*0 +2 a1 a2 (0-1)^2 =2*1*(-1)*1 = -2 <0. Not PSD. False. Need output JSON exact.

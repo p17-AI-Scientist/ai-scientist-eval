@@ -1,5 +1,0 @@
-We need answer D. Need count Ass_NS applications in derivation tree. We previously said Seq once. Need count assignments. Program: while y=0 do (while x>0 do (x:=x-2; y:=y+3) end) end. Initial x=1,y=0.
-
-Execution: outer condition true. inner condition x>0 true. body assignments x:=x-2 -> x=-1, y:=y+3 -> y=3. Then inner condition x>0 false ends. Outer re-evaluate y=0? y=3 false ends. So assignments executed once each: x:=x-2 and y:=y+3, each Ass once. But derivation tree includes also? Assignments only evaluated when executed, no extra. So Ass_NS applied 2 times. Need be careful: Natural semantics derivation tree for statement s. The outer while with WhT: premise body (inner while) and recursive outer while. Inner while WhT: premise body Seq and recursive inner WhF. Seq has two premises: Ass for x, Ass for y. So Ass applied twice. Answer 2.
-
-Need output Markdown. Ensure no extraneous? We need final only.

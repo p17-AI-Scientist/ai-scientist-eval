@@ -1,1 +1,0 @@
-We need answer C.2. Need provide action transfer risk. Example buy insurance. Need rigorous reasoning. Only file content. Need exact. Could say purchase theft/insurance policy. Transfer means shift financial consequence to third party. Need maybe "take out an insurance policy covering theft/burglary". Ensure not avoidance/mitigation. Write markdown.

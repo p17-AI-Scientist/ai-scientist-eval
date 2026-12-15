@@ -1,3 +1,0 @@
-We need answer. Need reason. Linear scaling logits sigma(b z + a) with a>0, b=1. This adds positive shift to logits. Sigmoid monotone increasing, so for any z, sigma(z+a)>sigma(z) since a>0. Thus predicted prob y=1 increases. Confidence that event takes place y=1 increases. Option A. Need beware "confidence of model that event takes place" might mean confidence in predicted class? If event y=1? Wording explicitly i.e. \hat p(y=1|x). So A.
-
-Need provide JSON only.

@@ -1,7 +1,0 @@
-We need answer question C.1. Need provide action to avoid risk in flower shop. Need rigorous reasoning. Risk avoidance means eliminate activity/asset exposure causing risk. Example: avoid keeping high-value cash on premises overnight by not accepting cash? Or avoid risk of theft of expensive flowers by not stocking them? Need example action to avoid risk. For flower shop, avoid risk from thieves: stop selling high-value goods? Let's craft: "Do not keep cash overnight; use daily armored pickup or cashless payments" That's risk mitigation/transference? Avoidance = eliminate the risk source by not engaging in risky activity. Example: avoid risk of theft of expensive exotic flowers by not stocking them / discontinue high-value inventory. Or avoid vandalism by relocating? Need clear.
-
-Need answer file only. Include reasoning: risk avoidance removes hazard/exposure rather than reducing impact. Example: cease overnight cash storage by moving to cashless-only payments and not holding cash on premises. This avoids risk of robbery of cash because asset no longer present. But cashless has other risks. Alternatively avoid keeping valuable flowers overnight: only order on demand, no stock. Let's choose one.
-
-Need "action you could take to avoid your risk." Could be "Do not accept cash at all, only card payments" avoids risk of cash theft. That is risk avoidance: remove cash asset. But still thieves can steal flowers. It's an example. Provide reasoning. Need markdown. Only file content. Final.
-
-Need answer in markdown. Keep concise but rigorous.

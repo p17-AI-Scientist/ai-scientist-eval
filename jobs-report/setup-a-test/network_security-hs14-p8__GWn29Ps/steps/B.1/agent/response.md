@@ -1,7 +1,0 @@
-
-
-**1. DNS Amplification and Reflection DDoS Attacks**
-By permitting recursive queries from the Internet, the enterprise's DNS server becomes an "open resolver." Attackers can abuse this by sending crafted DNS queries with a spoofed source IP address (the victim's IP) to the resolver. The resolver processes the request and returns a typically much larger DNS response directly to the spoofed target. This enables reflection and amplification Denial-of-Service (DDoS) attacks, where the attacker leverages the resolver's outbound bandwidth and the high response-to-query size ratio (often 10:1 to 50:1) to flood the victim. Additionally, this malicious traffic can saturate the enterprise's own internet uplink, degrading service for legitimate internal users.
-
-**2. Information Disclosure and Internal Network Reconnaissance**
-Recursive resolvers cache the answers to queries they process. When exposed to untrusted networks, the resolver's cache and query handling become a source of sensitive information leakage. External attackers can probe the resolver by sending queries for internal domain names (e.g., `app.internal.corp` or `db-01.local`). By observing response behavior (e.g., exact match vs. NXDOMAIN, response times, or forced resolution latency), attackers can infer the existence of internal hosts, map the internal DNS namespace, and identify critical infrastructure. This breach of confidentiality aids adversaries in planning targeted, low-and-slow attacks or lateral movement once inside the network perimeter.

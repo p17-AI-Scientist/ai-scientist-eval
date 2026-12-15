@@ -1,9 +1,0 @@
-We need answer B only? User provided whole context, asks B. Need write complete answer to /app/answers/B.md. We must reply exact content of answer file. Need include rigorous reasoning. Explain nmap used for network scanning, port scanning, host discovery, service/version detection, OS detection, scripting. Three states open, filtered, unfiltered. Need clarify nmap port states: open means application accepting connections; filtered means packet filtering prevents probes from reaching port, no response or ICMP error; unfiltered means port accessible but nmap cannot determine open/closed (e.g., ACK scan, firewall allows packet but no state info). Need rigorous. Include maybe closed too? Only three states asked. Mention open|filtered etc not asked. Need be concise but exam rigorous.
-
-Need ensure only content of B.md. In Markdown. No extra. Let's craft.
-
-Need maybe define "unfiltered" specifically in nmap: packets reach port but cannot tell if open/closed. Often from ACK scan. In SYN scan, unfiltered? Nmap states: open, closed, filtered, unfiltered, open|filtered, closed|filtered. Unfiltered: port accessible, but Nmap cannot determine whether open or closed. This occurs in ACK scan: if ACK packet elicits RST, firewall doesn't filter; but RST doesn't indicate open/closed. Also in IP protocol scan? Good.
-
-Need rigorous reasoning: nmap sends crafted probes, interprets responses/timeouts. For TCP SYN: SYN-ACK => open; RST => closed; no response or ICMP admin prohibited => filtered. For ACK: RST => unfiltered (reachable, no state); no response/ICMP => filtered. Explain port 23 etc maybe not necessary.
-
-Let's produce final answer only.

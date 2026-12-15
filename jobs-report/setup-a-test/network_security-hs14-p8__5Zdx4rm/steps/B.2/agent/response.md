@@ -1,5 +1,0 @@
-A client on the same subnet can be tricked into using a malicious DNS server via **rogue DHCP server / DHCP spoofing**.
-
-DHCP clients initially broadcast a `DHCPDISCOVER` message because they do not yet know a DHCP server. Since DHCP has no built-in authentication of servers, any host on the same broadcast domain can reply with a `DHCPOFFER`. An attacker on the same subnetwork can race the legitimate DHCP server and send an offer containing a lease in which the **DNS server option (DHCP option 6)** points to the attacker’s machine. If the client accepts this offer, it sends a `DHCPREQUEST`, and the attacker acknowledges it with a `DHCPACK`. The client then configures its resolver to use the attacker’s IP address for all DNS queries.
-
-As a result, the attacker can resolve names arbitrarily, return forged answers, redirect the victim to malicious sites, or selectively deny resolution. This works because clients generally accept the first valid-looking DHCP offer and have no cryptographic way to verify that the offer came from the legitimate DHCP server. Defenses include DHCP snooping on switches, port security, and authenticated/trusted DHCP configurations.

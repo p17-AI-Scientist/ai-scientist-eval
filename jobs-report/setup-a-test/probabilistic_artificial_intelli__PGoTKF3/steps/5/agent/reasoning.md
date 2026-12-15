@@ -1,1 +1,0 @@
-We need answer only JSON content. Question: "posterior distribution over function values at test points is always Gaussian regardless of prior over weights and noise model." False. Bayesian linear regression posterior predictive is Gaussian if prior Gaussian and likelihood Gaussian (noise Gaussian). Not regardless. So B. Need exact JSON.

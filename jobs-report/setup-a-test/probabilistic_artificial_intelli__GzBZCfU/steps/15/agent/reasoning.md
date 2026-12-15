@@ -1,1 +1,0 @@
-We need answer. Need reason. For GP zero mean, E[(f(x)-f(x'))^2] = Var f(x)+Var f(x') -2Cov = σp²+σp² -2 σp² exp(-d²/(2l²)) = 2σp²(1 - exp(-d²/(2l²))). As l increases, exp(-d²/(2l²)) increases (less negative), so 1-exp decreases. Yes decreases (monotonically) for x != x'. True. Need output JSON only.

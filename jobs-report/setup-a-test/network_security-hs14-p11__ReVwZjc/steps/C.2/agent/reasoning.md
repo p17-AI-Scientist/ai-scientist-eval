@@ -1,5 +1,0 @@
-We need answer C.2. Need Markdown. Discuss options other than full disclosure to mitigate risk. As ISO Swiss bank, customized critical app external contractor hesitant. Need rigorous. Options: coordinated disclosure, contractual pressure, compensating controls, incident response, monitoring, segmentation, WAF, virtual patching, access controls, MFA, least privilege, restrict exposure, IDS/IPS signatures, threat hunting, backup/recovery, vendor escalation, CERT/NCSC, legal. Also consider bug bounty? Not relevant. Need answer only file content. Ensure not too verbose but enough. Need address "mitigate the risk" not just pressure vendor. Enumerate and explain. Markdown.
-
-We need be careful: "full disclosure" option alternative. Provide options. We can structure: 1 coordinated disclosure with deadline; 2 contractual/vendor management; 3 compensating controls; 4 reduce attack surface; 5 detection/response; 6 risk transfer/acceptance governance; 7 legal/regulatory. Explain each. Need rigorous reasoning why effective. Mention full disclosure not necessary. Keep concise.
-
-Need final answer exact content for C.2.md. No preamble.

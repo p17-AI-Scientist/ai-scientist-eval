@@ -1,2 +1,0 @@
-We need answer MC7. Need determine if vector field conservative? F=(0, z cos(yz)e^{z^2}, y cos(yz)e^{z^2}+2 z e^{z^2} sin(yz)). Check curl. Let components P=0, Q=z cos(yz) e^{z^2}, R= y cos(yz)e^{z^2}+2 z e^{z^2} sin(yz). Looks gradient of something? Potential φ maybe e^{z^2} sin(yz)? Compute φ_y = z e^{z^2} cos(yz)=Q. φ_z = 2 z e^{z^2} sin(yz) + e^{z^2} y cos(yz)=R. φ_x=0. Yes F=∇φ with φ=e^{z^2} sin(yz). Integral from (0,0,0) to (1,0,0) = φ(1,0,0)-φ(0,0,0)= sin(0)e^0 - sin(0)e^0 =0. True. Answer A. 
-Need only JSON.

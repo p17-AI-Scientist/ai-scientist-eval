@@ -1,7 +1,0 @@
-
-
-**Advantage: Minimal resource requirements and low cost of execution.**  
-Network-level DoS attacks exploit fundamental infrastructure constraints, such as available bandwidth or protocol state tables (e.g., TCP half-open connections), rather than complex application logic. From the attacker’s perspective, this translates to a low barrier to entry and high scalability. Generating volumetric or state-exhaustion traffic requires relatively inexpensive, low-compute hardware, and the attack can be easily automated across a modest pool of compromised endpoints. Since no deep reconnaissance of the target’s application stack is necessary, the attacker can deploy the attack rapidly with minimal financial investment or specialized expertise.
-
-**Disadvantage: High visibility leading to easier attribution and rapid mitigation.**  
-Because network-level DoS attacks operate at the network or transport layers, source IP addresses are typically directly visible in packet headers, and traffic patterns manifest as clear anomalies at the network edge. Modern infrastructure continuously monitors for indicators such as abnormal packet rates, skewed TCP flag distributions, or UDP amplification signatures. These overt network-layer footprints allow defenders to quickly apply traffic filtering, rate limiting, or blackhole routing. Consequently, the attack often has a short operational lifespan, and the attacker faces a higher risk of successful attribution, IP blocking, or legal consequences compared to more opaque, application-layer techniques.

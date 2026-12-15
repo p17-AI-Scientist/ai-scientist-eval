@@ -1,1 +1,0 @@
-We need answer. Need reason. GP zero mean RBF. E[(f(x)-f(x'))^2] = Var f(x)+Var f(x') -2Cov = 2σp^2(1 - exp(-||x-x'||^2/(2 l^2))). As l increases, exponent magnitude decreases, exp closer to 1, so 1-exp decreases, expectation decreases. For x != x'. True. Need output JSON label A. Exact content.

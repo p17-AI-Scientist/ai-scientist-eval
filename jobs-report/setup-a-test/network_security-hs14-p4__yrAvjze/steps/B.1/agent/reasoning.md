@@ -1,1 +1,0 @@
-We need answer only file content for B.1. Need calculate. 10^7 flows/day * 10^-6 = 10^(7-6)=10 = 10 malicious flows per day average. Need rigorous reasoning. Markdown. Only answer. Ensure exact content. Could include expected value. Final only.

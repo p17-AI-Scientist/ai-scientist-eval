@@ -1,1 +1,0 @@
-We need answer only JSON content. Need solve. f=b+w^T z1(x), E z1=0, E b=0, w deterministic. E f=0. Cov = Var b + covariance of sum w_i z_i(x) with sum w_j z_j(x'). Since cross zero, covariance = sum_i w_i^2 E[z_i(x) z_i(x')] = C(x,x') sum w_i^2. So C. Need output exact JSON. Ensure file content.

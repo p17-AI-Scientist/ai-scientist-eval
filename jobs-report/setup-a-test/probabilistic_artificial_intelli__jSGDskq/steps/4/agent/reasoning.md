@@ -1,1 +1,0 @@
-We need answer only file content. Need compute evidence. Sum over w' prior * likelihood. p=1/2*1/16 +1/4*1/8+1/4*1/8 =1/32+1/32+1/32=3/32. Option D. Need output JSON.
