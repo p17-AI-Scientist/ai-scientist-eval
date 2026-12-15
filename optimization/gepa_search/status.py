@@ -9,7 +9,9 @@ iteration, and one row for the iteration that runs now, with the step of each
 running trial. It reads only files that the search writes, so it can run
 while the search runs:
 
-- settings.json: the train task list (a task's index is its GEPA data id) and max_evals.
+- settings.json: the train task list and max_evals. A GEPA data id is the task
+  name (runs with "data_ids": "task_name") or, in older runs, the task's index
+  in the train list.
 - history.json: the finished trials (their count).
 - gepa/candidates.json: the accepted programs; index = program index.
 - gepa/run_log.json: one entry per finished iteration (parent, minibatch scores, accepted program).
@@ -157,7 +159,10 @@ def _new_ids_in_job_order(run_dir: Path, known: str) -> list[str]:
 def _comments(train: list[str], entry: dict[str, Any]) -> str:
     changed, zero = [], []
     for data_id, old, new in zip(entry["subsample_ids"], entry["subsample_scores"], entry["new_subsample_scores"]):
-        name = short_task(train[data_id]) if 0 <= data_id < len(train) else str(data_id)
+        if isinstance(data_id, str):  # task-name IDs (search.TaskLoader)
+            name = short_task(data_id)
+        else:  # older runs: index into the train list
+            name = short_task(train[data_id]) if 0 <= data_id < len(train) else str(data_id)
         if abs(new - old) > CHANGE_THRESHOLD:
             changed.append(f"{name} {old:.2f}→{new:.2f}")
         elif old == 0 and new == 0:

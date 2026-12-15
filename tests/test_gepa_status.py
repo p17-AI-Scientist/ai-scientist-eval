@@ -281,6 +281,20 @@ def test_iteration_rows_candidate_is_none_when_log_has_no_proposed_text(status, 
     ]
 
 
+def test_iteration_rows_comments_use_task_name_data_ids(status, tmp_path):
+    """ROWS: runs with settings "data_ids" = "task_name" have task names as data IDs (not list indexes)."""
+    log = (
+        "Iteration 0: Base program full valset score: 0.5\n"
+        "Iteration 1: Selected program 0 score: 0.5\n"
+    )
+    run_log = [{"i": 0, "selected_program_candidate": 0,
+                "subsample_ids": ["applied_cryptography-fs20-t1", "introduction_to_machine_learning-fs20-t3"],
+                "subsample_scores": [0.5, 0.0], "new_subsample_scores": [1.0, 0.0]}]
+    run = make_run(tmp_path / "run", [SEED], log, run_log, templates=[SEED, P2])
+    rows = status.iteration_rows(run)
+    assert rows[1].comments == "crypto-t1 0.50→1.00; 0 for both: iml-t3"
+
+
 def test_iteration_rows_finds_proposal_text_in_skills_folder(status, tmp_path):
     """ROWS: in a skill search, candidate texts come from skills/<cid>/<skill>/SKILL.md."""
     skill_seed = "Solve exam tasks one step at a time.\n\nUse the tools.\n"

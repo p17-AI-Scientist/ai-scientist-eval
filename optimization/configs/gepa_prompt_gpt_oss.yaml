@@ -1,14 +1,40 @@
 # Search settings (search only; Harbor never sees this section). The options
 # --seed, --run-name and --val-tasks override them. A new run needs a new
 # run_name (or --run-name); --resume continues this one.
+#
+# Task choice (2026-12-14, from jobs-report/gepa-*-dev-hard-1 and
+# jobs-report/setup-b-train-opencode; see analysis/gepa_diag.py):
+# - exclude_tasks: tasks with the same score for this model in every trial so
+#   far (all candidates of run 1 and the Setup B prompt). They cost trials and
+#   cannot change the ranking of candidates.
+# - val_tasks: about 1/3 of the other tasks, from each exam where possible.
+#   crypto-p4 and ddca-p4 stay, so the runs stay comparable with run 1.
+# Check both lists again after the noise run (configs/noise_setup_c_seed_dev_hard.yaml).
+# The lists come from runs on SwissAI with the GLM-5.3 judge. This config runs
+# on OpenRouter with the qwen4-35b-a3b judge, so the scores can differ.
+#
+# Endpoint: OpenRouter, the same agent and judge as
+# configs/C_train_opencode_openrouter.yaml. Needs OPENROUTER_API_KEY in the
+# environment (uv run --env-file .env ...). The reflection model runs on the
+# agent's endpoint with the agent's key, so it needs an OpenRouter model ID.
 gepa:
   seed: optimization/configs/prompts/harness_prompt_setup_c.md.j2
-  run_name: gpt-oss-dev-hard-1
+  run_name: gpt-oss-dev-hard-2
   val_tasks:
     - applied_cryptography-fs20-p4
     - digital_design_and_computer_architecture-fs23-p4
+    - digital_design_and_computer_architecture-fs23-p7
+  reflection_model: qwen/qwen3.5-397b-a17b
+  exclude_tasks:
+    - digital_design_and_computer_architecture-fs23-p1
+    - digital_design_and_computer_architecture-fs23-p3
     - digital_design_and_computer_architecture-fs23-p6
+    - introduction_to_machine_learning-fs20-p18
+    - introduction_to_machine_learning-fs20-p19
     - introduction_to_machine_learning-fs20-p20
+    - introduction_to_machine_learning-fs20-p27
+    - introduction_to_machine_learning-fs20-p4
+    - introduction_to_machine_learning-fs20-p6
     - introduction_to_machine_learning-fs20-p9
 agent_timeout_multiplier: 3.0
 agent_setup_timeout_multiplier: 3.0
@@ -27,9 +53,9 @@ environment:
 agents:
   - name: opencode-v2
     resume_trajectory: true
-    model_name: swissai/RCP-AIaaS/openai/gpt-oss-120b
-    base_url: https://api.swissai.svc.cscs.ch/v1
-    model_api_key_name: KEY
+    model_name: openrouter/openai/gpt-oss-120b
+    base_url: https://openrouter.ai/api/v1
+    model_api_key_name: OPENROUTER_API_KEY
     model_api_format: openai_chat_completions
     kwargs:
       version: 2.4.5
@@ -39,10 +65,12 @@ datasets:
     name: dev-hard
 verifier:
   env:
-    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
-    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
-    OPENAI_API_KEY: ${JUDGE_API_KEY}
-    # The tasks' judge.toml sets reasoning_effort = "none". With "none", GLM-5.3
-    # puts its reasoning into the reply, and RewardKit cannot read the score.
-    # RewardKit uses this value in place of the judge.toml value.
+    # "openai/" selects the OpenAI-compatible client; the rest is the
+    # OpenRouter model ID.
+    JUDGE_MODEL: openai/qwen/qwen4-35b-a3b
+    OPENAI_API_BASE: https://openrouter.ai/api/v1
+    OPENAI_API_KEY: ${OPENROUTER_API_KEY}
+    # The tasks' judge.toml sets reasoning_effort = "none". RewardKit uses this
+    # value in its place. "low" was needed for GLM-5.3, which put its reasoning
+    # into the reply with "none"; it is kept so that only the model changes.
     REWARDKIT_REASONING_EFFORT: low

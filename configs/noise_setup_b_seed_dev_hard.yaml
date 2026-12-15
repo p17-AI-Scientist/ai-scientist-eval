@@ -1,0 +1,83 @@
+# Noise measurement for the GEPA search (2026-12-14). The seed prompt of the
+# search (the base Setup C template) runs 3 times on each dev-hard task, for
+# each model: 18 tasks x 3 samples x 3 models = 162 trials.
+# Use: the per-task spread of the 3 samples is the run-to-run noise. A task whose
+# 3 samples are equal and that gave the same score for all candidates of the
+# first GEPA runs stays in gepa.exclude_tasks of optimization/configs/gepa_prompt_*.yaml.
+# Endpoint: OpenRouter, the same agents and judge as the GEPA search configs.
+#   uv run harbor run -y --env-file .env -c configs/noise_setup_c_seed_dev_hard.yaml
+#   uv run python -m analysis.report jobs/noise-setup-c-seed-dev-hard
+job_name: noise-setup-c-seed-dev-hard
+n_samples: 3
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 2
+retry:
+  max_retries: 2
+  wait_multiplier: 2.0
+  min_wait_sec: 60.0
+  max_wait_sec: 360.0
+  exclude_exceptions: []
+# All agents come from one base image, so Harbor does not install them in each
+# trial. Build the image once: ./docker/agents/build.sh
+environment:
+  extra_docker_compose:
+    - docker/agents/compose.yaml
+agents:
+  - name: opencode-v2
+    resume_trajectory: true
+    model_name: openrouter/qwen/qwen3.6-35b-a3b
+    base_url: https://openrouter.ai/api/v1
+    model_api_key_name: OPENROUTER_API_KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      version: 2.4.5
+      disable_web_search: true
+      prompt_template_path: configs/prompts/no_web_prompt_setup_b.md.j2
+      # OpenRouter request options for this model: use only the Prime
+      # Intellect provider (no fallback to others), and turn on reasoning.
+      opencode_config:
+        providers:
+          openrouter:
+            models:
+              qwen/qwen3.6-35b-a3b:
+                options:
+                  provider:
+                    only: [primeintellect/flex]
+                    allow_fallbacks: false
+                  reasoning:
+                    enabled: true
+  - name: opencode-v2
+    resume_trajectory: true
+    model_name: openrouter/openai/gpt-oss-120b
+    base_url: https://openrouter.ai/api/v1
+    model_api_key_name: OPENROUTER_API_KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      version: 2.4.5
+      disable_web_search: true
+      prompt_template_path: configs/prompts/no_web_prompt_setup_b.md.j2
+  - name: opencode-v2
+    resume_trajectory: true
+    model_name: openrouter/mistralai/mistral-small-3.2-24b-instruct
+    base_url: https://openrouter.ai/api/v1
+    model_api_key_name: OPENROUTER_API_KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      version: 2.4.5
+      disable_web_search: true
+      prompt_template_path: configs/prompts/no_web_prompt_setup_b.md.j2
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.1.0
+    name: dev-hard
+verifier:
+  env:
+    # "openai/" selects the OpenAI-compatible client; the rest is the
+    # OpenRouter model ID.
+    JUDGE_MODEL: openai/qwen/qwen4-35b-a3b
+    OPENAI_API_BASE: https://openrouter.ai/api/v1
+    OPENAI_API_KEY: ${OPENROUTER_API_KEY}
+    # The tasks' judge.toml sets reasoning_effort = "none". RewardKit uses this
+    # value in its place. "low" was needed for GLM-5.3, which put its reasoning
+    # into the reply with "none"; it is kept so that only the model changes.
+    REWARDKIT_REASONING_EFFORT: low

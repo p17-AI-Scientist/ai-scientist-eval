@@ -1,0 +1,53 @@
+# GPT-OSS with the best prompt of the GEPA run gpt-oss-dev-hard-2 (candidate
+# 478fd9d35a, GEPA validation score 0.970; seed 0.837), on all 18 dev-hard tasks.
+# The prompt file is a copy of jobs/gepa/gpt-oss-dev-hard-2/best_prompt.md.j2
+# (jobs/ is not in git).
+# Same agent, judge and endpoint (OpenRouter) as the search, so the scores are
+# comparable with the GEPA run and with configs/noise_setup_c_seed_dev_hard.yaml
+# (the seed prompt, 3 samples).
+# Note: the search chose this prompt on 8 of these 18 tasks (5 train, 3
+# validation), so its score on them is biased upward. The 10 excluded tasks
+# were never used for the choice.
+# Needs OPENROUTER_API_KEY in the environment:
+#   uv run harbor run -y --env-file .env -c configs/gepa2_gpt_oss_dev_hard.yaml
+job_name: gepa2-gpt-oss-dev-hard
+n_samples: 3
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 5
+retry:
+  max_retries: 2
+  wait_multiplier: 2.0
+  min_wait_sec: 60.0
+  max_wait_sec: 360.0
+  exclude_exceptions: []
+# All agents come from one base image, so Harbor does not install them in each
+# trial. Build the image once: ./docker/agents/build.sh
+environment:
+  extra_docker_compose:
+    - docker/agents/compose.yaml
+agents:
+  - name: opencode-v2
+    resume_trajectory: true
+    model_name: openrouter/openai/gpt-oss-120b
+    base_url: https://openrouter.ai/api/v1
+    model_api_key_name: OPENROUTER_API_KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      version: 2.4.5
+      disable_web_search: true
+      prompt_template_path: configs/prompts/gepa2_gpt_oss_harness_prompt_setup_c.md.j2
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.1.0
+    name: dev-hard
+verifier:
+  env:
+    # "openai/" selects the OpenAI-compatible client; the rest is the
+    # OpenRouter model ID.
+    JUDGE_MODEL: openai/qwen/qwen4-35b-a3b
+    OPENAI_API_BASE: https://openrouter.ai/api/v1
+    OPENAI_API_KEY: ${OPENROUTER_API_KEY}
+    # The tasks' judge.toml sets reasoning_effort = "none". RewardKit uses this
+    # value in its place. "low" was needed for GLM-5.3, which put its reasoning
+    # into the reply with "none"; it is kept so that only the model changes.
+    REWARDKIT_REASONING_EFFORT: low

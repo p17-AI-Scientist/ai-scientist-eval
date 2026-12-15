@@ -53,7 +53,13 @@ ValTasksOption = Annotated[
 ]
 MaxEvalsOption = Annotated[int, typer.Option(help="Budget in trials.")]
 MinibatchOption = Annotated[int, typer.Option(help="Train tasks for each reflection step.")]
-ReflectionModelOption = Annotated[str, typer.Option(help="Model ID on the agent's endpoint.")]
+ReflectionModelOption = Annotated[
+    str | None,
+    typer.Option(
+        help="Model ID on the agent's endpoint. Default: gepa.reflection_model in the config, "
+        f"else {DEFAULT_REFLECTION_MODEL}."
+    ),
+]
 FeedbackOption = Annotated[
     Feedback,
     typer.Option(help="trajectory: the scores and the agent's messages. scores: the scores only."),

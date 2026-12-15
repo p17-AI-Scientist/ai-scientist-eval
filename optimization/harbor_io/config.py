@@ -62,11 +62,20 @@ class SearchSection:
         val_tasks: The validation task names, in the given order (--val-tasks).
         seed: The start candidate file, relative to the working folder (--seed).
         run_name: The output folder name under jobs/gepa/ (--run-name).
+        exclude_tasks: Tasks that are in neither the train set nor the
+            validation set, in the given order. No command-line option. Use it
+            for tasks whose score does not change with the candidate, for
+            example a task that every candidate fails in the same way: such a
+            task costs trials and gives the search no information.
+        reflection_model: The model ID of the reflection model on the agent's
+            endpoint (--reflection-model).
     """
 
     val_tasks: list[str] | None = None
     seed: Path | None = None
     run_name: str | None = None
+    exclude_tasks: list[str] | None = None
+    reflection_model: str | None = None
 
 
 def pop_search_section(config: dict[str, Any]) -> SearchSection:
@@ -81,34 +90,42 @@ def pop_search_section(config: dict[str, Any]) -> SearchSection:
 
     Raises:
         SystemExit: The section is not a mapping or has a key other than
-            val_tasks, seed and run_name; val_tasks is not a non-empty list of
-            non-empty strings; seed is not a non-empty string; run_name is not
-            a non-empty string or holds "/".
+            val_tasks, seed, run_name, exclude_tasks and reflection_model; val_tasks or
+            exclude_tasks is not a non-empty list of non-empty strings; seed or
+            reflection_model is not a non-empty string; run_name is not a
+            non-empty string or holds "/".
     """
     section = config.pop(SEARCH_SECTION, None)
     if section is None:
         return SearchSection()
     if not isinstance(section, dict):
         raise SystemExit(f"The config section {SEARCH_SECTION} must be a mapping, found {type(section).__name__}.")
-    unknown = sorted(set(section) - {"val_tasks", "seed", "run_name"})
+    unknown = sorted(set(section) - {"val_tasks", "seed", "run_name", "exclude_tasks", "reflection_model"})
     if unknown:
         raise SystemExit(
             f"The config section {SEARCH_SECTION} has unknown keys {unknown}. "
-            "The keys are val_tasks, seed and run_name."
+            "The keys are val_tasks, seed, run_name, exclude_tasks and reflection_model."
         )
     val_tasks, seed, run_name = section.get("val_tasks"), section.get("seed"), section.get("run_name")
-    if val_tasks is not None and (
-        not isinstance(val_tasks, list) or not val_tasks or not all(isinstance(n, str) and n for n in val_tasks)
-    ):
-        raise SystemExit(f"{SEARCH_SECTION}.val_tasks must be a non-empty list of task names, found {val_tasks!r}.")
+    exclude_tasks = section.get("exclude_tasks")
+    for key, names in (("val_tasks", val_tasks), ("exclude_tasks", exclude_tasks)):
+        if names is not None and (
+            not isinstance(names, list) or not names or not all(isinstance(n, str) and n for n in names)
+        ):
+            raise SystemExit(f"{SEARCH_SECTION}.{key} must be a non-empty list of task names, found {names!r}.")
     if seed is not None and not (isinstance(seed, str) and seed):
         raise SystemExit(f"{SEARCH_SECTION}.seed must be a file path, found {seed!r}.")
+    reflection_model = section.get("reflection_model")
+    if reflection_model is not None and not (isinstance(reflection_model, str) and reflection_model):
+        raise SystemExit(f"{SEARCH_SECTION}.reflection_model must be a model ID, found {reflection_model!r}.")
     if run_name is not None and not (isinstance(run_name, str) and run_name and "/" not in run_name):
         raise SystemExit(f"{SEARCH_SECTION}.run_name must be a folder name without '/', found {run_name!r}.")
     return SearchSection(
         val_tasks=list(val_tasks) if val_tasks is not None else None,
         seed=Path(seed) if seed is not None else None,
         run_name=run_name,
+        exclude_tasks=list(exclude_tasks) if exclude_tasks is not None else None,
+        reflection_model=reflection_model,
     )
 
 
@@ -130,8 +147,17 @@ def exam_of(task: str) -> str:
     return re.sub(r"-p\d+(-.*)?$", "", task)
 
 
-def split_tasks(names: list[str], val_names: list[str] | None) -> tuple[list[str], list[str]]:
+def split_tasks(
+    names: list[str], val_names: list[str] | None, exclude: list[str] | None = None
+) -> tuple[list[str], list[str]]:
     """Train and validation tasks, in the order of `names`.
+
+    The tasks in `exclude` are in neither set. The default split below is made
+    after the exclusion.
+
+    Raises:
+        SystemExit: A name in `val_names` or `exclude` is not in `names`, or
+            a task is in both `val_names` and `exclude`.
 
     By default, the validation tasks are all tasks of every third exam: the
     3rd, 6th, ... exam in name order (see exam_of). So no exam has tasks in
@@ -142,6 +168,14 @@ def split_tasks(names: list[str], val_names: list[str] | None) -> tuple[list[str
     Not chosen: the last task of each exam as validation. It covers every
     subject, but each validation task shares its exam with training tasks.
     """
+    if exclude:
+        unknown = sorted(set(exclude) - set(names))
+        if unknown:
+            raise SystemExit(f"Unknown excluded tasks: {unknown}")
+        both = sorted(set(exclude) & set(val_names or []))
+        if both:
+            raise SystemExit(f"Tasks are both validation tasks and excluded: {both}")
+        names = [n for n in names if n not in exclude]
     if val_names:
         unknown = sorted(set(val_names) - set(names))
         if unknown:

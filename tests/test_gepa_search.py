@@ -74,7 +74,7 @@ def make_options(**changes) -> SearchOptions:
         val_tasks=None,
         max_evals=options.DEFAULT_MAX_EVALS,
         minibatch=options.DEFAULT_MINIBATCH,
-        reflection_model=options.DEFAULT_REFLECTION_MODEL,
+        reflection_model=None,  # the CLI default: run_search resolves it
         feedback=Feedback.TRAJECTORY,
         feedback_chars=options.DEFAULT_FEEDBACK_CHARS,
         dry_run=False,
@@ -188,7 +188,7 @@ def test_require_api_key_exits_naming_variable_when_missing_or_empty(environ):
 SETTINGS_KEYS = {
     "optimizer", "configs", "target", "skill", "skills", "prompt_template", "seed",
     "agent", "model", "reflection_model", "train", "val", "max_evals", "minibatch", "proposals", "feedback",
-    "score_version",
+    "score_version", "excluded", "data_ids",
 }
 
 
@@ -213,6 +213,7 @@ def test_build_settings_for_skill_spec_with_full_agent(skill_dir: Path):
         "agent": "terminus-2", "model": "m1", "reflection_model": "r-model",
         "train": ["t1", "t2"], "val": ["v1"], "max_evals": 7, "minibatch": 2,
         "proposals": [1, 1], "feedback": "scores", "score_version": search.SCORE_VERSION,
+        "excluded": [], "data_ids": "task_name",
     }
     assert json.loads(json.dumps(settings)) == settings
 
@@ -729,3 +730,96 @@ def test_gepa_config_takes_the_callbacks(tmp_path):
     callback = search.BestCandidateLog(tmp_path / "b")
     config = search.make_gepa_config(make_options(), {"base_url": "u"}, "k", tmp_path, [callback])
     assert config.callbacks == [callback]
+
+
+# ---------- TaskLoader: GEPA data IDs are task names ----------
+# GEPA caches results by (candidate, data ID). With list positions as IDs, train
+# task 0 and validation task 0 share one key, and a training score becomes a
+# validation score (seen in jobs-report/gepa-*/: 20 of 60 validation scores).
+
+
+def test_task_loader_ids_are_the_task_names_in_order():
+    """LOADER_01: all_ids, fetch and len use the task names."""
+    loader = search.TaskLoader(["b-p1", "a-p1"])
+    assert list(loader.all_ids()) == ["b-p1", "a-p1"]
+    assert loader.fetch(["a-p1", "b-p1", "a-p1"]) == ["a-p1", "b-p1", "a-p1"]
+    assert len(loader) == 2
+
+
+def test_task_loader_fetch_rejects_unknown_id():
+    """LOADER_02: an ID that is not a task of the loader -> KeyError naming it."""
+    with pytest.raises(KeyError, match="x-p9"):
+        search.TaskLoader(["a-p1"]).fetch(["x-p9"])
+
+
+def test_task_loader_rejects_duplicate_tasks():
+    """LOADER_03: the same task twice -> ValueError naming it."""
+    with pytest.raises(ValueError, match="a-p1"):
+        search.TaskLoader(["a-p1", "a-p1"])
+
+
+def test_task_loader_is_a_gepa_data_loader():
+    """LOADER_04: GEPA uses the loader as it is (ensure_loader does not wrap it)."""
+    pytest.importorskip("gepa")
+    from gepa.core.data_loader import ensure_loader
+
+    loader = search.TaskLoader(["a-p1"])
+    assert ensure_loader(loader) is loader
+
+
+def test_train_and_validation_tasks_at_the_same_position_have_different_cache_keys():
+    """LOADER_05: a cached score of train task 0 is not a score of validation task 0."""
+    pytest.importorskip("gepa")
+    from gepa.core.state import EvaluationCache
+
+    train, val = search.TaskLoader(["a-p1", "a-p2"]), search.TaskLoader(["b-p1"])
+    cache = EvaluationCache()
+    candidate = {"current_candidate": "text"}
+    cache.put(candidate, train.all_ids()[0], output=None, score=1.0)
+    assert cache.get(candidate, val.all_ids()[0]) is None
+
+
+def test_run_search_gives_gepa_task_loaders_for_train_and_validation(fake_harbor, seed_file, tmp_path, monkeypatch):
+    """LOADER_06: run_search passes TaskLoaders of the split to optimize_anything."""
+    gepa_oa = pytest.importorskip("gepa.optimize_anything")
+    seen = {}
+
+    def optimize_anything(**kwargs):
+        seen.update(kwargs)
+        raise RunnerReached
+
+    monkeypatch.setattr(search, "HarborRunner", lambda *args, **kwargs: object())
+    monkeypatch.setattr(search, "make_gepa_config", lambda *args, **kwargs: None)  # CONFIG has no base_url
+    monkeypatch.setattr(gepa_oa, "optimize_anything", optimize_anything)
+    with pytest.raises(RunnerReached):
+        search.run_search(prompt_spec(seed_file), search_options(tmp_path))
+
+    assert isinstance(seen["dataset"], search.TaskLoader)
+    assert isinstance(seen["valset"], search.TaskLoader)
+    assert list(seen["dataset"].all_ids()) == ["a-fs20-p1", "a-fs20-p2", "b-fs20-p1"]
+    assert list(seen["valset"].all_ids()) == DEFAULT_VAL
+
+
+def test_run_search_leaves_out_the_excluded_tasks_of_the_config(fake_harbor, seed_file, tmp_path, capsys):
+    """LOADER_07: gepa.exclude_tasks is in neither set and in settings["excluded"]."""
+    fake_harbor["section"] = {"exclude_tasks": ["a-fs20-p2"]}
+    settings = dry_run_settings(prompt_spec(seed_file), search_options(tmp_path, dry_run=True), capsys)
+    assert settings["train"] == ["a-fs20-p1", "b-fs20-p1"]
+    assert settings["val"] == DEFAULT_VAL
+    assert settings["excluded"] == ["a-fs20-p2"]
+
+
+@pytest.mark.parametrize(
+    ("cli", "config", "expected"),
+    [("cli-model", "config-model", "cli-model"),
+     (None, "config-model", "config-model"),
+     (None, None, options.DEFAULT_REFLECTION_MODEL)],
+    ids=["cli-wins", "config", "default"],
+)
+def test_run_search_reflection_model_precedence(fake_harbor, seed_file, tmp_path, capsys, cli, config, expected):
+    """REFL_01: --reflection-model, then gepa.reflection_model, then DEFAULT_REFLECTION_MODEL."""
+    if config is not None:
+        fake_harbor["section"] = {"reflection_model": config}
+    settings = dry_run_settings(prompt_spec(seed_file),
+                                search_options(tmp_path, dry_run=True, reflection_model=cli), capsys)
+    assert settings["reflection_model"] == expected

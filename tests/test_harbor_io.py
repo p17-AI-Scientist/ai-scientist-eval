@@ -61,6 +61,43 @@ def test_read_trial_full_points_give_1(tmp_path, fake_task):
     assert results.read_trial(trial, with_messages=False, max_chars=100)[0] == pytest.approx(1.0)
 
 
+def write_answer(trial_dir: Path, step: str) -> None:
+    answers = trial_dir / "steps" / step / "artifacts" / "app" / "answers"
+    answers.mkdir(parents=True, exist_ok=True)
+    (answers / f"{step}.md").write_text("answer")
+
+
+def test_read_trial_gives_the_failure_type_of_each_step(tmp_path, fake_task):
+    """TRIAL_FAIL_01: failure is None for full points, "no_answer_file" for a step without a file in
+    /app/answers, "lost_points" for a step with a file and less than full points."""
+    trial = write_trial(tmp_path / "t", {"A": 12.0, "B": 3.0, "C": 0.0})
+    for step in ("A", "B"):
+        write_answer(trial, step)
+    _, info = results.read_trial(trial, with_messages=False, max_chars=100)
+    assert {s["step"]: s["failure"] for s in info["steps"]} == {
+        "A": None, "B": "lost_points", "C": "no_answer_file"}
+
+
+def test_read_trial_failure_is_agent_error_for_a_step_with_an_exception(tmp_path, fake_task):
+    """TRIAL_FAIL_02: a step with exception_info -> failure "agent_error", even with an answer file."""
+    trial = write_trial(tmp_path / "t", {"A": 0.0})
+    result = json.loads((trial / "result.json").read_text())
+    result["step_results"][0]["exception_info"] = {"exception_type": "NonZeroAgentExitCodeError"}
+    (trial / "result.json").write_text(json.dumps(result))
+    write_answer(trial, "A")
+    _, info = results.read_trial(trial, with_messages=False, max_chars=100)
+    assert info["steps"][0]["failure"] == "agent_error"
+    assert info["steps"][0]["error"] == "NonZeroAgentExitCodeError"
+
+
+def test_read_trial_failure_is_not_graded_for_a_step_without_verifier_result(tmp_path, fake_task):
+    """TRIAL_FAIL_03: a step with no verifier result -> failure "not_graded"."""
+    trial = write_trial(tmp_path / "t", {"A": None})
+    write_answer(trial, "A")
+    _, info = results.read_trial(trial, with_messages=False, max_chars=100)
+    assert info["steps"][0]["failure"] == "not_graded"
+
+
 # ---------- infra_failure ----------
 
 
@@ -143,6 +180,29 @@ def test_split_with_given_validation_tasks():
     assert split_tasks(["a-p1", "a-p2", "b-p1"], ["a-p2"]) == (["a-p1", "b-p1"], ["a-p2"])
 
 
+def test_split_leaves_out_excluded_tasks_from_train():
+    """SPLIT_EXCL_01: excluded tasks are in neither set."""
+    assert split_tasks(["a-p1", "a-p2", "b-p1"], ["a-p2"], ["b-p1"]) == (["a-p1"], ["a-p2"])
+
+
+def test_split_default_validation_ignores_excluded_tasks():
+    """SPLIT_EXCL_02: the default split (every third exam) is made after the exclusion."""
+    names = ["a-fs20-p1", "b-fs20-p1", "c-fs20-p1", "c-fs20-p2"]
+    assert split_tasks(names, None, ["c-fs20-p2"]) == (["a-fs20-p1", "b-fs20-p1"], ["c-fs20-p1"])
+
+
+def test_split_exits_for_unknown_excluded_task():
+    """SPLIT_EXCL_03: an excluded name that is not a task -> SystemExit naming it."""
+    with pytest.raises(SystemExit, match="x-p9"):
+        split_tasks(["a-p1", "b-p1"], ["a-p1"], ["x-p9"])
+
+
+def test_split_exits_for_task_that_is_validation_and_excluded():
+    """SPLIT_EXCL_04: a task in both val_names and exclude -> SystemExit naming it."""
+    with pytest.raises(SystemExit, match="a-p1"):
+        split_tasks(["a-p1", "b-p1"], ["a-p1"], ["a-p1"])
+
+
 # ---------- pop_search_section ----------
 # SECTION_NN: the `gepa` section of a search config (SearchSection, pop_search_section).
 
@@ -202,6 +262,34 @@ def test_pop_search_section_rejects_val_tasks_that_are_not_non_empty_strings(val
     """SECTION_07: val_tasks is not a non-empty list of non-empty strings -> SystemExit naming `gepa`."""
     with pytest.raises(SystemExit, match="gepa"):
         pop_search_section({"gepa": {"val_tasks": val_tasks}})
+
+
+def test_pop_search_section_returns_exclude_tasks():
+    """SECTION_10: exclude_tasks -> a new list in the given order."""
+    tasks = ["b-p1", "a-p1"]
+    result = pop_search_section({"gepa": {"exclude_tasks": tasks}})
+    assert result == SearchSection(exclude_tasks=["b-p1", "a-p1"])
+    assert result.exclude_tasks is not tasks
+
+
+@pytest.mark.parametrize("exclude_tasks", ["a-p1", ["a-p1", 3], [], [""]])
+def test_pop_search_section_rejects_exclude_tasks_that_are_not_non_empty_strings(exclude_tasks):
+    """SECTION_11: exclude_tasks is not a non-empty list of non-empty strings -> SystemExit naming `gepa`."""
+    with pytest.raises(SystemExit, match="gepa"):
+        pop_search_section({"gepa": {"exclude_tasks": exclude_tasks}})
+
+
+def test_pop_search_section_returns_reflection_model():
+    """SECTION_12: reflection_model -> the string as given; other fields None."""
+    result = pop_search_section({"gepa": {"reflection_model": "qwen/qwen3.5-397b-a17b"}})
+    assert result == SearchSection(reflection_model="qwen/qwen3.5-397b-a17b")
+
+
+@pytest.mark.parametrize("model", ["", 3, ["m"]], ids=["empty", "number", "list"])
+def test_pop_search_section_rejects_reflection_model_that_is_not_a_non_empty_string(model):
+    """SECTION_13: reflection_model is not a non-empty string -> SystemExit naming `gepa`."""
+    with pytest.raises(SystemExit, match="gepa"):
+        pop_search_section({"gepa": {"reflection_model": model}})
 
 
 @pytest.mark.parametrize("seed", ["", 3, ["s.md.j2"]], ids=["empty", "number", "list"])

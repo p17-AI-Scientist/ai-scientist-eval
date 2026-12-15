@@ -93,11 +93,40 @@ def infra_failure(trial_dir: Path) -> str | None:
     return next((e.get("exception_type") for e in errors if e and e.get("exception_type")), "MissingSteps")
 
 
+def step_failure(trial_dir: Path, step: dict[str, Any], points: float | None, max_points: float | None) -> str | None:
+    """Why a step did not get full points, for the reflection model. None: full points.
+
+    The values, in order of precedence:
+    - "agent_error": the agent step raised an exception (crash, timeout, output limit).
+    - "not_graded": the step has no verifier result.
+    - "no_answer_file": the agent wrote no file to /app/answers/ in this step,
+      so the grader saw no answer. The agent may still have written the answer
+      in its chat messages.
+    - "lost_points": an answer file exists and got less than full points.
+
+    The value never uses the verifier output (BLUE_DOC section 8). A step whose
+    maximum points are unknown (max_points None) counts as full points when it
+    got points > 0.
+    """
+    if step.get("exception_info"):
+        return "agent_error"
+    if points is None:
+        return "not_graded"
+    full = points > 0 if max_points is None else points >= max_points - 1e-9
+    if full:
+        return None
+    answers = trial_dir / "steps" / step["step_name"] / "artifacts" / "app" / "answers"
+    if not (answers.is_dir() and any(answers.iterdir())):
+        return "no_answer_file"
+    return "lost_points"
+
+
 def read_trial(trial_dir: Path, with_messages: bool, max_chars: int) -> Outcome:
     """Score = exam points of the trial / maximum points of the task, in [0, 1].
 
     The exam points of a step follow scoring.step_exam_points. A step without
-    a result counts 0.
+    a result counts 0. Each step of the side information has "failure" (see
+    step_failure).
     """
     result = json.loads((trial_dir / "result.json").read_text())
     task = TaskConfig.model_validate(result["config"]["task"])
@@ -105,9 +134,15 @@ def read_trial(trial_dir: Path, with_messages: bool, max_chars: int) -> Outcome:
     steps, got = [], 0.0
     for step in result.get("step_results") or []:
         name = step["step_name"]
-        points = scoring.step_exam_points(step, len(max_points)) or 0.0
+        graded = scoring.step_exam_points(step, len(max_points))
+        points = graded or 0.0
         got += points
-        info: dict[str, Any] = {"step": name, "points": points, "max_points": max_points.get(name)}
+        info: dict[str, Any] = {
+            "step": name,
+            "points": points,
+            "max_points": max_points.get(name),
+            "failure": step_failure(trial_dir, step, graded, max_points.get(name)),
+        }
         if step.get("exception_info"):
             info["error"] = step["exception_info"].get("exception_type")
         if with_messages:

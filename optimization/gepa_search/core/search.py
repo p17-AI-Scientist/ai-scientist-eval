@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from optimization.gepa_search.core.evaluator import HarborEvaluator
-from optimization.gepa_search.core.options import Feedback
+from optimization.gepa_search.core.options import DEFAULT_REFLECTION_MODEL, Feedback
 from optimization.harbor_io.config import agent_of, load_job_config, pop_search_section, resolve_task_names, split_tasks
 from optimization.harbor_io.runner import HarborRunner, RunnerOptions, Target, candidate_id
 
@@ -53,6 +53,11 @@ OUTPUT_ROOT = Path("jobs") / "gepa"
 # 2026-12-10) multiplied the score by the number of steps of the task. A run
 # resumes only with the same version, so that one state never mixes versions.
 SCORE_VERSION = 2
+
+# How GEPA names the tasks: see TaskLoader. Runs before 2026-12-14 used list
+# positions ("position"), whose train and validation IDs share cache keys. The
+# value is in settings.json, so --resume refuses such a run.
+DATA_IDS = "task_name"
 
 # The exam setting, for the reflection model. prompt.py and skill.py put it
 # first in SearchSpec.background, before the rules of their candidate kind.
@@ -103,6 +108,10 @@ class SearchOptions:
     --max-prompt-chars is not a field: prompt.py and skill.py give it to their
     Target (PromptTarget, SkillTarget), whose check() rejects a longer
     candidate. The search flow itself does not use the limit.
+
+    reflection_model None: run_search uses gepa.reflection_model of the
+    config, else DEFAULT_REFLECTION_MODEL. After run_search resolves it, the
+    value is never None.
     """
 
     configs: list[str]
@@ -110,7 +119,7 @@ class SearchOptions:
     val_tasks: list[str] | None
     max_evals: int
     minibatch: int
-    reflection_model: str
+    reflection_model: str | None
     feedback: Feedback
     feedback_chars: int
     dry_run: bool
@@ -144,12 +153,13 @@ def run_search(spec: SearchSpec, options: SearchOptions) -> None:
         options,
         run_name=options.run_name or section.run_name,
         val_tasks=options.val_tasks or section.val_tasks,
+        reflection_model=options.reflection_model or section.reflection_model or DEFAULT_REFLECTION_MODEL,
     )
     agent = agent_of(base_config)
     seed = read_seed(spec.target, spec.seed_path)
     names = asyncio.run(resolve_task_names(base_config))
-    train, val = split_tasks(names, options.val_tasks)
-    settings = build_settings(spec, options, agent, train, val)
+    train, val = split_tasks(names, options.val_tasks, section.exclude_tasks)
+    settings = build_settings(spec, options, agent, train, val, section.exclude_tasks or [])
     print(json.dumps(settings, indent=1))
     if options.dry_run:
         return
@@ -170,8 +180,8 @@ def run_search(spec: SearchSpec, options: SearchOptions) -> None:
     result = optimize_anything(
         seed_candidate=seed,
         batch_evaluator=HarborEvaluator(runner),
-        dataset=train,
-        valset=val,
+        dataset=TaskLoader(train),
+        valset=TaskLoader(val),
         objective=spec.objective,
         background=spec.background,
         config=make_gepa_config(options, agent, api_key, out_dir, [BestCandidateLog(out_dir / spec.best_file)]),
@@ -179,6 +189,44 @@ def run_search(spec: SearchSpec, options: SearchOptions) -> None:
     best_path = write_outputs(out_dir, result, spec.best_file)
     log.info("Best validation score: %.3f", result.val_aggregate_scores[result.best_idx])
     log.info("Best candidate: %s", best_path)
+
+
+class TaskLoader:
+    """A GEPA DataLoader whose data IDs are the task names; each item is its task name.
+
+    GEPA caches each result under (candidate, data ID). A plain list gets the
+    IDs 0, 1, ... in both the train set and the validation set, so the score of
+    a candidate on train task i was also taken as its score on validation task
+    i, and that validation task never ran (gepa 0.1.4). Task names are unique
+    across both sets, so one key belongs to one task.
+
+    The loader does not change after construction.
+    """
+
+    def __init__(self, tasks: list[str]):
+        """Raises ValueError if a task occurs more than once (the message names it)."""
+        duplicates = sorted({t for t in tasks if tasks.count(t) > 1})
+        if duplicates:
+            raise ValueError(f"Tasks occur more than once: {duplicates}")
+        self._tasks = list(tasks)
+        self._known = set(tasks)
+
+    def all_ids(self) -> list[str]:
+        """The task names, in construction order. A fresh list."""
+        return list(self._tasks)
+
+    def fetch(self, ids: list[str]) -> list[str]:
+        """The items of `ids`, in the order of `ids` (repeats kept).
+
+        Raises KeyError if an ID is not a task of the loader.
+        """
+        unknown = [i for i in ids if i not in self._known]
+        if unknown:
+            raise KeyError(f"Not tasks of this loader: {unknown}")
+        return list(ids)
+
+    def __len__(self) -> int:
+        return len(self._tasks)
 
 
 def reject_eval_configs(paths: list[str], eval_dir: Path) -> None:
@@ -281,8 +329,12 @@ def build_settings(
     agent: dict[str, Any],
     train: list[str],
     val: list[str],
+    excluded: list[str] | None = None,
 ) -> dict[str, Any]:
-    """The run settings for settings.json. The result is JSON-serializable."""
+    """The run settings for settings.json. The result is JSON-serializable.
+
+    excluded: the tasks in neither set (None: no task).
+    """
     return {
         "optimizer": "gepa.optimize_anything",
         "configs": options.configs,
@@ -301,6 +353,8 @@ def build_settings(
         "proposals": list(proposal_range(options.max_evals, options.minibatch, len(val))),
         "feedback": options.feedback.value,
         "score_version": SCORE_VERSION,
+        "excluded": list(excluded or []),
+        "data_ids": DATA_IDS,
     }
 
 
