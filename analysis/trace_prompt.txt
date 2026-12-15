@@ -1,32 +1,38 @@
-You are analyzing one trial of an agent that answered a university exam question. Find out why the trial lost points, and assign the loss to one primary cause.
+You are analyzing one trial of an agent that answered a university exam problem. Find out why the trial lost points, and assign the loss to one primary cause.
 
 The trial is at {trial_path}. Do not modify any files under it.
 
 {task_section}
 
+A trial has one or more steps. Each step is one graded question of the exam problem, and each step has its own directory {trial_path}/steps/<step>/.
+
 Read these trial files, if they exist:
 - {trial_path}/config.json: agent settings, which identify the setup
-- {trial_path}/result.json: reward and exception info
-- {trial_path}/verifier/grade.json: grader type, response status, points, and judge reasoning
-- {trial_path}/verifier/test-stdout.txt: grader output
-- {trial_path}/exception.txt: failure details
-- {trial_path}/agent/trajectory.json: full action history (agents with tools)
-- {trial_path}/agent/instruction.md, response.md, reasoning.md, answer.*, llm_call.json: the single model call (bare model)
-- {trial_path}/artifacts/app/: the answer files collected from the sandbox
+- {trial_path}/result.json: the trial reward (the mean over all steps), and "step_results" with the reward and exception of each step
+- {trial_path}/trial.log: the trial log
+- {trial_path}/steps/<step>/verifier/reward.json: the reward (0 to 1) and points of the step
+- {trial_path}/steps/<step>/verifier/reward-details.json: the judge result. "reward.criteria[].reasoning" is the judge reasoning, "samples" holds one score for each judge sample, "agreement" is the agreement of the samples (1.0 = all equal), and "reward.guard" tells if the answer had text addressed to the grader. The "description" field contains the grading criteria: do not quote it.
+- {trial_path}/steps/<step>/verifier/test-stdout.txt: grader output
+- {trial_path}/steps/<step>/agent/trajectory.json: full action history (harness agents)
+- {trial_path}/steps/<step>/agent/instruction.md, response.md, reasoning.md, llm_call*.json: the model calls (bare model, setup A)
+- {trial_path}/steps/<step>/artifacts/app/answers/: the answer files that the grader read
+- {trial_path}/steps/<step>/artifacts/manifest.json: which answer files were collected ("status")
 
-Identify the setup from config.json:
-- Setup A (bare model): the agent import_path ends in BareLLMAgent or MultistepLLMAgent. It has one model call and no tools, so a missing trajectory.json is normal.
-- Setup B (harness): any other agent, with no skill configured.
-- Setup C (harness and skill): any other agent, with a non-empty skills field.
+Identify the setup from config.json ("agent" object):
+- Setup A (bare model): "import_path" ends in BareLLMAgent or MultistepLLMAgent. It has no tools, so a missing trajectory.json is normal.
+- Setup B (harness): any other agent, "skills" is empty, and "kwargs.prompt_template_path" does not contain "optimised".
+- Setup C (harness and optimised prompt): any other agent, "skills" is empty, and "kwargs.prompt_template_path" contains "optimised". The optimised prompt is a prompt template that an automatic prompt search (GEPA) made for this model.
+- Setup D (harness, optimised prompt, and skills): any other agent, and "skills" is not empty.
+In setups B, C, and D, web search is disabled on purpose ("kwargs.disable_web_search"), so that the agent cannot find published solutions.
 
 Rules:
-1. Points were lost if the reward is below 1.0 or if grade.json is absent. If points were lost, exactly one cause check (a check named cause_*) must be "fail". If no points were lost, no cause check may be "fail".
-2. If several causes apply, choose the earliest one in the trajectory that made the loss unavoidable.
+1. A step lost points if its reward is below 1.0 or if its reward.json is absent. The trial lost points if one or more steps lost points. If the trial lost points, exactly one cause check (a check named cause_*) must be "fail". If no points were lost, no cause check may be "fail".
+2. Choose the cause of the step that lost the most points. If several causes apply to that step, choose the earliest one in the trajectory that made the loss unavoidable.
 3. A single trial gives no direct evidence of what another setup would do. Base each decision on evidence in this trial, and do not claim that a different setup would have succeeded.
-4. Start each explanation of a "fail" with "confidence: high", "confidence: medium", or "confidence: low". Then cite the file, and the step number if there is one.
-5. Do not quote the reference solution, the answer key, or the grading rubric. Describe the gap in your own words. These analyses may be read by people and tools that must not see the answer key.
+4. Start each explanation of a "fail" with "confidence: high", "confidence: medium", or "confidence: low". Then cite the step, the file, and the trajectory step number if there is one.
+5. Do not quote the reference solution, the answer key, or the grading criteria. Describe the gap in your own words. These analyses may be read by people and tools that must not see the answer key.
 
-Also write a "summary" of 3-5 sentences: what the agent tried, where it went wrong, and how close it came.
+Also write a "summary" of 3-5 sentences: which steps lost points, what the agent tried, where it went wrong, and how close it came.
 
 Guidance for each check:
 {criteria_guidance}
