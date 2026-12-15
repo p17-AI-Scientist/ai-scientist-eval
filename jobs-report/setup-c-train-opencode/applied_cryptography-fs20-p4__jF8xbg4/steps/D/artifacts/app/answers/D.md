@@ -1,0 +1,13 @@
+TLS (Transport Layer Security) versions prior to TLS 1.3 supported EXPORT cipher suites, such as `TLS_RSA_EXPORT_WITH_RC4_40_MD5`. These cipher suites were designed to comply with export regulations that limited the strength of cryptographic algorithms for certain countries. However, they entail significant security dangers:
+
+1. **Weak Encryption**: EXPORT cipher suites use weak encryption algorithms and small key sizes. For example, `TLS_RSA_EXPORT_WITH_RC4_40_MD5` uses a 40-bit key with the RC4 stream cipher and the MD5 hash function. These algorithms are considered insecure by modern standards and can be easily broken by attackers using brute-force methods.
+
+2. **Vulnerability to Attacks**: The use of weak encryption makes data transmitted using EXPORT cipher suites vulnerable to various attacks. For instance, an attacker can intercept the encrypted data and decrypt it using the weak encryption keys. This can lead to the exposure of sensitive information, such as personal data, financial information, and confidential communications.
+
+3. **Downgrade Attacks**: EXPORT cipher suites can be exploited in downgrade attacks, where an attacker forces the client and server to use a weaker cipher suite instead of a stronger one. This can be achieved by manipulating the handshake process to make the client and server believe that they do not support stronger cipher suites. Downgrade attacks can significantly reduce the security of the communication channel.
+
+4. **Compatibility Issues**: While EXPORT cipher suites were intended to ensure compatibility with older systems and export regulations, they can introduce compatibility issues with modern systems and protocols. Many modern systems and protocols have deprecated or disabled support for weak cipher suites to enhance security. Using EXPORT cipher suites can lead to interoperability problems and potential security vulnerabilities.
+
+5. **Regulatory and Compliance Risks**: The use of weak encryption algorithms and small key sizes in EXPORT cipher suites can lead to non-compliance with various regulatory and industry standards. For example, the Payment Card Industry Data Security Standard (PCI DSS) requires the use of strong encryption algorithms to protect sensitive cardholder data. Using EXPORT cipher suites can result in non-compliance and potential legal and financial consequences.
+
+In summary, EXPORT cipher suites in TLS versions prior to TLS 1.3 entail significant security dangers, including weak encryption, vulnerability to attacks, downgrade attacks, compatibility issues, and regulatory and compliance risks. It is recommended to avoid using EXPORT cipher suites and to use stronger, more secure cipher suites to protect data in transit.
