@@ -1,0 +1,5 @@
+### Advantage
+One advantage of network-level DoS attacks from the attacker's perspective is their ability to generate a significant amount of traffic with relatively low effort. By exploiting vulnerabilities in network protocols or using amplified reflection attacks, attackers can overwhelm a target's resources with minimal computational resources on their part. This makes network-level attacks an efficient choice for disrupting services without requiring sophisticated malware or access to the target's internal systems.
+
+### Disadvantage
+A key disadvantage of network-level DoS attacks is the difficulty in targeting specific applications or services within the network. These attacks typically flood the entire network infrastructure, affecting all connected systems and services indiscriminately. This lack of precision can lead to collateral damage, potentially alerting network administrators and law enforcement agencies more quickly. Additionally, network-level attacks are often easier to mitigate using widely deployed defensive measures such as rate limiting, traffic filtering, and distributed denial-of-service (DDoS) protection services.

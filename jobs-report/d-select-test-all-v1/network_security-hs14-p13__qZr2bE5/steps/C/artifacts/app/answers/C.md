@@ -1,0 +1,7 @@
+## Answer to Question C: Onion Routing and Pseudonymity
+
+One strategy Eve could use to link Alice's pseudonym "Anne" to her real identity is to exploit traffic analysis. Despite the use of TOR and TLS, Eve could attempt to correlate the timing and pattern of requests made by "Anne" with external observations of Alice's internet activity. By analyzing the timing of incoming requests to www.bob.example.com and comparing them with known patterns of Alice's internet usage, Eve might be able to identify a match. This could involve monitoring the entry and exit nodes of the TOR network or using sophisticated traffic analysis techniques to correlate the timing of requests with Alice's known online behavior.
+
+Additionally, Eve could attempt to exploit any potential weaknesses in the TOR network or the TLS implementation. For example, if the TLS implementation is flawed or if there are vulnerabilities in the TOR network that allow for traffic correlation, Eve could use these to link "Anne" to Alice's real identity. This could involve using malicious exit nodes to intercept and analyze traffic or exploiting known vulnerabilities in the TOR protocol to deanonymize users.
+
+In summary, while TOR and TLS provide strong protections for anonymity and privacy, they are not foolproof. Eve could potentially link Alice's pseudonym to her real identity through sophisticated traffic analysis, exploitation of network vulnerabilities, or other advanced techniques.
