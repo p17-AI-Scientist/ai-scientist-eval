@@ -1,0 +1,1 @@
+An example of an action to transfer risk is purchasing insurance. By obtaining a comprehensive insurance policy that covers theft, vandalism, and other potential security risks, the financial burden of these risks is transferred to the insurance company.

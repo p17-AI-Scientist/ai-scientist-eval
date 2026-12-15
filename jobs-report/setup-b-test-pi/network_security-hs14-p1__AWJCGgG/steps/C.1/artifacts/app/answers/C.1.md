@@ -1,0 +1,1 @@
+An example of an action to avoid risk is installing a security system with cameras and alarms. This helps to deter thieves and vandals, reducing the likelihood of a security incident occurring.
