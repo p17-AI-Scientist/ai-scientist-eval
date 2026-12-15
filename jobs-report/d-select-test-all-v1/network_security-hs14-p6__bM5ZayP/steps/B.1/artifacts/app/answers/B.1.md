@@ -1,0 +1,5 @@
+Certificate pinning is a security mechanism that involves "pinning" a specific public key, certificate, or public key hash to an application or system. This ensures that the application only accepts certificates that match the pinned key or certificate, thereby preventing man-in-the-middle (MITM) attacks and unauthorized certificate authority (CA) issuance.
+
+By pinning a certificate, the application verifies the server's identity not just through the standard certificate chain validation but also by checking against the pinned certificate. This adds an extra layer of security, making it harder for attackers to intercept or tamper with the communication.
+
+The idea behind certificate pinning is to create a trusted relationship between the client and the server by ensuring that the server's certificate is known and trusted ahead of time. This reduces the risk of relying solely on the public key infrastructure (PKI) and helps mitigate risks associated with compromised CAs or misissued certificates.

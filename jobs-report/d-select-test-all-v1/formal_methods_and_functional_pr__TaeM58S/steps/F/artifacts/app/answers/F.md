@@ -1,0 +1,1 @@
+The state $\sigma_{zero}[x \mapsto -1]$ appears **3** times in the derivation tree.

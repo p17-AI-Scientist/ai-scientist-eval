@@ -1,0 +1,1 @@
+The state $\sigma_{zero}[x \mapsto 1]$ appears **2** times in the derivation tree. It appears once as the initial state and once on the left side of the first transition.

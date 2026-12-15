@@ -1,0 +1,7 @@
+The main difference between RSA and DH-based key exchange mechanisms lies in how they establish shared secrets and ensure security.
+
+RSA (Rivest-Shamir-Adleman) is an asymmetric encryption algorithm used for secure data transmission. In the context of key exchange, RSA involves the use of a public key to encrypt a pre-master secret, which is then decrypted by the private key holder. This pre-master secret is used to generate the session keys. RSA does not inherently provide Perfect Forward Secrecy (PFS) because the compromise of the long-term private key can potentially decrypt past sessions.
+
+Diffie-Hellman (DH), on the other hand, is a key exchange protocol that allows two parties to establish a shared secret over an insecure channel. In DH-based key exchange, each party generates a public and private key pair. The public keys are exchanged, and each party combines their private key with the other party's public key to compute the shared secret. When using ephemeral DH (DHE or ECDHE), a new key pair is generated for each session, ensuring that the compromise of long-term keys does not jeopardize past sessions, thus achieving PFS.
+
+In summary, RSA relies on the security of long-term private keys for encryption and decryption, while DH-based mechanisms, especially ephemeral ones, provide a way to establish shared secrets dynamically for each session, enhancing security and enabling PFS.
