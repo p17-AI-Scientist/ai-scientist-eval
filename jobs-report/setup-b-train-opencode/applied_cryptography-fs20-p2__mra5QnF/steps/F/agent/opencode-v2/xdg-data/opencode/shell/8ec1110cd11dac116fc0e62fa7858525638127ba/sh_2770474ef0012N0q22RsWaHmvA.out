@@ -1,0 +1,22 @@
+167 /app/answers/E.md
+---
+   - If $T_2=\tau^{\mathsf{query}}$, guess $b=0$.
+   - Otherwise, guess $b=1$.
+
+**Why this works:**
+
+- If $b=0$ (i.e., $M_b=\mathbf{0}\|\mathbf{0}$): Both $(C^{\mathsf{query}},\tau^{\mathsf{query}})$ and $(C^\star,\tau^\star)$ are encryptions of messages of the form $M_1\|\mathbf{0}$. By the lemma, both ciphertexts have CBC-MAC tags equal to $E_k(\mathbf{0})$. So $T_2=\tau^{\mathsf{query}}$ with probability 1.
+- If $b=1$ (i.e., $M_b=\mathbf{0}\|x$): The tag $\tau^\star$ is the CBC-MAC of a ciphertext whose blocks involve $x\neq\mathbf{0}$. The CBC-MAC of this ciphertext is $E_k(E_k(x\oplus E_k(IV))\oplus E_k(E_k(IV)))$, which equals $E_k(\mathbf{0})$ only if $E_k(x\oplus E_k(IV))\oplus E_k(E_k(IV))=\mathbf{0}$, i.e., $E_k(x\oplus E_k(IV))=E_k(E_k(IV))$, which by the PRP property requires $x\oplus E_k(IV)=E_k(IV)$, i.e., $x=\mathbf{0}$, contradicting $x\neq\mathbf{0}$.
+
+Thus, when $b=1$, the comparison fails with overwhelming probability.
+
+---
+
+## Summary of Results
+
+| Notion | Advantage | Reason |
+|--------|-----------|--------|
+| INT-CTXT | $=1$ | All messages $M_1\|\mathbf{0}$ produce ciphertexts whose CBC-MAC tag is always $E_k(\mathbf{0})$; forge after 1 query. |
+| IND-CPA | $\approx \tfrac{1}{2}$ | A query on $\mathbf{0}\|\mathbf{0}$ reveals $E_k(\mathbf{0})$, allowing the adversary to distinguish $\mathbf{0}\|\mathbf{0}$ from $\mathbf{0}\|x$ ($x\neq\mathbf{0}$). |
+
+Both attacks exploit the fact that CBC-MAC of the ciphertext of a message $M_1\|\mathbf{0}$ simplifies to $E_k(\mathbf{0})$, a **constant independent of $M_1$**. This collapses the authentication tag space for an entire class of messages, making both forgery and distinguishability trivial. The root cause is that CBC-Encrypt and CBC-MAC share the same algebraic structure (chained block cipher applications), and using the same key allows an adversary to correlate the encryption and authentication components.
