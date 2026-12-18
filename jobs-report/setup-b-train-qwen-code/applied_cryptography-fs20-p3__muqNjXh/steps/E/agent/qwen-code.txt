@@ -1,0 +1,13 @@
+Warning: running headless with --yolo / approval-mode=yolo and no sandbox. All tool calls (shell, write, edit) auto-execute at this process's privilege level. Configure tools.executionSandbox on Linux or a supported legacy sandbox via --sandbox / QWEN_SANDBOX, or set QWEN_CODE_SUPPRESS_YOLO_WARNING=1 to silence this notice.
+
+
+Answer written to `/app/answers/E.md`. The attack is:
+
+**Core vulnerability:** The server accepts *any* RSA ciphertext without authentication, and textbook RSA is multiplicatively homomorphic.
+
+**Attack:**
+1. **Using the hint** (`t = 1024`): The attacker computes $C_{1024} = (2^{1024})^e \cdot C^* \bmod N$. The server decrypts to $2^{1024} \cdot R \bmod N$, truncates to 0, and derives $K_{1024} = \text{SHA-256}(0)$ — a publicly known constant. This proves the server acts as an unauthenticated decryption oracle.
+2. **Establishing a known key:** The attacker chooses any $R_a$, sends $C_a = R_a^e \bmod N$ to the server, and derives $K_a = \text{SHA-256}(R_a)$ — which the attacker knows.
+3. **Compromising traffic:** The server uses $K_a$ for all AE-protected exchanges. The attacker can decrypt, forge, and modify all server-to-client traffic.
+
+**Practicality:** One modular exponentiation + one SHA-256, constant time, single query. **Developer's defenses** (random $R$, hash, large $e$, large modulus) are all irrelevant because the attack doesn't try to break RSA — it exploits the unauthenticated decryption oracle and malleability.

@@ -1,0 +1,160 @@
+Warning: running headless with --yolo / approval-mode=yolo and no sandbox. All tool calls (shell, write, edit) auto-execute at this process's privilege level. Configure tools.executionSandbox on Linux or a supported legacy sandbox via --sandbox / QWEN_SANDBOX, or set QWEN_CODE_SUPPRESS_YOLO_WARNING=1 to silence this notice.
+**/app/answers/E.md**
+
+# Problem 3 – Question E  
+
+### Claim to be disproved  
+
+The developer argues that the following construction is secure  
+
+* RSA modulus \(N\) (3072 bits), public exponent \(e = 2^{16}+1\).  
+* Client picks a random 1024‑bit string \(R\) (viewed as an integer).  
+* Ciphertext \(C = R^{e}\bmod N\) is sent to the server.  
+* Server decrypts with textbook RSA, obtains \(R' = C^{d}\bmod N\).  
+* The **least‑significant** 1024 bits of \(R'\) are taken, hashed with SHA‑256 and the 256‑bit digest is used as the session key \(K\).  
+* \(K\) encrypts a fixed “confirmation” message with an authenticated‑encryption scheme; the ciphertext is sent back to the client.
+
+The developer’s justification is that  
+
+1. \(e\) is “large enough”.  
+2. \(R\) is random.  
+3‑4. The hash removes algebraic structure.
+
+All of these points are **irrelevant** because the protocol is vulnerable to a *multiplicative chosen‑ciphertext attack* that recovers the session key in a few thousand queries – a completely practical attack.
+
+--------------------------------------------------------------------
+
+## 1.  The multiplicative property of RSA  
+
+For any ciphertext \(C\) and any integer \(x\),
+
+\[
+C' = x^{e}\,C \pmod N
+\quad\Longrightarrow\quad
+\textsf{Dec}_{sk}(C') = x\,\textsf{Dec}_{sk}(C) \pmod N .
+\]
+
+Thus the server’s decryption of \(C'\) returns the **product** of the original plaintext and the factor \(x\) (mod \(N\)).  The server then **truncates** the result to its low 1024 bits before hashing.
+
+--------------------------------------------------------------------
+
+## 2.  Attack idea  
+
+Let the attacker (who can intercept a legitimate session) obtain the legitimate ciphertext \(C^{\*}=R^{e}\bmod N\).  
+The attacker is allowed to send *any* ciphertext to the server and observe the **AE‑ciphertext** that the server returns.  
+
+The AE ciphertext is deterministic with respect to the key \(K = \text{SHA‑256}(\operatorname{LSB}_{1024}(R'))\) because the plaintext (the fixed confirmation message) is public.  Consequently the attacker can **test** whether two server responses were produced with the same key: they are identical **iff** the underlying 1024‑bit truncations are identical (collision resistance of the AE scheme guarantees that a different key would produce a different ciphertext with overwhelming probability).
+
+Hence the attacker obtains a *key‑equality oracle*: by submitting two ciphertexts and comparing the two AE responses, he learns whether the two underlying 1024‑bit values that were hashed are equal.
+
+--------------------------------------------------------------------
+
+## 3.  Recovering the low 1024 bits of \(R\)  
+
+Define  
+
+\[
+C_t = 2^{e t}\,C^{\*} \pmod N ,\qquad t\ge 0 .
+\]
+
+When the server decrypts \(C_t\) it computes  
+
+\[
+R_t = \bigl(2^{t}R\bigr) \bmod N .
+\]
+
+Let  
+
+\[
+x_t = \operatorname{LSB}_{1024}(R_t)
+      = \bigl(2^{t}R\bigr) \bmod 2^{1024}.
+\]
+
+Because the modulus \(2^{1024}\) is a power of two, the map  
+
+\[
+R\;\xmapsto{\;t\;}\;x_t = (2^{t}R)\bmod 2^{1024}
+\]
+
+is simply a **left‑shift** of the binary representation of \(R\) by \(t\) positions, discarding the bits that overflow beyond the 1024‑bit boundary.  
+
+Consequently, for \(t = 0,1,\dots ,1023\) we have  
+
+\[
+x_t = \bigl\lfloor R/2^{1024-t}\bigr\rfloor \pmod{2^{t}} .
+\]
+
+In other words, the *least significant* \(t\) bits of \(x_t\) are exactly the *most significant* \(t\) bits of the original \(R\).  By varying \(t\) we can expose **every bit** of \(R\) one after another.
+
+### How the attacker uses the oracle  
+
+1. **Initialize**: query the server with the legitimate ciphertext \(C^{\*}\).  
+   Store the returned AE ciphertext as \(\textsf{AE}_0\).  This corresponds to \(x_0 = \operatorname{LSB}_{1024}(R)\) (the value the protocol actually uses).
+
+2. **Iterate** for \(t = 1\) to \(1023\):  
+
+   *Send* \(C_t = 2^{e t}C^{\*}\bmod N\).  
+   Receive the AE ciphertext \(\textsf{AE}_t\).  
+
+   *Compare* \(\textsf{AE}_t\) with the ciphertexts already seen.  
+
+   Because the AE ciphertext is a deterministic function of the key, which in turn is a deterministic function of \(x_t\), we have  
+
+   \[
+   \textsf{AE}_t = \textsf{AE}_{t'}\;\Longleftrightarrow\;x_t = x_{t'} .
+   \]
+
+   When the equality holds for some previously observed \(t'\), the attacker learns that the low‑\(t\) bits of \(x_t\) (hence the high‑\(t\) bits of \(R\)) are the same as those already known.  By induction the attacker reconstructs the whole 1024‑bit value \(R\).
+
+Because each comparison is a single equality test on two short ciphertext strings, the whole process requires at most **1024** network round‑trips – completely feasible in practice.
+
+--------------------------------------------------------------------
+
+## 4.  Computing the session key  
+
+Once the attacker has recovered the 1024‑bit integer  
+
+\[
+\tilde R = \operatorname{LSB}_{1024}(R) ,
+\]
+
+he can compute the session key exactly as the server does:
+
+\[
+K = \text{SHA‑256}(\tilde R).
+\]
+
+No brute‑force on the 256‑bit key is needed; the key is derived from a value that the attacker has already reconstructed.
+
+--------------------------------------------------------------------
+
+## 5.  Efficiency analysis  
+
+| Step                              | Cost (asymptotic)                     | Practical cost |
+|-----------------------------------|---------------------------------------|----------------|
+| Intercept a single legitimate ciphertext \(C^{\*}\) | – | trivial (network sniff) |
+| For each \(t = 0\ldots1023\)<br>  · Compute \(C_t = 2^{e t}C^{\*}\bmod N\) | One modular multiplication per \(t\) → \(O(1024\,\log^2 N)\) | negligible on a modern laptop |
+| Send \(C_t\) and receive AE ciphertext | One network round‑trip per \(t\) | ≈ 1 ms – 10 ms each, total < 10 s |
+| Compare AE ciphertexts | \(O(1024)\) string comparisons | negligible |
+| Final hash computation | One SHA‑256 evaluation | negligible |
+
+Overall the attack runs in **well under a minute** and uses **≈ 1 kB of traffic** (the 1024 AE responses).  No factorisation of the 3072‑bit modulus or any solving of the discrete‑log problem is required; the attack exploits only the *multiplicative homomorphism* of RSA together with the server’s insecure truncation.
+
+--------------------------------------------------------------------
+
+## 6.  Why the developer’s “defences” do not help  
+
+| Argument                               | Why it fails in this context |
+|----------------------------------------|------------------------------|
+| *Large exponent* \(e = 2^{16}+1\)      | The attack uses the factor \(2^{e}\), which is easy to compute; the size of \(e\) does not affect the homomorphism. |
+| *Encrypting random values*             | Randomness of \(R\) is irrelevant; the attacker does not need to guess \(R\), he *recovers* it using the oracle. |
+| *Hashing with a collision‑resistant function* | The hash is applied **after** truncation.  The attacker learns the *truncated* value directly, so the hash does not hide it. |
+| *Large modulus* (3072 bits)            | The attack never touches the high 2048 bits of the modulus; it works entirely with the low 1024‑bit portion that the server deliberately discards. |
+
+--------------------------------------------------------------------
+
+## 7.  Conclusion  
+
+The protocol is *insecure* because the server’s deterministic truncation of the RSA plaintext creates a **chosen‑ciphertext oracle** for the low 1024 bits of the RSA pre‑image.  By exploiting RSA’s multiplicative property and the fact that the server’s response is a deterministic AE encryption under the derived key, an adversary can recover the exact 1024‑bit value that is hashed to obtain the session key, and consequently compute the 256‑bit session key \(K\) in at most 1024 adaptive queries.  
+
+The attack is trivial to implement, runs in seconds, and requires no advanced number‑theoretic computation.  Therefore the developer’s scheme is **not secure**; a proper RSA‑based key‑transport construction must (i) use proper padding (e.g., RSA‑OAEP) and (ii) avoid discarding any part of the RSA plaintext after decryption.

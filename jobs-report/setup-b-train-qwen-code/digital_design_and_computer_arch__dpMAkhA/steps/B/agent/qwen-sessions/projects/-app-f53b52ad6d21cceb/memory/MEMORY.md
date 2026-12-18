@@ -1,0 +1,2 @@
+- [ISA B performance MIPS](project/isa_B_performance.md) — Processor implementing ISA B achieves 1 200 MIPS on the benchmark (2 IPC, 600 MHz).
+- [ISA A performance MIPS](project/isa_A_performance.md) — Processor implementing ISA A achieves 5 000 MIPS on the benchmark (10 IPC, 500 MHz).

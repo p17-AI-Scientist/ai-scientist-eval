@@ -1,0 +1,96 @@
+Warning: running headless with --yolo / approval-mode=yolo and no sandbox. All tool calls (shell, write, edit) auto-execute at this process's privilege level. Configure tools.executionSandbox on Linux or a supported legacy sandbox via --sandbox / QWEN_SANDBOX, or set QWEN_CODE_SUPPRESS_YOLO_WARNING=1 to silence this notice.
+I'll help you write the MIPS assembly code that corresponds to the x86 REP MOVSB instruction. Based on the problem context, we'll use the following register mappings:
+
+- $1 (register $at) corresponds to ECX (count)
+- $2 (register $v0) corresponds to ESI (source)
+- $3 (register $v1) corresponds to EDI (destination)
+
+Here's the MIPS assembly code that implements the same functionality as REP MOVSB:
+
+```mips
+rep_movsb:
+    # Prologue
+    addi $sp, $sp, -4       # Allocate space on the stack for 1 word
+    sw $16, 0($sp)          # Save $s0 (callee-saved register)
+
+    move $16, $1            # $s0 = $1 (count)
+
+    # Loop: copy byte from source to destination
+    blez $16, rep_movsb_end # if count <= 0, jump to end
+
+rep_movsb_loop:
+    lb $4, 0($2)            # Load byte from source address (ESI)
+    sb $4, 0($3)            # Store byte to destination address (EDI)
+
+    addi $2, $2, 1          # Increment source pointer (ESI)
+    addi $3, $3, 1          # Increment destination pointer (EDI)
+    addi $16, $16, -1       # Decrement count
+
+    bnez $16, rep_movsb_loop # if count > 0, continue loop
+
+rep_movsb_end:
+    # Epilogue
+    lw $16, 0($sp)          # Restore $s0
+    addi $sp, $sp, 4        # Deallocate stack space
+
+    jr $31                 # Return to caller
+```
+
+Now, let's write this to the specified file:
+
+```markdown
+# Answer to Question 2.A: MIPS Assembly for REP MOVSB
+
+Here's the MIPS assembly code that corresponds to the x86 REP MOVSB instruction:
+
+```mips
+rep_movsb:
+    # Prologue
+    addi $sp, $sp, -4       # Allocate space on the stack for 1 word
+    sw $16, 0($sp)          # Save $s0 (callee-saved register)
+
+    move $16, $1            # $s0 = $1 (count)
+
+    # Loop: copy byte from source to destination
+    blez $16, rep_movsb_end # if count <= 0, jump to end
+
+rep_movsb_loop:
+    lb $4, 0($2)            # Load byte from source address (ESI)
+    sb $4, 0($3)            # Store byte to destination address (EDI)
+
+    addi $2, $2, 1          # Increment source pointer (ESI)
+    addi $3, $3, 1          # Increment destination pointer (EDI)
+    addi $16, $16, -1       # Decrement count
+
+    bnez $16, rep_movsb_loop # if count > 0, continue loop
+
+rep_movsb_end:
+    # Epilogue
+    lw $16, 0($sp)          # Restore $s0
+    addi $sp, $sp, 4        # Deallocate stack space
+
+    jr $31                 # Return to caller
+```
+
+### Explanation:
+
+1. **Register Mapping**:
+   - We use register $1 (register $at) to correspond to ECX (count)
+   - We use register $2 (register $v0) to correspond to ESI (source)
+   - We use register $3 (register $v1) to correspond to EDI (destination)
+
+2. **Prologue**: We save the callee-saved register $s0 on the stack to preserve its value for the caller.
+
+3. **Initialization**: We move the count value from $1 to $s0 to use it in our loop condition.
+
+4. **Loop**:
+   - We load a byte from the source address (ESI) into register $4 using the `lb` instruction.
+   - We store the byte from register $4 to the destination address (EDI) using the `sb` instruction.
+   - We increment both the source and destination pointers by 1.
+   - We decrement the count.
+   - We check if the count is greater than 0 to continue the loop.
+
+5. **Epilogue**: We restore the callee-saved register $s0 from the stack and deallocate the stack space.
+
+6. **Return**: We return to the caller using the `jr $31` instruction.
+```
