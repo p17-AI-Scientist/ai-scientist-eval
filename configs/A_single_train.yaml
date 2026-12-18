@@ -1,0 +1,70 @@
+# Setup A, single-turn context, on the DEV-HARD split, all three models.
+#
+# 18 tasks x 3 models = 54 trials.
+#
+# The same as A_single_test.yaml, except for job_name and the dataset name.
+# Compare this run with A_multistep_train.yaml: the models, the prompt and the
+# judge are the same, and the context handling is different.
+#
+# KNOWN CONFOUND: json_followup is false here, but the multistep arm allows up
+# to 3 JSON follow-ups. 33 of 156 answer files on dev-hard are `.json` (21%).
+# Do not read the single-vs-multi delta as a pure context effect. See
+# A_single_test.yaml for the details.
+job_name: setup-a-singleturn-train
+n_samples: 1
+agent_timeout_multiplier: 3.0
+agent_setup_timeout_multiplier: 3.0
+n_concurrent_trials: 2
+# The judge (GLM-5.3) rate-limits: same backoff as every other arm,
+# exclude_exceptions empty on purpose so every error type is retried.
+retry:
+  max_retries: 2
+  wait_multiplier: 2.0
+  min_wait_sec: 60.0
+  max_wait_sec: 360.0
+  exclude_exceptions: []
+agents:
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/openai/gpt-oss-120b
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_setup_a.md
+      context_mode: single_turn
+      json_followup: false
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/Qwen/Qwen3.6-35B-A3B
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_setup_a.md
+      context_mode: single_turn
+      json_followup: false
+  - name: bare-llm
+    import_path: agents.bare_llm:BareLLMAgent
+    resume_trajectory: true
+    model_name: swissai/RCP-AIaaS/mistralai/Mistral-Small-3.2-24B-Instruct-2506
+    base_url: https://api.swissai.svc.cscs.ch/v1
+    model_api_key_name: KEY
+    model_api_format: openai_chat_completions
+    kwargs:
+      system_prompt_path: configs/prompts/bare_llm_prompt_setup_a.md
+      context_mode: single_turn
+      json_followup: false
+datasets:
+  - repo: p17-AI-Scientist/ai-scientist-dataset@v1.1.0
+    name: dev-hard
+verifier:
+  env:
+    JUDGE_MODEL: openai/CSCS-Inference/zai-org/GLM-5.3
+    OPENAI_API_BASE: https://api.swissai.svc.cscs.ch/v1
+    OPENAI_API_KEY: ${JUDGE_API_KEY}
+    # The tasks' judge.toml sets reasoning_effort = "none". With "none", GLM-5.3
+    # puts its reasoning into the reply, and RewardKit cannot read the score.
+    REWARDKIT_REASONING_EFFORT: low
