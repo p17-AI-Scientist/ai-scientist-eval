@@ -1,0 +1,1 @@
+We need to produce answer content in `/app/answers/A.md` with markdown, rigorous reasoning, listing main security goals of TLS. Provide bullet points: confidentiality, integrity, authentication, forward secrecy, replay protection, downgrade protection, etc. Provide reasoning. Provide citations perhaps. Just produce the markdown file.

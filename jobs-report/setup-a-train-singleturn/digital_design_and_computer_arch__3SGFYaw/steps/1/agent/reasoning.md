@@ -1,0 +1,3 @@
+We need to produce a markdown file with assembly code and explanation. Provide MIPS code implementing the iterative fib as described, following calling convention: argument in $a0 ($4), return value in $v0 ($2). Use temporaries $t0-$t3 etc. Save ra if needed? Since function does not call other functions, no need to save $ra, but could preserve $s registers if used. Use $t0 for a, $t1 for b, $t2 for c, $t3 for n (copy). Provide comments. Also need stack pointer usage? Not necessary if not using callee-saved registers. Provide explanation. Provide final answer in /app/answers/1.md.
+
+Let's craft markdown with code block.

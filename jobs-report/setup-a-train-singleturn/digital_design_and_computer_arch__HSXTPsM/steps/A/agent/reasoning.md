@@ -1,0 +1,1 @@
+We need to produce a markdown answer explaining calculation of MIPS for processor A. Given IPC = 10, clock = 500 MHz. MIPS = (IPC * clock frequency in MHz) = 10 * 500 = 5000 MIPS. Should provide reasoning. Output file path is /app/answers/A.md but we just output content. So answer should be markdown.

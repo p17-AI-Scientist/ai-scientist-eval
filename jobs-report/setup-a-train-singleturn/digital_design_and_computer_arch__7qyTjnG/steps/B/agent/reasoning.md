@@ -1,0 +1,7 @@
+We need to compute CPI for application A on P2. Need to know CPI = average cycles per instruction = sum over instruction types (fraction * cycles per instruction). However note that P2 doubles clock frequency but latencies increase; CPI is independent of clock frequency (cycles per instruction). The question probably expects CPI same way: use new cycles per instruction: load latency doubled from 10 to 20 cycles? Wait original load cycles = 10 cycles. Doubling latency means increase by 2? The statement: "latencies of the load, store, arithmetic, and branch instructions increase by 2, 2, 2, and 1 cycles, respectively." Means add those numbers to the original cycles. So load: 10+2 = 12 cycles. Store: 8+2 = 10 cycles. Arithmetic: 4+2 = 6 cycles. Branch: 4+1 =5 cycles. Then compute weighted average using instruction mix percentages. So CPI = 0.20*12 + 0.20*10 + 0.50*6 + 0.10*5 = compute: 0.20*12=2.4; 0.20*10=2.0; 0.50*6=3.0; 0.10*5=0.5. Sum = 7.9 cycles per instruction. That's the CPI.
+
+Potential nuance: Since clock frequency doubled, maybe they ask for performance measure like execution time = CPI * clock period * instruction count. But they specifically ask for CPI, which is independent of clock frequency. So answer 7.9.
+
+We provide reasoning, show math. Also possibly note that if want to compute new clock period is half, but not needed. Provide final answer in Markdown.
+
+Let's output file.

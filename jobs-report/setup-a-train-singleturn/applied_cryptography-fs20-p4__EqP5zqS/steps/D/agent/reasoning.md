@@ -1,0 +1,7 @@
+We need to write answer for Question D, 4 points, about EXPORT cipher suites, dangers. Provide rigorous reasoning. The answer file should be Markdown, with reasoning, maybe bullet points. Let's craft.
+
+We should discuss: Export-grade ciphers were mandated by US export restrictions, limited key lengths (e.g., 40-bit symmetric keys, 512-bit RSA), making them weak to brute-force, logjam, etc. They also enable downgrade attacks: attacker forces use of EXPORT suite by manipulating handshake (cipher suite downgrade), leading to reduced security. Also the "export" suites often have known weaknesses: RC4 is weak to biases, MD5 vulnerable to collisions, small key sizes vulnerable to brute force, custom parameters like RSA_EXPORT with 512-bit modulus vulnerable to factorization. Also the presence of these suites increases attack surface, may facilitate "FREAK" attack (Factoring RSA Export Keys), and "Logjam" for DH_EXPORT.
+
+We also discuss that even if not selected by honest client/server, attackers can trigger them via man-in-the-middle, leading to break confidentiality & integrity. Also they can be used for backwards compatibility attacks, can enable RSA/MD5 signature forging etc. So answer with reasoning.
+
+Write final answer.

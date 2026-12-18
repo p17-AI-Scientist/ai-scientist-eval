@@ -1,0 +1,5 @@
+We need to answer which points are support vectors. We don't have the figure. Need to infer likely answer? Hard without figure. Might be typical dataset with points labeled A,B,C,D. Could be that support vectors are the ones on margin, i.e., those with y_i (w·x_i + b)=1. Without figure, maybe answer includes all? Could be only two points. Let's assume typical scenario: two points closest to decision boundary, one from each class. Options maybe correspond to those. Could be A and C. But guess? Since exam expects knowledge: support vectors are those with non-zero hinge loss at optimum (i.e., either on margin or misclassified). Usually a few points. Without figure, we can't know.
+
+We might respond with empty selection? But need at least one correct. Could all be support vectors? Might be D is not support. Hard.
+
+Given lack, maybe answer is A and C. Let's output those.

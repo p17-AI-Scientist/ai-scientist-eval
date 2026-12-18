@@ -1,0 +1,3 @@
+We need to produce answer file A.md with markdown answer. Provide CPI calculation: weighted average cycles per instruction, using percentages. Compute average cycles per instruction = sum_i (fraction_i * cycles_i). Fractions: .2 load *10 =2, .2 store *8=1.6, .5 arithmetic*4=2, .1 branch*4=0.4. Sum =6.0 cycles per instruction. CPI = average cycles per instruction assuming 1 clock per cycle; CPI =6.0. Provide explanation. Also mention that execution time = CPI * clock period * instruction count.
+
+Write final answer in markdown with LaTeX.
