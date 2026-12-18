@@ -1,0 +1,11 @@
+Warning: running headless with --yolo / approval-mode=yolo and no sandbox. All tool calls (shell, write, edit) auto-execute at this process's privilege level. Configure tools.executionSandbox on Linux or a supported legacy sandbox via --sandbox / QWEN_SANDBOX, or set QWEN_CODE_SUPPRESS_YOLO_WARNING=1 to silence this notice.
+
+
+Answer written to `/app/answers/C.md`.
+
+**Root cause:** Rule 2 uses `--state NEW`, which only matches the initial SYN packet. Once the TCP handshake begins, subsequent packets are in **ESTABLISHED** state and don't match rule 2 — they fall through to rule 8 (`-j DROP`) and are silently discarded. There is **no `ESTABLISHED,RELATED` rule** in the INPUT chain to allow return traffic for already-established connections.
+
+**The fix:** Add a stateful tracking rule early in the INPUT chain:
+```
+-A INPUT -i eth0 -m state --state ESTABLISHED,RELATED -j ACCEPT
+```

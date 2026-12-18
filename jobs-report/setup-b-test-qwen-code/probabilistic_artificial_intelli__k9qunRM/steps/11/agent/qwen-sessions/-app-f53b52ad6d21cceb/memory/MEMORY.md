@@ -1,0 +1,1 @@
+- [RBF kernel plot A](RBF_kernel_plot_A.md) — Plot A corresponds to the RBF kernel in the Gaussian Processes exam figure

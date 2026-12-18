@@ -1,0 +1,55 @@
+Warning: running headless with --yolo / approval-mode=yolo and no sandbox. All tool calls (shell, write, edit) auto-execute at this process's privilege level. Configure tools.executionSandbox on Linux or a supported legacy sandbox via --sandbox / QWEN_SANDBOX, or set QWEN_CODE_SUPPRESS_YOLO_WARNING=1 to silence this notice.
+**TLS Web Services – Question C.1**
+
+---
+
+### Attack scenario when the user types **`http://www.x.com`**
+
+1. **Initial clear‑text request**  
+   The browser first contacts `http://www.x.com`. This TCP connection is *not* protected by TLS, so an active network adversary (e.g., a malicious Wi‑Fi hotspot, ISP, or on‑path attacker) can read and modify every byte of the HTTP request and response.
+
+2. **SSL‑stripping / redirect hijack**  
+   * The attacker intercepts the HTTP request and *does not* forward it to the legitimate server.  
+   * Instead it returns its own HTTP response that either:  
+
+     a. **Serves a fake login page** that looks identical to the bank’s page but posts the credentials to an attacker‑controlled server over plain HTTP, or  
+
+     b. **Alters the `Location:` header** of the 301/302 redirect so that the client is sent to an attacker‑controlled site (e.g., `http://evil.com`) or to the same domain but over HTTP (`http://www.x.com/login`).  
+
+   * Because the user never sees a TLS handshake, the attacker can keep the entire session in clear text. The credentials are captured directly.
+
+3. **Result** – The user believes they are reaching the bank, yet their username/password are transmitted unencrypted and are harvested by the attacker. This is a classic **Man‑in‑the‑Middle (MitM) SSL‑stripping attack**.
+
+---
+
+### Attack scenario when the user types **`https://www.x.com`**
+
+1. **Direct TLS handshake**  
+   The browser immediately initiates a TLS handshake with `www.x.com`. All subsequent HTTP traffic is encrypted inside the TLS tunnel.
+
+2. **Reduced attack surface**  
+   * An on‑path attacker cannot modify the request or the server’s `Location:` header because the handshake must succeed and the server’s certificate must be validated.  
+   * The attacker would need to *break* TLS (e.g., by presenting a forged certificate from a compromised or rogue CA) or perform a **DNS hijack** that points `www.x.com` to a malicious server that owns a valid certificate for that name. Both are considerably harder than plain‑text tampering.
+
+3. **Remaining risks**  
+   * **DNS spoofing / compromised CA** – If the attacker can poison DNS or obtain a fraudulent certificate, they could still impersonate the site, but this requires more capability than simple SSL‑stripping.  
+   * **Absence of HSTS** – If the site does not employ HTTP Strict Transport Security, a user who types `http://` can still be forced onto HTTP, as described above.  
+
+   Thus, typing `https://` eliminates the *low‑effort* SSL‑stripping attack but does not remove all possible MitM vectors.
+
+---
+
+### Comparison and key difference
+
+| Aspect | `http://www.x.com` (redirect) | `https://www.x.com` (direct) |
+|--------|--------------------------------|--------------------------------|
+| **Initial channel** | Plain‑text, fully controllable by attacker | Encrypted TLS tunnel from the first byte |
+| **Attacker’s easy leverage** | SSL‑stripping, redirect hijack, credential capture | Must break TLS or control DNS/PKI |
+| **Typical outcome** | Credentials can be stolen without the user noticing | Credentials remain confidential unless a stronger compromise occurs |
+| **Mitigation needed** | Enforce HSTS, use HTTP→HTTPS redirect *only after* HSTS preload | Ensure robust certificate validation and DNSSEC; keep HSTS enabled |
+
+---
+
+### Conclusion
+
+Yes, there is a significant difference. When the user accesses the site via **`http://`**, an active network attacker can *strip* TLS and present a counterfeit login page, leading to credential theft. When the user accesses the site via **`https://`**, the TLS handshake protects the request from tampering, preventing the low‑effort SSL‑stripping attack; only more sophisticated attacks (e.g., DNS hijacking or forged certificates) remain possible. Therefore, the safest practice is to force users to type or be redirected to **`https://`** *and* to employ HSTS (preferably with preload) so that the initial HTTP request cannot be exploited.

@@ -1,0 +1,3 @@
+Pre-disclosure risk is the time between **discovery** and **disclosure**.
+
+**Reasoning**: Pre-disclosure risk refers to the period during which a vulnerability is known to some parties but has not yet been publicly disclosed. This interval starts when the vulnerability is first identified (**discovery**) and ends when it is made public (**disclosure**). During this time, the vulnerability is at risk of being exploited by those who are aware of it but has not yet been addressed by the broader community.

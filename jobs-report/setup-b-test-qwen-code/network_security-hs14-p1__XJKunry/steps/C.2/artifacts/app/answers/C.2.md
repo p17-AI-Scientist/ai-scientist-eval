@@ -1,0 +1,3 @@
+One action I could take to transfer my risk is to purchase insurance for my flower shop.
+
+**Reasoning**: Insurance is a financial tool that allows business owners to transfer the risk of potential losses to an insurance company. By paying a premium, I can obtain coverage for various risks, including theft, vandalism, and natural disasters. In the event of a covered incident, the insurance company would compensate me for the losses, thereby transferring the financial burden from me to the insurer. This action helps mitigate the impact of unforeseen events on my business, ensuring that I can recover and continue operations without bearing the full financial responsibility.

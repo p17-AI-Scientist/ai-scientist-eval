@@ -1,0 +1,5 @@
+### Reasons for Security Problems with Open Recursive DNS Queries
+
+1. **Amplification Attacks**: Allowing recursive queries from the Internet can be exploited in Distributed Reflection Denial of Service (DRDoS) attacks. Attackers can send small queries with spoofed IP addresses to the open resolver, which then sends large responses to the spoofed addresses. This amplifies the attack traffic, overwhelming the target systems and causing denial of service.
+
+2. **Cache Poisoning**: Open recursive resolvers are more vulnerable to cache poisoning attacks. Attackers can send forged responses to the resolver, which then caches the poisoned data. This can lead to users being redirected to malicious sites, data leakage, or other security compromises. The enterprise's internal users could be directed to phishing sites or other malicious destinations, putting sensitive information at risk.

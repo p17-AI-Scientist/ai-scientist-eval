@@ -1,0 +1,7 @@
+# Question B.2 (1 point)
+
+## Advantage of Network Level DoS Attacks
+From the point of view of the attacker, one advantage of network level DoS attacks is their **simplicity and ease of execution**. Network level DoS attacks often involve flooding the target network with a large volume of traffic, which can be relatively straightforward to execute. The attacker can use readily available tools and techniques to generate the necessary traffic, such as botnets or amplified reflection attacks. This simplicity makes network level DoS attacks accessible even to attackers with limited technical skills.
+
+## Disadvantage of Network Level DoS Attacks
+One disadvantage of network level DoS attacks is the **potential for detection and mitigation**. Network level attacks are often easier to detect and mitigate compared to more sophisticated attacks that target specific applications or systems. Network administrators can use various tools and techniques to detect unusual traffic patterns, such as spikes in network traffic or unusual traffic sources. Once detected, network level DoS attacks can be mitigated using techniques such as rate limiting, traffic filtering, and the use of specialized DoS protection services. This makes it more likely that the attacker's activities will be noticed and countered, reducing the effectiveness of the attack.

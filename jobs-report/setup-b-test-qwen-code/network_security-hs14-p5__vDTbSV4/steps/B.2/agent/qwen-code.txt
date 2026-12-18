@@ -1,0 +1,30 @@
+Warning: running headless with --yolo / approval-mode=yolo and no sandbox. All tool calls (shell, write, edit) auto-execute at this process's privilege level. Configure tools.executionSandbox on Linux or a supported legacy sandbox via --sandbox / QWEN_SANDBOX, or set QWEN_CODE_SUPPRESS_YOLO_WARNING=1 to silence this notice.
+Input strings such as `' OR '1' = '1` are a security risk for SQL if not properly checked because they can manipulate the structure and logic of SQL queries, leading to unauthorized access or data manipulation. Here’s a detailed explanation:
+
+1. **SQL Query Manipulation**:
+   SQL injection occurs when user input is directly concatenated into SQL queries without proper sanitization or parameterization. For example, consider a login form that constructs an SQL query like this:
+   ```sql
+   SELECT * FROM users WHERE username = '[user_input]' AND password = '[user_input]';
+   ```
+   If an attacker enters `' OR '1' = '1` as the username and any value as the password, the resulting query becomes:
+   ```sql
+   SELECT * FROM users WHERE username = '' OR '1' = '1' AND password = 'anything';
+   ```
+
+2. **Logical Bypass**:
+   The condition `'1' = '1'` is always true. The `OR` operator ensures that if either the username matches the input (which is an empty string in this case) or the condition `'1' = '1'` is true, the query will return a result. Since `'1' = '1'` is always true, the query will return all rows from the `users` table, effectively bypassing the authentication mechanism.
+
+3. **Unauthorized Access**:
+   This manipulation allows an attacker to bypass the login process and gain unauthorized access to the system. The attacker does not need to know the actual username or password; the injected input alters the query logic to return data regardless of the input values.
+
+4. **Data Exposure and Manipulation**:
+   SQL injection can lead to more than just unauthorized access. Attackers can use similar techniques to extract sensitive data, modify or delete data, or even execute administrative operations on the database. For example, an attacker could inject a query to dump the entire user table or drop tables, causing significant data loss.
+
+5. **Mitigation**:
+   To prevent SQL injection, developers should use parameterized queries (prepared statements) or stored procedures. These methods ensure that user input is treated as data, not as part of the SQL command. For example, in Python with SQLite, a parameterized query would look like this:
+   ```python
+   cursor.execute("SELECT * FROM users WHERE username = ? AND password = ?", (username, password))
+   ```
+   This approach separates the query structure from the data, making it impossible for user input to alter the query logic.
+
+In summary, input strings like `' OR '1' = '1` are a security risk because they can manipulate SQL queries to bypass authentication, access unauthorized data, or perform malicious actions on the database. Proper input validation and the use of parameterized queries are essential to mitigate this risk.

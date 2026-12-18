@@ -1,0 +1,7 @@
+# Question B.3 (1 point)
+
+## Advantage of Service Level DoS Attacks
+From the point of view of the attacker, one advantage of service level DoS attacks is their **targeted nature**. Service level DoS attacks focus on specific services or applications, allowing the attacker to concentrate their efforts on disrupting a particular function or system. This targeted approach can be more effective in causing significant disruption to the intended service, as it exploits specific vulnerabilities or weaknesses in the target's infrastructure. By focusing on a specific service, the attacker can also avoid detection and mitigation efforts that might be in place for more general network-level attacks.
+
+## Disadvantage of Service Level DoS Attacks
+One disadvantage of service level DoS attacks is the **requirement for detailed knowledge of the target system**. To execute a successful service level DoS attack, the attacker often needs to have a deep understanding of the target service's architecture, protocols, and potential vulnerabilities. This requires significant time and effort in reconnaissance and preparation. Additionally, the target system may have specific security measures in place to protect against such attacks, such as rate limiting, input validation, and intrusion detection systems. These measures can make it more difficult for the attacker to successfully execute the attack and achieve their goals.

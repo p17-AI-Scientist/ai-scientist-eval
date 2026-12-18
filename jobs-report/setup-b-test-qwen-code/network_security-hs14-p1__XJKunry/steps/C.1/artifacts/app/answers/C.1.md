@@ -1,0 +1,3 @@
+One action I could take to avoid the risk of theft or vandalism in my flower shop is to install a comprehensive security system.
+
+**Reasoning**: A security system that includes surveillance cameras, motion sensors, and alarms can act as a deterrent to potential thieves and vandals. The presence of cameras can make criminals think twice before targeting the shop. Additionally, motion sensors and alarms can alert me and the authorities in real-time if there is any unauthorized entry or suspicious activity, allowing for a quicker response. This proactive measure helps in preventing incidents before they occur, thereby reducing the risk of loss or damage to the property and inventory.

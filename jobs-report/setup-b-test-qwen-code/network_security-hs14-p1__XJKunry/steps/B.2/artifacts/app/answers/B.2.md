@@ -1,0 +1,3 @@
+Post-disclosure risk is the time between **disclosure** and **patch installed**.
+
+**Reasoning**: Post-disclosure risk refers to the period during which a vulnerability is publicly known but has not yet been patched and installed by affected systems. This interval starts when the vulnerability is made public (**disclosure**) and ends when a patch is applied to the systems (**patch installed**). During this time, the vulnerability is at risk of being exploited by malicious actors who are aware of the public disclosure.
