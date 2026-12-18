@@ -1,0 +1,502 @@
+%% Report of the Data Science Lab project, in the course version of the ACM
+%% template (acmart, sigconf). Put this file and references.bib next to the
+%% template's acmart.cls, then build with pdfLaTeX and BibTeX.
+%%
+%% The numbers come from: uv run python -m report.stats
+%% The chart comes from:  uv run --with matplotlib python -m report.plot
+%%
+%% Rules of the course: 6 pages (the text does not say if references and
+%% appendix count), keep the disclaimer and the repository link, use
+%% \citet inside a sentence and \citep in parentheses, figures as PDF.
+%% The submitted file must have the name p17_report.pdf.
+%%
+%% Search for TODO before you submit.
+\documentclass[sigconf]{acmart}
+\settopmatter{printacmref=true}
+
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+\setcopyright{acmlicensed}
+\copyrightyear{2026}
+\acmYear{2026}
+\acmConference[263-3300-10L Data Science Lab]{}{\today}{Zurich, Switzerland}
+\acmISBN{978-1-4503-XXXX-X/18/06}
+
+\citestyle{acmauthoryear}
+\setcitestyle{round,aysep={,}}
+
+\usepackage{listings}
+\lstset{basicstyle=\footnotesize\ttfamily, breaklines=true, columns=fullflexible, keepspaces=true}
+
+% A change with its 95 % interval: \ci{+1.3}{-0.5}{+3.4}
+\newcommand{\ci}[3]{$#1$ & {\footnotesize$[#2, #3]$}}
+
+\begin{document}
+
+\title[DSL: 17]{Do Agent Harnesses Help Open-Weight Models Solve Computer Science Exams?}
+
+% TODO: add your ORCID iDs with \orcid{...}, or leave them out.
+\author{Mark Yavorskyi}
+\authornote{Equal contribution.}
+\affiliation{
+  \institution{Department of Computer Science \\ ETH Zurich, Switzerland}
+  \city{}
+  \state{}
+  \country{}
+}
+
+\author{Ksenia Sycheva}
+\authornotemark[1]
+\affiliation{%
+  \institution{Department of Computer Science \\ ETH Zurich, Switzerland}
+  \city{}
+  \state{}
+  \country{}
+}
+
+% TODO: add the challenge giver as an author before the academic coach, with the
+% real name of the institution, for example:
+% \author{Full Name}
+% \affiliation{\institution{Institution, Country} \city{} \state{} \country{}}
+\author{Arnout Devos}
+\affiliation{%
+  \institution{ETH AI Center, ETH Zurich, Switzerland}
+  \city{}
+  \state{}
+  \country{}
+}
+
+% TODO: the template asks for a public repository with an MIT license. The
+% repository is private now, has no license file, and its job folders contain
+% exam text.
+\repolink{https://github.com/p17-AI-Scientist/ai-scientist-eval}
+
+\renewcommand{\shortauthors}{Team 17}
+
+\begin{abstract}
+An agent harness gives a language model tools, a sandbox, and a system prompt. Harnesses help models write software, but it is not clear whether they help with questions that a model can answer in one reply. We test this on written computer science exams from ETH Zurich. We compare three open-weight models in five setups, from one model call per question to a harness with an optimized prompt and extra features. On 66 held-out tasks, the gap between the best and the weakest model is at least 24 percentage points, while the setup changes the score of a model by at most 8.5. The default harness uses 4.5 to 11 times the tokens of a plain chat, and we find no reliable gain in the total score. An optimized prompt does not help on new exams. The weakest model often does not submit its answer in the harness, but it gains on multiple-choice questions, where the harness gives it space to reason.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+<concept>
+<concept_id>10010147.10010178.10010179</concept_id>
+<concept_desc>Computing methodologies~Natural language processing</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+<concept>
+<concept_id>10010147.10010178.10010219.10010221</concept_id>
+<concept_desc>Computing methodologies~Intelligent agents</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Computing methodologies~Natural language processing}
+\ccsdesc[500]{Computing methodologies~Intelligent agents}
+
+\keywords{Large Language Models, Agents, Agent Harness, Prompt Optimization, LLM Judge, Evaluation, Exams}
+
+\newcommand\blfootnote[1]{%
+  \begingroup
+  \renewcommand\thefootnote{}\footnote{#1}%
+  \addtocounter{footnote}{-1}%
+  \endgroup
+}
+
+\maketitle
+
+% TODO: these roles are the defaults of the template. Correct them. Add the
+% initials of the challenge giver (template default: Conceptualization,
+% Supervision).
+\blfootnote{Author contributions using the CRediT framework \citep{brand2015beyond, devos2024few}:\\
+MY: Methodology, Software, Visualization, Investigation, Writing -
+Original Draft\\
+KS: Methodology, Software, Visualization, Investigation, Writing -
+Original Draft\\
+AD: Supervision, Methodology, Project Administration
+}
+
+\section{Introduction}
+
+Language models now often run inside an \emph{agent harness}: software that gives the model tools, a sandbox, and a system prompt, and that calls the model in a loop until the work is done. We call a model inside a harness an \emph{agent}. Harnesses are common in software engineering, where a model must read files, run code, and correct its errors \citep{yang2024sweagent, merrill2026terminalbench}.
+
+Many tasks do not need this loop. A written exam question has a fixed text and a short answer, and a strong model can answer it in one reply. A harness could still help, because the model can run code to check a calculation. It could also hurt, because the model must call tools correctly and write its answer to the right file. In both cases, it uses more tokens.
+
+We measure these effects on seven written exams of the Department of Computer Science at ETH Zurich. Each exam has an official solution and a point scale, so we can grade each answer. We ask four research questions:
+\begin{itemize}
+  \item \textbf{RQ1.} How well do open-weight models solve the exams without a harness?
+  \item \textbf{RQ2.} Does a default harness increase the score, and how many tokens does it use?
+  \item \textbf{RQ3.} Do an optimized prompt and extra harness features increase the score further?
+  \item \textbf{RQ4.} Do the effects hold across models and exam splits?
+\end{itemize}
+
+We find that the model matters more than the setup, and that no harness setup gives a reliable gain in the total score. We also trace the score changes of the weakest model to two causes that the total score hides: missing answer files, and the space to reason before a multiple-choice answer.
+
+\section{Related Work}
+
+\subsection{Exam Benchmarks}
+
+MMLU \citep{hendrycks2021mmlu} and GPQA \citep{rein2023gpqa} test models with multiple-choice questions, and SciBench \citep{wang2024scibench} uses college-level science problems. Closest to our work, \citet{dinh2024sciex} collect university computer science exams with free-text answers and compare human grades with automatic grades. These benchmarks compare models. We keep the questions, the models, and the judge fixed, and we change the software around the model. We can thus measure what the harness adds, which a model ranking does not show.
+
+\subsection{Agents and Harnesses}
+
+ReAct \citep{yao2023react} combines reasoning and tool calls in one loop. \citet{yang2024sweagent} show that the interface between the model and the computer affects the results in software engineering. In contrast, \citet{xia2024agentless} show that a fixed process without an autonomous agent can compete with agents at a lower cost. These studies use programming tasks, which require access to files. We study questions that a model can answer without tools, so a harness is optional and its benefit is an open question.
+
+\citet{kapoor2024agents} argue that agent evaluations must report cost together with accuracy. \citet{kapoor2025hal} compare many models and harnesses on several agent benchmarks. Our study is smaller, but it adds the harness components in steps. It also includes setups without any harness, and it reports how often an agent fails to submit its answer.
+
+\subsection{Prompt Optimization}
+
+DSPy \citep{khattab2023dspy} and MIPROv2 \citep{opsahlong2024mipro} optimize the instructions and examples of language model programs. \citet{agrawal2026gepa} introduce GEPA, in which a second model reads the traces of failed attempts and proposes a new prompt. We do not propose a new optimizer. We test whether a prompt that GEPA finds on some exams also helps on exams of other subjects.
+
+\subsection{LLM Judges}
+
+\citet{zheng2023judging} show that a language model can grade free-text answers but has biases. \citet{starace2025paperbench} make the grading more specific with a detailed rubric for each task. We follow this approach: our judge gets the official solution and a grading guide for each question.
+
+\section{Methodology}
+
+\subsection{Tasks and Setups}
+
+A \emph{task} is one exam problem. It contains 1 to 10 \emph{questions} that the model answers in order. Figure~\ref{fig:task} shows one question. We compare five setups, which Table~\ref{tab:setups} summarizes:
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\linewidth]{pictures/fig_task.pdf}
+  \caption{One question with its reference solution. The model sees the context, the question, and the submission instructions, but not the reference solution.}
+  \Description{Four boxes. The context says that code on instruction set A runs at 10 instructions per cycle with a 500 MHz clock. The question asks for the performance in MIPS. The submission box names an answer file. The reference solution is 5000 MIPS.}
+  \label{fig:task}
+\end{figure}
+
+\begin{table*}
+  \caption{The five setups. Each setup extends the one before it, and Setup D adds three features at once. ``Selected'' means that the model selects the earlier questions that it needs.}
+  \label{tab:setups}
+  \begin{tabular}{llllll}
+    \toprule
+    Setup & Harness & Prompt & Earlier questions & Own earlier answers & Extra features \\
+    \midrule
+    A & None & Answer only & In the prompt & No & None \\
+    A-multistep & None & Answer only & In the chat & In the chat & None \\
+    B & OpenCode & Default & In the session & In the session & None \\
+    C & OpenCode & Optimized & In the session & In the session & None \\
+    D & OpenCode & Optimized & Selected & Selected & Figure descriptions, answer check \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{itemize}
+  \item \textbf{A (bare model).} The model gets one call per question and no tools. The prompt also contains the text of the earlier questions of the task, but not the model's own answers to them. The system prompt tells the model to reply only with the content of the answer file.
+  \item \textbf{A-multistep (chat).} The model answers all questions of a task in one chat. Compared with Setup A, the model also sees its own earlier answers.
+  \item \textbf{B (default harness).} The model runs inside OpenCode \citep{opencode2026}, an open-source coding agent with file and shell tools in a Linux sandbox. The agent must write each answer to a file, and only this file is graded. All questions of a task share one session. We turn off the web tools, and one added line in the prompt forbids web search.
+  \item \textbf{C (optimized prompt).} Setup C adds an exam-specific prompt to Setup B, one for each model.
+  \item \textbf{D (extra features).} Setup D adds three features to Setup C. Each feature targets a failure that we found on the tuning exams. \emph{Context selection} starts a new session for each question and adds only the earlier questions and answers that the model selects. \emph{Figure descriptions} give each figure in words; one of the tested models, Qwen3.6, writes them for all three models. The \emph{answer check} asks the agent once more if the answer file does not exist.
+\end{itemize}
+
+\subsection{Prompt Search}
+\label{sec:gepa}
+
+We search for the prompts of Setup C with GEPA \citep{agrawal2026gepa}. GEPA runs a prompt on a few tasks. A \emph{reflection model} then reads the scores and the agent's messages and proposes a new prompt. GEPA keeps the proposals that score well on separate validation tasks.
+
+We use 13 of the 18 tuning tasks for the reflection and 5 for the validation. The reflection model is Qwen3.5 397B A17B. It never sees the output of the judge, because this output can quote the official solution. Each search starts from the same handwritten prompt, tests 14 or 15 prompts, and uses 95 to 107 task attempts. We fixed the best prompt of each search before we ran Setup C on the test exams. Appendix~\ref{app:prompts} shows an example.
+
+\subsection{Grading}
+
+We grade multiple-choice, true/false, and matching questions by exact match with the answer key. We call them \emph{exact-match questions}. An LLM judge, GLM-5.3 \citep{glm2026glm5}, grades the \emph{open-ended questions}. The judge reads the question, the official solution, and a grading guide (Figure~\ref{fig:rubric} in the appendix), and gives points up to the maximum of the question. We take the median of three judge samples. GLM-5.3 wrote the guides from the questions and the solutions, and a second model, Kimi K3.1 Pro, audited them.
+% TODO: the poster says "Grading guides cut judge error from 0.22 to 0.05 points
+% per trial." The repositories do not contain the data for this number. Add the
+% sentence only with its source: which answers, how many, and who graded them.
+
+\subsection{Metrics}
+
+A \emph{run} is one pass of a setup over all tasks of a split. The \emph{score} of a run is the sum of the received points, in percent of the maximum points. A missing answer gets 0 points. We report differences in percentage points (pp).
+
+We measure cost in tokens, because the model service gives no prices. We count input, output, and reasoning tokens. Input tokens include cached tokens. A harness sends its session again with each model call, so the same text can count several times.
+
+We estimate the uncertainty of each difference with a paired bootstrap over the tasks (20,000 samples, 95\,\% interval). Paired analysis reduces the noise from task difficulty \citep{miller2024errorbars}. We do not correct the intervals for the number of comparisons.
+
+\section{Experimental Setup}
+
+\subsection{Exams}
+
+Table~\ref{tab:exams} lists the exams. Each exam belongs to exactly one split. We use the \emph{test} split only for the comparison. We use the \emph{dev-hard} split to find failures and to tune the prompts. It is the harder half of a tuning set of six exams; on the other three exams, the baselines left little room for improvement. Exact-match questions give 49\,\% of the points on test but only 15\,\% on dev-hard.
+
+\begin{table}
+  \caption{Exams in each split. The term and year follow each name (FS is spring, HS is autumn). Digital Design includes Computer Architecture, and Formal Methods includes Functional Programming.}
+  \label{tab:exams}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    Exam & Tasks & Questions & Points \\
+    \midrule
+    \multicolumn{4}{l}{\textit{Dev-hard (tuning)}} \\
+    Applied Cryptography FS20 & 4 & 26 & 100 \\
+    Digital Design FS23 & 7 & 18 & 169 \\
+    Machine Learning FS20 & 7 & 8 & 24 \\
+    Total & 18 & 52 & 293 \\
+    \midrule
+    \multicolumn{4}{l}{\textit{Test (held out)}} \\
+    Probabilistic AI HS22 & 43 & 43 & 75 \\
+    Network Security HS14 & 14 & 57 & 89.5 \\
+    Analysis HS23 & 6 & 29 & 47 \\
+    Formal Methods FS22 & 3 & 9 & 20 \\
+    Total & 66 & 138 & 231.5 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Models and Runs}
+
+We test Qwen3.6 35B A3B \citep{qwen2026qwen36}, GPT-OSS 120B \citep{openai2025gptoss}, and Mistral Small 3.2 24B \citep{mistral2025small32}. We call them Qwen, GPT-OSS, and Mistral. Qwen and GPT-OSS produce reasoning tokens before they answer. Mistral does not.
+
+We run all setups with the evaluation framework Harbor \citep{harbor2026} and OpenCode 2.4.5. All models and the judge run on the Swiss AI service. Because of limited compute, we run Setup B three times and all other setups once. We report Setup A on test only. We also ran Setup B with a second harness, Pi, but we exclude this run: the model service rejected many of its requests because of rate limits, and 18 to 22\,\% of its test questions have no answer.
+
+\section{Results}
+
+\subsection{Overall Scores}
+
+Table~\ref{tab:scores} and Figure~\ref{fig:scores} show the scores and the tokens. Without a harness, Qwen already receives 95.5\,\% of the test points, GPT-OSS 90.1\,\%, and Mistral 63.6\,\% (RQ1).
+
+\begin{table*}
+  \caption{Score in percent of the maximum points, and millions of tokens for one run. Setup B is the mean of three runs with its standard deviation; all other setups ran once. ``A-m.'' is Setup A-multistep. The best score of each row is in bold.}
+  \label{tab:scores}
+  \begin{tabular}{llrrrrrrrrrr}
+    \toprule
+    & & \multicolumn{5}{c}{Score (\%)} & \multicolumn{5}{c}{Tokens (millions)} \\
+    \cmidrule(lr){3-7}\cmidrule(lr){8-12}
+    Split & Model & A & A-m. & B & C & D & A & A-m. & B & C & D \\
+    \midrule
+    Test & Qwen & 95.5 & 95.1 & $96.4 \pm 0.9$ & 94.0 & \textbf{97.0} & 0.48 & 0.59 & 2.90 & 7.74 & 6.80 \\
+    & GPT-OSS & 90.1 & \textbf{92.7} & $90.4 \pm 2.4$ & 89.4 & 89.8 & 0.21 & 0.32 & 2.01 & 2.48 & 1.93 \\
+    & Mistral & 63.6 & 64.7 & $\mathbf{72.1} \pm 3.5$ & 64.9 & 68.6 & 0.11 & 0.18 & 1.98 & 27.30 & 3.61 \\
+    \midrule
+    Dev-hard & Qwen & -- & 86.5 & $88.4 \pm 2.0$ & \textbf{89.2} & 89.0 & -- & 0.37 & 2.52 & 5.67 & 11.47 \\
+    & GPT-OSS & -- & 82.4 & $79.5 \pm 2.7$ & 77.3 & \textbf{83.5} & -- & 0.23 & 1.05 & 1.16 & 1.06 \\
+    & Mistral & -- & \textbf{69.0} & $53.4 \pm 2.8$ & 63.3 & 65.9 & -- & 0.12 & 0.91 & 1.52 & 1.63 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure*}
+  \centering
+  \includegraphics[width=\textwidth]{pictures/score_tokens.pdf}
+  \caption{Score and tokens of each model and setup. The error bars of Setup B show one standard deviation over three runs; the other setups ran once.}
+  \Description{Two scatter plots with a logarithmic token axis. In both plots the points form three horizontal bands, one per model, with Qwen at the top and Mistral at the bottom. Within a band, the harness setups lie to the right of the setups without a harness, mostly at a similar height. Mistral on dev-hard is the exception: Setup B lies 15.6 points below A-multistep.}
+  \label{fig:scores}
+\end{figure*}
+
+The model affects the score more than the setup. On test, the gap between Qwen and Mistral is at least 24.3 pp in every setup, and the largest difference between two setups of the same model is 8.5 pp. The order of the models is the same in every setup on both splits (RQ4). The gap between GPT-OSS and Mistral is clear in all nine comparisons. The gap between Qwen and GPT-OSS is less certain: its interval excludes zero in four of the nine comparisons.
+
+\subsection{Effect of Each Setup}
+
+Table~\ref{tab:changes} shows the change from each setup to the next. Of the 21 intervals, 20 include zero. With this number of intervals, one exception can occur by chance.
+
+\begin{table}
+  \caption{Change of the score from one setup to the next, in pp, with the 95\,\% bootstrap interval.}
+  \label{tab:changes}
+  \begin{tabular}{@{}lrlrl@{}}
+    \toprule
+    Model & \multicolumn{2}{l}{Test} & \multicolumn{2}{l}{Dev-hard} \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{A to A-multistep: own earlier answers}} \\
+    Qwen & \ci{-0.3}{-4.3}{+3.5} & -- & \\
+    GPT-OSS & \ci{+2.6}{+0.2}{+6.6} & -- & \\
+    Mistral & \ci{+1.1}{-2.9}{+5.2} & -- & \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{A-multistep to B: default harness}} \\
+    Qwen & \ci{+1.3}{-0.5}{+3.4} & \ci{+1.9}{-0.7}{+5.1} \\
+    GPT-OSS & \ci{-2.2}{-5.7}{+1.6} & \ci{-2.9}{-8.5}{+1.9} \\
+    Mistral & \ci{+7.4}{-0.9}{+16.6} & \ci{-15.6}{-38.3}{+5.8} \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{B to C: optimized prompt}} \\
+    Qwen & \ci{-2.5}{-6.0}{+0.2} & \ci{+0.8}{-1.6}{+3.7} \\
+    GPT-OSS & \ci{-1.0}{-5.2}{+2.9} & \ci{-2.2}{-9.9}{+4.9} \\
+    Mistral & \ci{-7.2}{-16.2}{+1.5} & \ci{+9.9}{-9.6}{+33.2} \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textit{C to D: extra features}} \\
+    Qwen & \ci{+3.0}{-0.8}{+7.2} & \ci{-0.3}{-6.0}{+4.5} \\
+    GPT-OSS & \ci{+0.4}{-3.0}{+3.6} & \ci{+6.2}{-4.0}{+17.2} \\
+    Mistral & \ci{+3.8}{-4.3}{+11.2} & \ci{+2.6}{-8.3}{+14.4} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Own earlier answers}
+The model's own earlier answers change the test score by $-0.3$ to $+2.6$ pp. This comparison has little data: 46 of the 66 test tasks have only one question, so Setups A and A-multistep send the same prompt for them.
+
+\paragraph{Default harness}
+The default harness has no consistent effect (RQ2). Qwen gains 1 to 2 pp on both splits, and GPT-OSS loses 2 to 3 pp. Mistral gains 7.4 pp on test but loses 15.6 pp on dev-hard. The cost is consistent: Setup B uses 4.5 to 11 times the tokens of A-multistep. Most of these tokens are cached input, so the difference in price can be smaller.
+
+\paragraph{Optimized prompts}
+The optimized prompts do not transfer to new exams (RQ3). On the validation tasks, the search improved the average task score from 0.90 to 0.98 for Qwen and from 0.72 to 0.82 for Mistral, but not for GPT-OSS (0.90). On test, all three models score lower in Setup C than in Setup B. Setup C also uses more tokens in all six cases. For Mistral on test, one task causes 23.6 of the 27.3 million tokens.
+
+\paragraph{Extra features}
+The extra features of Setup D give the highest score for Qwen on test and for GPT-OSS on dev-hard, but no gain over Setup C is certain. Two features have a visible effect. With the answer check, no answer is missing. With the figure descriptions, GPT-OSS receives 60\,\% of the points of the dev-hard questions with figures, instead of 24\,\% in Setups B and C. Mistral does not improve on these questions.
+
+\subsection{Missing Answers and Tool Use}
+
+Without a harness, the reply of the model is the answer, so no answer is missing. In a harness, the agent must write a file, and Mistral often does not (Table~\ref{tab:behaviour} in the appendix). On dev-hard, 11.5\,\% of its questions in Setup B have no answer file, and they are worth 18.9\,\% of the points. Over both splits, Mistral left out 47 answer files in Setup B. In all 47 cases it ended with a chat message of more than 200 characters, so it answered in the chat and not in the file.
+
+With the default prompt, the agents rarely use the sandbox to compute. They run Python for less than 1\,\% of the test questions. The optimized prompts tell the agents to calculate with Python. Qwen then does so for 60\,\% of the test questions, but its score does not increase.
+
+\subsection{Question Types}
+\label{sec:types}
+
+Table~\ref{tab:types} splits the test score by question type. From A-multistep to Setup B, Mistral gains 20.7 pp on the exact-match questions (interval $+8.0$ to $+34.9$) and loses 5.7 pp on the open-ended questions ($-14.9$ to $+3.5$). The length of the replies suggests a cause. On exact-match questions in A-multistep, Mistral writes a median of 12 tokens: only the answer, as the system prompt demands. In Setup B, it writes a median of 406 tokens. We chose this analysis after we saw the total scores, so it needs a confirmation on new exams.
+
+\begin{table}
+  \caption{Test score in percent by question type. ``A-m.'' is Setup A-multistep. Exact-match questions are worth 114.5 points and open-ended questions 117 points.}
+  \label{tab:types}
+  \begin{tabular}{llrrrrr}
+    \toprule
+    Type & Model & A & A-m. & B & C & D \\
+    \midrule
+    Exact & Qwen & 95.6 & 94.8 & 95.3 & 93.9 & 96.5 \\
+    match & GPT-OSS & 84.3 & 88.6 & 87.2 & 86.0 & 86.9 \\
+    & Mistral & 52.0 & 55.5 & 76.1 & 66.8 & 65.9 \\
+    \midrule
+    Open- & Qwen & 95.3 & 95.5 & 97.5 & 94.0 & 97.4 \\
+    ended & GPT-OSS & 95.7 & 96.6 & 93.6 & 92.7 & 92.7 \\
+    & Mistral & 75.0 & 73.7 & 68.1 & 63.0 & 71.3 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Discussion}
+
+\subsection{Why the Harness Does Not Help More}
+
+A harness can only help if the model uses it for something that it cannot do in one reply. Our agents rarely do this, and when the prompt makes Qwen calculate with Python, the score stays the same. Qwen also has little room to improve on test. At the same time, the harness adds a new way to fail, because the agent must submit its answer correctly. The benefit of a harness thus depends on how reliably the model follows its protocol. Our result agrees with \citet{xia2024agentless}, who find that a simple process can compete with an agent, and extends it from programming to exam questions.
+
+\subsection{Why Mistral Gains on One Split Only}
+
+Two opposite effects can explain the results of Mistral. The first is the space to reason. Reasoning before the answer improves results \citep{wei2022cot}, and strict output formats can reduce them \citep{tam2024format}. Mistral has no separate reasoning phase, and our prompt for Setup A asks for the answer only. In the harness, Mistral can write text before it writes the file. The second effect is the loss from missing answers. The first effect is large on test, where exact-match questions give half of the points. The second effect is large on dev-hard, where open-ended questions give 85\,\% of the points and most of the missing answers. We did not test this explanation.
+
+\subsection{Why the Optimized Prompts Do Not Transfer}
+
+We see two possible reasons. First, the validation set has only five tasks, and GEPA runs each task once per prompt, so the search can select a prompt because of noise. Second, the tuning exams contain few exact-match questions, so the search has little information about half of the test points.
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item \textbf{Few runs and exams.} Only Setup B has more than one run, and our intervals are wide. We cannot exclude effects of several percentage points. A missing effect in our data is not proof that no effect exists.
+  \item \textbf{Setup D} changes three things at once, so we cannot separate the effects of its features.
+  \item \textbf{Judge.} We have not compared the final judge with human graders. Its three samples differ for 4 to 5\,\% of the open-ended answers on test and for 22 to 26\,\% on dev-hard.
+  \item \textbf{Training data.} The exams are from 2014 to 2023, and the models may have seen some of them during training.
+  \item \textbf{Scope.} We test one harness and short questions. Tasks with long programs or large files can benefit more.
+\end{itemize}
+
+\section{Conclusion and Future Work}
+
+We compared five setups with three open-weight models on seven computer science exams. The model affects the score more than the setup. The default harness uses 4.5 to 11 times the tokens of a plain chat, and we find no reliable gain in the total score. An optimized prompt does not help on new exams. Weaker models use the harness less reliably. For questions that fit in one prompt, we therefore recommend to choose the strongest available model first, to let it reason before it answers, and to add a harness only with a check that each answer exists.
+
+Future work should test three things: a version of Setup A that lets Mistral reason before it answers, each feature of Setup D separately and with several runs, and tasks that need tools, such as programming projects.
+
+\begin{acks}
+The models ran on the Swiss AI service of the Swiss National Supercomputing Centre (CSCS).
+% TODO: add other acknowledgments.
+\end{acks}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\section*{Appendices}
+\appendix
+
+\section{Grading Guide}
+
+Figure~\ref{fig:rubric} shows the grading guide for the question in Figure~\ref{fig:task}.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{pictures/fig_rubric.pdf}
+  \caption{Grading guide for the question in Figure~\ref{fig:task}. The guide lists what earns points, which variants to accept, and which errors lose points.}
+  \Description{Four boxes. Key points: 4 points for the method and 6 points for the result. Accepted variants: other units and a bare number. Never deduct: a missing unit label or a missing derivation. Deductions: 6 points for a wrong value and 10 points for a wrong method.}
+  \label{fig:rubric}
+\end{figure}
+
+\section{Scores by Exam}
+
+Table~\ref{tab:perexam} gives the score of each exam. Exams with few points, such as Machine Learning (24 points) and Formal Methods (20 points), change strongly with a single question.
+
+\begin{table*}
+  \caption{Score in percent by exam. ``A-m.'' is Setup A-multistep. Setup B is the mean of three runs.}
+  \label{tab:perexam}
+  \begin{tabular}{llrrrrr}
+    \toprule
+    Exam & Model & A & A-m. & B & C & D \\
+    \midrule
+    \multicolumn{7}{l}{\textit{Test}} \\
+    Probabilistic & Qwen & 96.0 & 96.0 & 96.0 & 94.7 & 96.0 \\
+    AI & GPT-OSS & 89.3 & 89.3 & 89.8 & 89.3 & 90.7 \\
+    & Mistral & 49.3 & 49.3 & 80.9 & 74.7 & 66.7 \\
+    \midrule
+    Network & Qwen & 92.7 & 94.1 & 96.4 & 91.1 & 95.5 \\
+    Security & GPT-OSS & 94.4 & 96.6 & 93.9 & 93.9 & 95.0 \\
+    & Mistral & 85.7 & 84.1 & 84.1 & 79.6 & 80.3 \\
+    \midrule
+    Analysis & Qwen & 97.9 & 100.0 & 98.6 & 100.0 & 100.0 \\
+    & GPT-OSS & 97.9 & 97.9 & 95.0 & 93.6 & 97.9 \\
+    & Mistral & 60.6 & 64.9 & 47.2 & 44.7 & 68.1 \\
+    \midrule
+    Formal & Qwen & 100.0 & 85.0 & 93.3 & 90.0 & 100.0 \\
+    Methods & GPT-OSS & 55.0 & 75.0 & 66.7 & 60.0 & 45.0 \\
+    & Mistral & 25.0 & 35.0 & 43.3 & 10.0 & 25.0 \\
+    \midrule
+    \multicolumn{7}{l}{\textit{Dev-hard}} \\
+    Applied & Qwen & -- & 88.5 & 90.4 & 91.5 & 87.8 \\
+    Cryptography & GPT-OSS & -- & 77.5 & 75.7 & 80.5 & 83.8 \\
+    & Mistral & -- & 66.3 & 55.6 & 54.5 & 58.0 \\
+    \midrule
+    Digital & Qwen & -- & 87.0 & 87.4 & 88.2 & 89.9 \\
+    Design & GPT-OSS & -- & 88.2 & 86.0 & 79.3 & 82.8 \\
+    & Mistral & -- & 76.9 & 54.4 & 72.2 & 76.3 \\
+    \midrule
+    Machine & Qwen & -- & 75.0 & 87.5 & 87.5 & 87.5 \\
+    Learning & GPT-OSS & -- & 62.5 & 50.0 & 50.0 & 87.5 \\
+    & Mistral & -- & 25.0 & 37.5 & 37.5 & 25.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\section{Agent Behavior}
+
+Table~\ref{tab:behaviour} shows how the agents use the sandbox and how often they do not submit an answer.
+
+\begin{table}[h]
+  \caption{Behavior of the agents on test: model calls per question, share of questions in which the agent uses the shell or runs Python (in \%), and share of questions without an answer file (in \%).}
+  \label{tab:behaviour}
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    Model & Setup & Calls & Shell & Python & Missing \\
+    \midrule
+    Qwen & B & 2.4 & 22 & 0 & 0.5 \\
+    & C & 4.5 & 68 & 60 & 0.7 \\
+    & D & 5.1 & 74 & 54 & 0.0 \\
+    \midrule
+    GPT-OSS & B & 2.2 & 1 & 0 & 1.7 \\
+    & C & 2.5 & 12 & 12 & 2.9 \\
+    & D & 2.3 & 10 & 10 & 0.0 \\
+    \midrule
+    Mistral & B & 2.0 & 0 & 0 & 7.0 \\
+    & C & 5.9 & 12 & 6 & 10.1 \\
+    & D & 4.1 & 13 & 1 & 0.0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Prompts}
+\label{app:prompts}
+
+\subsection{Setups A and A-multistep}
+Both setups use the following system prompt:
+\lstinputlisting{prompts/setup_a.txt}
+
+\subsection{Setup B}
+Setup B adds the following line before each question. OpenCode adds its own default system prompt.
+\lstinputlisting{prompts/setup_b.txt}
+
+\subsection{Setup C for Mistral}
+GEPA found the following prompt for Mistral. The harness replaces \texttt{\{\{ instruction \}\}} with the question. The prompts for Qwen and GPT-OSS have a similar structure and are in the repository.
+\lstinputlisting{prompts/setup_c_mistral.txt}
+
+\end{document}
