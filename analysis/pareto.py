@@ -1,7 +1,7 @@
 """Exam score vs tokens for setup jobs, with the Pareto front.
 
 One point for each (job, model): x = mean tokens of one full pass over the
-tasks (input + output), y = mean exam points in percent of the maximum. The
+tasks (input + output + reasoning), y = mean exam points in percent of the maximum. The
 error bar is the standard deviation over the samples (none when k = 1). The
 Pareto front connects the points that no other point beats on both axes
 (fewer or equal tokens and a higher or equal score).
@@ -16,22 +16,27 @@ on the x axis) and the exam solution to select the best sample.
 Example:
     uv run --with matplotlib python -m analysis.pareto analysis/results/pareto_test.png \\
         "A multistep=jobs-report/setup-a-multistep-test" \\
-        "B=jobs-report/setup-b-test-opencode" "C=jobs-report/setup-c-test-opencode"
+        "B OpenCode=jobs-report/setup-b-test-opencode" "C=jobs-report/setup-c-test-opencode"
 
-Scores and tokens come from analysis.report, so they equal its Totals table.
+Scores come from analysis.report, so they equal its Totals table. Tokens are the
+tokens of that table plus the reasoning tokens that a harness reports apart from
+its output tokens (see `separate_reasoning_tokens`).
 """
 
 import argparse
+import json
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
 from analysis.report import Tasks, load_trials, task_stats, total
 
 # Color = model, because only three hues of the palette (slots 1-3, light mode)
-# stay distinguishable in a scatter plot and there are five setups.
+# stay distinguishable in a scatter plot and there are seven setups.
 MODEL_COLORS = {"Qwen": "#257de0", "gpt-oss": "#f47230", "Mistral": "#00b894"}
 # Marker = setup, fixed by label, so a setup has the same marker in every plot.
-SETUP_MARKERS = {"A": "P", "A multistep": "o", "B": "s", "C": "D", "D": "^"}
+SETUP_MARKERS = {"A": "P", "A multistep": "o", "B OpenCode": "s", "B Pi": "*", "B Qwen Code": "X",
+                 "C": "D", "D": "^"}
 SHORT_MODEL = {"Qwen": "Qwen 3.6", "gpt-oss": "GPT-OSS", "Mistral": "Mistral 3.2"}
 TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
 
@@ -40,7 +45,7 @@ TEXT, TEXT_2, GRID = "#191919", "#666666", "#e6e6e6"
 class Point:
     setup: str
     model: str
-    tokens: float  # mean input + output tokens of one pass over all tasks
+    tokens: float  # mean input + output + reasoning tokens of one pass over all tasks
     score: float  # percent of the maximum points
     std: float  # percent; 0 when k = 1
     k: int  # fewest samples of any task
@@ -51,11 +56,44 @@ def model_key(model: str) -> str:
     return next(key for key in MODEL_COLORS if key.lower() in model.lower())
 
 
+def separate_reasoning_tokens(job_dir: Path) -> dict[str, float]:
+    """Reasoning tokens that are not in the output tokens: model key -> mean of one pass over all tasks.
+
+    OpenCode (also the Setup D agent, which extends it) counts reasoning apart
+    from output. The other agents include it in output, so they add 0. Every
+    task of a model must have the same number of trials.
+
+    Raises:
+        FileNotFoundError: An OpenCode step has no trajectory.json.
+        ValueError: The tasks of a model have different numbers of trials.
+    """
+    tokens: dict[str, int] = defaultdict(int)
+    trials: dict[str, Counter] = defaultdict(Counter)  # model key -> task -> number of trials
+    for result_file in job_dir.glob("*/result.json"):
+        result = json.loads(result_file.read_text(encoding="utf-8"))
+        agent = result["config"]["agent"]
+        if "opencode" not in f"{agent.get('name')} {agent.get('import_path')}":
+            continue
+        model = model_key(agent["model_name"])
+        trials[model][result["task_name"]] += 1
+        for step in result["step_results"]:
+            trajectory = result_file.parent / "steps" / step["step_name"] / "agent" / "trajectory.json"
+            for entry in json.loads(trajectory.read_text(encoding="utf-8"))["steps"]:
+                extra = (entry.get("metrics") or {}).get("extra") or {}
+                tokens[model] += extra.get("reasoning_tokens") or 0
+    for model, counts in trials.items():
+        if len(set(counts.values())) > 1:
+            raise ValueError(f"{job_dir}: the tasks of {model} have different numbers of trials")
+    return {model: tokens[model] / max(counts.values()) for model, counts in trials.items()}
+
+
 def load_points(label: str, job_dir: Path, tasks: Tasks) -> list[Point]:
     points = []
+    reasoning = separate_reasoning_tokens(job_dir)
     for (_, model), by_task in sorted(load_trials(job_dir, tasks).items()):
         r = total({t: task_stats(t, trials, tasks) for t, trials in by_task.items()}, tasks)
-        points.append(Point(label, model_key(model), r["tokens_in"] + r["tokens_out"],
+        tokens = r["tokens_in"] + r["tokens_out"] + reasoning.get(model_key(model), 0)
+        points.append(Point(label, model_key(model), tokens,
                             100 * r["points"] / r["max"], 100 * r["std"] / r["max"], r["k"],
                             100 * r["max_at_k"] / r["max"]))
     return points
@@ -163,8 +201,8 @@ def plot(points: list[Point], labels: list[str], out: Path, title: str | None,
         color = MODEL_COLORS[p.model]
         if p.std:
             ax.errorbar(p.tokens, p.score, yerr=p.std, color=color, linewidth=1.5, capsize=3, zorder=3)
-        # The white edge covers most of a plus of the normal size.
-        size, edge = (150, 0.8) if marker[p.setup] == "P" else (80, 1.5)
+        # The white edge covers most of a plus, star or cross of the normal size.
+        size, edge = (150, 0.8) if marker[p.setup] in "P*X" else (80, 1.5)
         ax.scatter(p.tokens, p.score, s=size, marker=marker[p.setup], color=color,
                    edgecolor="white", linewidth=edge, zorder=4)
         if p.k > 1:
@@ -177,7 +215,7 @@ def plot(points: list[Point], labels: list[str], out: Path, title: str | None,
     if ylim:
         ax.set_ylim(ylim)
     ax.xaxis.set_major_formatter(lambda x, _: f"{x / 1e6:g}M")
-    ax.set_xlabel("Tokens per pass over all tasks (input + output, log scale)", color=TEXT, fontsize=10)
+    ax.set_xlabel("Tokens per pass over all tasks (input + output + reasoning, log scale)", color=TEXT, fontsize=10)
     ax.set_ylabel("Exam score (% of maximum points)", color=TEXT, fontsize=10)
     if title:
         ax.set_title(title, color=TEXT, fontsize=12, loc="left")
@@ -192,7 +230,7 @@ def plot(points: list[Point], labels: list[str], out: Path, title: str | None,
         handles.append(Line2D([], [], color=TEXT_2, marker="|", linestyle="", markersize=10, label="± 1 std"))
     handles.append(Line2D([], [], color=TEXT_2, linestyle="--", linewidth=2, label="Pareto front"))
     legend = ax.legend(handles=handles, facecolor="white", edgecolor=GRID, framealpha=1, fontsize=8, labelcolor=TEXT,
-                       loc="lower right")
+                       loc="lower right", labelspacing=0.2)
     fig.tight_layout()
     place_labels(ax, points, front, legend)
     out.parent.mkdir(parents=True, exist_ok=True)
